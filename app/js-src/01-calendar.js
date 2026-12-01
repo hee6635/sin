@@ -445,7 +445,7 @@ function plFit(root){
 // 잘린 메모 줄: 점 자리를 빼고 다 들어가는 마지막 글자까지만 남김 (반쪽 글자가 안 보이게) → 끝에 점 세 개
 function plCut(t){
   const cs=getComputedStyle(t),fz=parseFloat(cs.fontSize)||9,r0=t.getBoundingClientRect();
-  const limit=r0.left+t.clientLeft+t.clientWidth-(parseFloat(cs.paddingRight)||0)-fz*.62-2;
+  const limit=r0.left+t.clientLeft+t.clientWidth-fz*.62-1.5;   // v0.242 오른쪽 여백까지 써서 한 글자 더 (점 세 개 폭만 남김 · 너무 일찍 잘리던 것)
   t.dataset.full=t.innerHTML;
   const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),rg=document.createRange();let n,cutAt=null;
   while((n=w.nextNode())){

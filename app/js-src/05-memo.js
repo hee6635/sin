@@ -510,7 +510,7 @@ function memoSubmit(){
   memoFinish(k,fam?'♥ 가족 메모를 남겼어요':isSolo()?'메모를 남겼어요':'나만 보는 메모를 남겼어요');
 }
 function memoFinish(k,msg){
-  if(mdVc){const k2=mdVc;mdVc='';render();renderFamCalPage();openVcDay(k2);toast(msg);return;}   // v0.241 가족 달력으로 돌아감
+  if(mdVc){const k2=mdVc;mdVc='';render();if(!famView())renderFamCalPage();openVcDay(k2);toast(msg);return;}   // v0.242 가족만 보기면 빈 "가족 달력" 페이지를 열지 않음   // v0.241 가족 달력으로 돌아감
   render();openDay(k);
   const i=$('#memoInput');if(i)i.focus();
   if(!S.tipMemo&&!isSolo()){S.tipMemo=true;save();toast('보라색은 가족에게 보이는 메모, 회색은 나만 보는 메모예요');}

@@ -35,5 +35,15 @@ const openVc=async p=>{await p.waitForTimeout(1200);await p.evaluate(()=>{__wx.c
    const r2=await p.evaluate(()=>({k14:(__wx.S.memos['2026-10-14']||[]).map(m=>m.id).join(','),k16:(__wx.S.memos['2026-10-16']||[]).map(m=>m.id).join(',')}));
    T('나만 메모는 그대로 옮겨짐',r2.k16==='a2'&&!r2.k14.includes('a2'),JSON.stringify(r2));
    T('오류 없음 (옮기기)',p.errs.length===0,p.errs.join('|'));await p.close();}
+  // v0.242 가족만 보기(와이프 폰 · 달력 탭 = 남편 달력): ⊕ 자세히 → 저장해도 빈 "가족 달력" 페이지가 안 열리고 날짜 창으로
+  {const mem=[{uid:'dad',role:'host',name:'남편',mode:'own'},{uid:'mom',role:'guest',name:'아내',mode:'view'}];
+   const p=await boot(b,{...base,link:{hid:'dad',role:'guest',name:'아내',perm:'write',mode:'view',uid:'mom',hash:'',stkAsked:1},requests:[],fam2:{members:mem,scheds:{dad:sch},memos:{},reqIn:{},reqOut:{},me:{sent:0,bonus:0},seenMemo:[],init:true}},{w:390});
+   await p.waitForTimeout(1500);await p.evaluate(()=>{__wx.closePop&&__wx.closePop();const c=[...document.querySelectorAll('.cell[data-k="2026-10-25"]')].find(x=>{const l=x.getBoundingClientRect().left;return l>=0&&l<innerWidth});c.click();});await p.waitForTimeout(900);
+   await p.fill('#vcmemo','친정');await p.click('#sheet [data-act="vc-memo-more"]');await p.waitForTimeout(150);
+   T('⊕ 누를 때 날짜 창은 닫지 않고 그 위에 메모 자세히 (하얗게 비는 틈 없음)',await p.evaluate(()=>document.querySelector('#sheet').classList.contains('open')&&document.querySelector('#page').classList.contains('open')));
+   await p.waitForTimeout(500);await p.click('#page [data-act="md-save"]');await p.waitForTimeout(600);const ok=await p.$('#pop [data-act="cfm-ok"]');if(ok)await ok.click();await p.waitForTimeout(700);
+   const r=await p.evaluate(()=>({page:document.querySelector('#page').classList.contains('open'),rk:document.querySelector('#sheet').dataset.rk}));
+   T('저장 뒤: 빈 페이지 없이 남편 달력 날짜 창',!r.page&&r.rk==='vcday|2026-10-25',JSON.stringify(r));
+   T('오류 없음 (가족만 보기)',p.errs.length===0,p.errs.join('|'));await p.close();}
   await b.close();T.sum();
 })();

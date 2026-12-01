@@ -1629,7 +1629,7 @@ function plFit(root){
 // 잘린 메모 줄: 점 자리를 빼고 다 들어가는 마지막 글자까지만 남김 (반쪽 글자가 안 보이게) → 끝에 점 세 개
 function plCut(t){
   const cs=getComputedStyle(t),fz=parseFloat(cs.fontSize)||9,r0=t.getBoundingClientRect();
-  const limit=r0.left+t.clientLeft+t.clientWidth-(parseFloat(cs.paddingRight)||0)-fz*.62-2;
+  const limit=r0.left+t.clientLeft+t.clientWidth-fz*.62-1.5;   // v0.242 오른쪽 여백까지 써서 한 글자 더 (점 세 개 폭만 남김 · 너무 일찍 잘리던 것)
   t.dataset.full=t.innerHTML;
   const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),rg=document.createRange();let n,cutAt=null;
   while((n=w.nextNode())){
@@ -4441,7 +4441,7 @@ function memoSubmit(){
   memoFinish(k,fam?'♥ 가족 메모를 남겼어요':isSolo()?'메모를 남겼어요':'나만 보는 메모를 남겼어요');
 }
 function memoFinish(k,msg){
-  if(mdVc){const k2=mdVc;mdVc='';render();renderFamCalPage();openVcDay(k2);toast(msg);return;}   // v0.241 가족 달력으로 돌아감
+  if(mdVc){const k2=mdVc;mdVc='';render();if(!famView())renderFamCalPage();openVcDay(k2);toast(msg);return;}   // v0.242 가족만 보기면 빈 "가족 달력" 페이지를 열지 않음   // v0.241 가족 달력으로 돌아감
   render();openDay(k);
   const i=$('#memoInput');if(i)i.focus();
   if(!S.tipMemo&&!isSolo()){S.tipMemo=true;save();toast('보라색은 가족에게 보이는 메모, 회색은 나만 보는 메모예요');}
@@ -7601,8 +7601,8 @@ document.addEventListener('click',e=>{
     case 'memo-send':if(memoEdit&&document.querySelector('.mcard.medit')){const id=memoEdit;afterCompose('#memoInput',()=>{const el=$('#memoInput');if(!el||!el.value.trim()){memoSubmit();return;}medCloseFx(()=>{memoSubmit();medDoneFx(id);});});break;}afterCompose('#memoInput',memoSubmit);break;
     case 'memo-detail':openMemoDetail(sheetKey,memoEdit);break;
     case 'memo-chk':{const rm=rmemoOf(t.dataset.mid);if(rm){const k=sheetKey,a=rm.done||[];rm.done=a.includes(k)?a.filter(x=>x!==k):[...a,k].slice(-120);if(!rm.done.length)delete rm.done;save();render();openDay(sheetKey);break;}const m=memosOf(sheetKey).find(x=>x.id===t.dataset.mid);if(m){m.done=!m.done;if(!m.done)delete m.done;save();render();openDay(sheetKey);}break;}
-    case 'md-back':mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';renderFamCalPage();openVcDay(k2);}break;
-    case 'vc-memo-more':{const k=t.dataset.k,el=$('#vcmemo'),tx=el?el.value:'';mdVc=k;closeSheet();openMemoDetail(k,'');mdDraft.text=tx;mdDraft.shared=true;renderMemoDetail();break;}   // v0.241 가족 달력에서 자세히 (기간 띠 · 띠 색 · 할 일 · 시간)
+    case 'md-back':mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';if(!famView())renderFamCalPage();openVcDay(k2);}break;   // v0.242 가족만 보기(달력 탭 = 가족 달력)면 페이지를 새로 열지 않음
+    case 'vc-memo-more':{const k=t.dataset.k,el=$('#vcmemo'),tx=el?el.value:'';mdVc=k;['#sheet','#scrim'].forEach(x=>{const e=$(x);if(e)e.classList.remove('top');});openMemoDetail(k,'');mdDraft.text=tx;mdDraft.shared=true;renderMemoDetail();break;}   // v0.241 가족 달력에서 자세히 (기간 띠 · 띠 색 · 할 일 · 시간)
     case 'md-col':mdPull();mdDraft.color=mdDraft.color===t.dataset.v?'':t.dataset.v;renderMemoDetail();break;
     case 'md-share':mdPull();mdDraft.shared=t.dataset.v==='1';if(mdDraft.shared&&!mdDraft.pc&&mdDraft.color)mdDraft.pc=mdDraft.color;MO.flip($('#page .pg-b'),renderMemoDetail);break;
     case 'md-al':mdPull();mdDraft.al=t.dataset.v;renderMemoDetail();break;

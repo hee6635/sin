@@ -329,8 +329,8 @@ document.addEventListener('click',e=>{
     case 'memo-send':if(memoEdit&&document.querySelector('.mcard.medit')){const id=memoEdit;afterCompose('#memoInput',()=>{const el=$('#memoInput');if(!el||!el.value.trim()){memoSubmit();return;}medCloseFx(()=>{memoSubmit();medDoneFx(id);});});break;}afterCompose('#memoInput',memoSubmit);break;
     case 'memo-detail':openMemoDetail(sheetKey,memoEdit);break;
     case 'memo-chk':{const rm=rmemoOf(t.dataset.mid);if(rm){const k=sheetKey,a=rm.done||[];rm.done=a.includes(k)?a.filter(x=>x!==k):[...a,k].slice(-120);if(!rm.done.length)delete rm.done;save();render();openDay(sheetKey);break;}const m=memosOf(sheetKey).find(x=>x.id===t.dataset.mid);if(m){m.done=!m.done;if(!m.done)delete m.done;save();render();openDay(sheetKey);}break;}
-    case 'md-back':mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';renderFamCalPage();openVcDay(k2);}break;
-    case 'vc-memo-more':{const k=t.dataset.k,el=$('#vcmemo'),tx=el?el.value:'';mdVc=k;closeSheet();openMemoDetail(k,'');mdDraft.text=tx;mdDraft.shared=true;renderMemoDetail();break;}   // v0.241 가족 달력에서 자세히 (기간 띠 · 띠 색 · 할 일 · 시간)
+    case 'md-back':mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';if(!famView())renderFamCalPage();openVcDay(k2);}break;   // v0.242 가족만 보기(달력 탭 = 가족 달력)면 페이지를 새로 열지 않음
+    case 'vc-memo-more':{const k=t.dataset.k,el=$('#vcmemo'),tx=el?el.value:'';mdVc=k;['#sheet','#scrim'].forEach(x=>{const e=$(x);if(e)e.classList.remove('top');});openMemoDetail(k,'');mdDraft.text=tx;mdDraft.shared=true;renderMemoDetail();break;}   // v0.241 가족 달력에서 자세히 (기간 띠 · 띠 색 · 할 일 · 시간)
     case 'md-col':mdPull();mdDraft.color=mdDraft.color===t.dataset.v?'':t.dataset.v;renderMemoDetail();break;
     case 'md-share':mdPull();mdDraft.shared=t.dataset.v==='1';if(mdDraft.shared&&!mdDraft.pc&&mdDraft.color)mdDraft.pc=mdDraft.color;MO.flip($('#page .pg-b'),renderMemoDetail);break;
     case 'md-al':mdPull();mdDraft.al=t.dataset.v;renderMemoDetail();break;
