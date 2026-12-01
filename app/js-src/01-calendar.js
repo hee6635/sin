@@ -155,7 +155,7 @@ const perCol=c=>PER_COL[c]||c||'#f08a3c';
 const perMc=m=>m.shared?(m.pc||m.color?perCol(m.pc||m.color):'var(--fam)'):perCol(m.color);   // 띠 색: 가족 메모는 고른 색(pc) · 없으면 가족 색
 const perName=m=>(m.shared?'♥ ':'')+firstLine(m.text);
 // v0.236 겹치는 기간 띠: 주마다 줄(lane) 배정 — 먼저 시작한 띠가 위 · 한 주 안에서는 자기 줄을 지킴 (시안 design/period/v6-A2) · 2줄까지
-function perLanes(ks){const on=perAll().filter(p=>p.k0<=ks[ks.length-1]&&p.m.till>=ks[0]),lanes=[],at=new Map();
+function perLanes(ks,filt){const on=perAll().filter(p=>p.k0<=ks[ks.length-1]&&p.m.till>=ks[0]&&(!filt||filt(p))),lanes=[],at=new Map();
   on.forEach(p=>{let L=0;while(lanes[L]&&lanes[L].some(q=>q.k0<=p.m.till&&p.k0<=q.m.till))L++;if(L>1)return;(lanes[L]=lanes[L]||[]).push(p);at.set(p,L);});
   return {n:lanes.length,slot:k=>{const r=Array(lanes.length).fill(null);on.forEach(p=>{const L=at.get(p);if(L!=null&&p.k0<=k&&k<=p.m.till)r[L]=p;});return r;}};}
 function perPill(p,k,d){const L=leadOf(d),s=k===p.k0||L===0,x=k===p.m.till,e=x||L===6;   // 이름은 처음 시작한 날만 (사용자 v0.236)

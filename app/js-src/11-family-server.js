@@ -797,8 +797,9 @@ function vcEnsure(){
   return ps.find(p=>p.uid===vcUid);
 }
 // 가족 달력 칸 · 날짜 화면에도 가족 메모(♥)를 보여줘요 (가족 메모는 사람이 아니라 날짜에 붙어요)
-function vcPills(k,mx){
-  const pl=visibleMemos(k).filter(x=>x.shared).map(x=>`<div class="pl fam">${linkify(firstLine(x.text))}</div>`);
+function vcPills(k,mx,lanes,d){   // v0.241 가족 달력에도 기간 띠 (가족 메모만 · 내 달력과 같은 줄 규칙)
+  const pl=visibleMemos(k).filter(x=>x.shared&&!x.till).map(x=>`<div class="pl fam">${linkify(firstLine(x.text))}</div>`);
+  if(lanes&&lanes.n){const ar=laneArrange(lanes.slot(k),pl,mx);if(ar.slots.length){pl.splice(0,pl.length,...ar.slots.map(x=>x==null?'<div class="pl pvl pve">&nbsp;</div>':x.memo!=null?x.memo:perPill(x,k,d)),...ar.rest);while(pl.length<mx)pl.push('<div class="pl pvl pve">&nbsp;</div>');}}
   if(pl.length>mx)pl.splice(0,pl.length,...capPills(pl,mx));
   return pl.length?`<div class="pill-wrap${pl.length>=mx?' full':''}">${pl.join('')}</div>`:'';
 }
@@ -811,23 +812,25 @@ function vcMemoHtml(k){
     if(mine&&vcMemoEdit===m.id)return `<div class="mcard fam"><div class="mt2" style="width:100%"><input type="text" id="vcmedit" maxlength="200" value="${esc(m.text)}" style="width:100%"><div class="vcm-btns"><button class="btn sm ghost" data-act="vc-memo-cancel" data-k="${k}">취소</button><button class="btn sm" data-act="vc-memo-save" data-k="${k}" data-mid="${m.id}">저장</button></div></div></div>`;
     return `<div class="mcard fam"><div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:m.by!==role()})}</span><div class="meta"><span class="who ${m.by===role()?'me':''}">${esc(whoName(m.by))}</span> · ${rel(m.t)}</div></div>${mine?`<span class="vcm-act"><button data-act="vc-memo-edit" data-k="${k}" data-mid="${m.id}" aria-label="고치기">✎</button><button data-act="vc-memo-del" data-k="${k}" data-mid="${m.id}" aria-label="지우기">🗑</button></span>`:''}</div>`;
   }).join('');
-  return `<div class="sec-t vcmt">가족 메모</div>${list}
+  return `<div class="sec-t vcmt">가족 메모<button class="mdet2 mplus" data-act="vc-memo-more" data-k="${k}" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button></div>${list}
     <div class="vcmemo-bar"><input type="text" id="vcmemo" maxlength="200" placeholder="가족에게 남길 메모" enterkeyhint="send"><button class="send fam" data-act="vc-memo-send" data-k="${k}" aria-label="보내기">${ICON.send}</button><span class="flab">가족에게 남길 메모</span></div>
     ${famRemain()<=3?`<div class="usage-hint" style="margin-top:4px">${famRemTxt()} · 가족 모두에게 보이고 알림이 가요</div>`:''}`;
 }
 function vcGrid(p){
   const sch=p.sch,y=vcY,m=vcM,first=new Date(y,m,1),lead=leadOf(first),days=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+days)/7),start=addDays(first,-lead),tk=fmt(new Date());
   let cells='';const mxl=memoLines();
+  let wl0=null;
   for(let i=0;i<rows*7;i++){
+    if(i%7===0)wl0=perLanes(Array.from({length:7},(_,j)=>fmt(addDays(start,i+j))),p=>p.m.shared);
     const d=addDays(start,i),k=fmt(d),sh=schShift(sch,d),hol=holName(k),dow=d.getDay();
     const ps=schShift(sch,addDays(d,-1)),ns=schShift(sch,addDays(d,1)),c=tColors(schType(sch,sh));
     const band=c&&!schRest(sch,sh)&&(ps===sh||ns===sh)?`<i class="band ${ps===sh?'jl':''} ${ns===sh?'jr':''}" style="--tb:${c.bg}"></i>`:'';
     const ov=sch.overrides&&sch.overrides[k]&&sch.overrides[k]!==NONE_K;
-    const pls=vcPills(k,mxl);
+    const pls=vcPills(k,mxl,wl0,d);
     const ring=rqRing(S.requests.filter(r=>r.srv&&r.dir==='out'&&r.peer===p.uid&&r.date===k).map(r=>r.st==='applied'?{...r,st:'accepted'}:r));
     const st0=schStk(sch,k),below=!!hol&&st0.length>=2&&!holBeside(),hone=hol&&st0.length&&!below?holOne(hol):'',stRow=st0.slice(0,2),stMore=st0.slice(2);
     const cb=c?` style="--cb:${c.bg}"`:'';   // v0.238 쉬는 근무도 색을 정했으면 칸 채우기 (내 달력과 같게 · 연차 색이 가족 폰에서 안 보이던 것)
-    cells+=`<div class="cell ${d.getMonth()===m?'':'out'} ${k===tk?'today':''} ${stMore.length?'m3':''} ${ring} ${vsCls(p,k)}" data-act="vc-day" data-k="${k}"${cb}><div class="dn ${hol?'hol':''} ${hol||dow===0?'sun':dow===6?'sat':''} ${hone?'h1r':''}"><span class="num">${d.getDate()}</span>${hone?`<span class="h1">${esc(hone)}</span>`:''}${stRow.length?`<span class="stp">${stRow.map(x=>stampIconD(x.d,x.n,hone?12:13)).join('')}</span>`:''}${!st0.length&&hol&&shortHol(hol)?`<span class="hn ${shortHol(hol).length>3?'sm':''}">${esc(shortHol(hol))}</span>`:''}</div>${below?`<i class="hnb" data-o="${esc(holOne(hol))}">${esc(holTwo(hol))}</i>`:''}${stMore.length?`<div class="s2">${stMore.map(x=>stampIconD(x.d,x.n,12)).join('')}</div>`:''}<div class="bwrap">${band}${sh===''?'':schBadge(sch,sh,'',ov?'<i class="dot"></i>':'')}</div>${pls}</div>`;
+    cells+=`<div class="cell ${d.getMonth()===m?'':'out'}${/pvl (?!pve)|pvl"/.test(pls)?' pvc':''} ${k===tk?'today':''} ${stMore.length?'m3':''} ${ring} ${vsCls(p,k)}" data-act="vc-day" data-k="${k}"${cb}><div class="dn ${hol?'hol':''} ${hol||dow===0?'sun':dow===6?'sat':''} ${hone?'h1r':''}"><span class="num">${d.getDate()}</span>${hone?`<span class="h1">${esc(hone)}</span>`:''}${stRow.length?`<span class="stp">${stRow.map(x=>stampIconD(x.d,x.n,hone?12:13)).join('')}</span>`:''}${!st0.length&&hol&&shortHol(hol)?`<span class="hn ${shortHol(hol).length>3?'sm':''}">${esc(shortHol(hol))}</span>`:''}</div>${below?`<i class="hnb" data-o="${esc(holOne(hol))}">${esc(holTwo(hol))}</i>`:''}${stMore.length?`<div class="s2">${stMore.map(x=>stampIconD(x.d,x.n,12)).join('')}</div>`:''}<div class="bwrap">${band}${sh===''?'':schBadge(sch,sh,'',ov?'<i class="dot"></i>':'')}</div>${pls}</div>`;
   }
   return `<div class="calwrap"><div class="dow">${dowHead()}</div><div class="grid" style="grid-template-rows:repeat(${rows},1fr)">${cells}</div></div>`;
 }
@@ -1174,7 +1177,11 @@ async function famSyncMemos(){
       if(!!h.todo!==w.td||!!h.done!==w.dn){patch.todo=w.td?true:F.deleteField();patch.done=w.td?w.dn:F.deleteField();}   // 할 일 · 완료 체크 (알림 없음)
       if((h.till||'')!==w.tl||(h.pc||'')!==w.pc){patch.till=w.tl||F.deleteField();patch.pc=w.tl&&w.pc?w.pc:F.deleteField();}   // v0.233 기간 띠 · 띠 색
       if(w.nt)patch.rev=(+h.rev||0)+1;   // 고쳤다고 알리기를 고른 수정
-      F.updateDoc(ref,patch).then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
+      if(h.date!==w.date){   // v0.241 날짜를 옮기면 1건 (서버 규칙도 같이 확인)
+        if(famRemain()<=0){famMemoWarn(id,'무료 횟수를 다 써서 옮긴 날짜를 가족에게 올리지 못했어요');delete famBusyMemo[id];continue;}
+        const b=F.writeBatch(db);b.update(ref,patch);b.update(famMember(F,db,hid,uid),{sent:F.increment(1)});
+        b.commit().then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
+      }else F.updateDoc(ref,patch).then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
     }
   }
   for(const id of Object.keys(have)){

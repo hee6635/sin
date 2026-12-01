@@ -883,6 +883,18 @@ await t('끝 날 · 띠 색을 올리고 바꿈 · 이상한 값 막힘', async 
   await assertFails(sendMemo('g1', 'pd5', memo({ till: 20991231 }), 1));
 });
 
+await G('v0.241 가족 메모 날짜 옮기기 = 1건');
+await t('글만 고치기는 무료 · 날짜를 옮기려면 같은 묶음에서 sent +1', async () => {
+  await fresh3();
+  await assertSucceeds(sendMemo('g1', 'mv1', memo()));
+  await assertSucceeds(updateDoc(doc(db('g1'), 'households', H, 'memos', 'mv1'), { text: '고친 글', updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(db('g1'), 'households', H, 'memos', 'mv1'), { date: '2026-10-20', updatedAt: serverTimestamp() }));
+  const d = db('g1'); const b = writeBatch(d);
+  b.update(doc(d, 'households', H, 'memos', 'mv1'), { date: '2026-10-20', updatedAt: serverTimestamp() });
+  b.update(doc(d, 'households', H, 'members', 'g1'), { sent: 2 });
+  await assertSucceeds(b.commit());
+});
+
 await G('v0.150 관리자: 내 번호 · 무료 건수');
 const adb = () => (dbs['__adm'] ||= env.authenticatedContext('adm1', { email: ADM, email_verified: true }).firestore());
 const fakeAdb = () => (dbs['__fake'] ||= env.authenticatedContext('fk1', { email: ADM, email_verified: false }).firestore());

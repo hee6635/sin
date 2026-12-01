@@ -884,3 +884,9 @@
 - 오늘 네모: `.fh.day` 에 `.fc.day` 와 같은 양옆 2px 투명 테두리 · 둥근 위 모서리 (머리 칸만 빠져 테두리가 계단처럼 꺾이던 것).
 - v0.239 가족 탭 템플릿 안 `// 주석` 이 화면에 보이던 것 뺌 (노트 app-playbook 에 같은 실수 막는 줄).
 - 시험: s112(8) · s111(10) · s46 · old.
+
+## v0.241 (덧붙임) 가족 달력 기간 띠 · 거기서 기간 띠 메모 · 날짜 옮기기 1건
+- 가족 달력(vcGrid): 주마다 `perLanes(ks, p=>p.m.shared)` · `vcPills(k,mx,lanes,d)` 가 내 달력과 같은 `laneArrange` · 띠 있는 칸은 `pvc`.
+- 그 날짜 창 "가족 메모" 제목 옆 ⊕(`vc-memo-more`): 쓰던 글을 들고 메모 자세히(`mdVc`=날짜 · 나만/가족 줄 숨김 · 가족 고정). 저장(`memoFinish`) · 뒤로(`md-back`) 하면 `renderFamCalPage` + `openVcDay` 로 돌아감.
+- 가족 메모 날짜 옮기기 = 1건: `mmMoveTo` 가 다 썼으면 막음 · `famSyncMemos` 가 날짜가 바뀐 수정은 sent +1 과 한 묶음 · 규칙: 메모 update 에서 date 가 바뀌면 같은 묶음에서 내 sent +1 (배포 필요).
+- 시험: s113(8) · rules 127 · s105 s107 s110 s37 s53 s79 s97 s111 s112 s2 s46 · old.

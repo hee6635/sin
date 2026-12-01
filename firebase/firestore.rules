@@ -319,6 +319,9 @@ service cloud.firestore {
         && request.resource.data.get('rev', 0) is int
         && request.resource.data.get('rev', 0) >= resource.data.get('rev', 0)
         && request.resource.data.get('rev', 0) <= resource.data.get('rev', 0) + 1
+        // v0.241 날짜를 옮기면 무료 횟수 1건 (같은 묶음에서 내 sent +1)
+        && (request.resource.data.date == resource.data.date
+            || getAfter(memberPath(hid, request.auth.uid)).data.get('sent', 0) == get(memberPath(hid, request.auth.uid)).data.get('sent', 0) + 1)
         && request.resource.data.date is string && request.resource.data.date.size() == 10
         && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 200
         && request.resource.data.updatedAt == request.time;
