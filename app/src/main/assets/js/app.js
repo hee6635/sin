@@ -1621,25 +1621,28 @@ function plFit(root){
   }
   pls.forEach(p=>{
     const t=p.querySelector('.pt')||p;
-    if(t.dataset.full!=null){t.innerHTML=t.dataset.full;delete t.dataset.full;}   // 다시 맞출 때는 원래 글로
+    if(t.dataset.full!=null){t.innerHTML=t.dataset.full;delete t.dataset.full;}t.style.letterSpacing='';   // 다시 맞출 때는 원래 글로
     const cut=t.clientWidth>0&&t.scrollWidth>t.clientWidth+1;p.classList.toggle('cut',cut);
     if(cut)plCut(t);
   });
 }
 // 잘린 메모 줄: 점 자리를 빼고 다 들어가는 마지막 글자까지만 남김 (반쪽 글자가 안 보이게) → 끝에 점 세 개
 function plCut(t){
-  const cs=getComputedStyle(t),fz=parseFloat(cs.fontSize)||9,r0=t.getBoundingClientRect();
-  const limit=r0.left+t.clientLeft+t.clientWidth-fz*.62-1.5;   // v0.242 오른쪽 여백까지 써서 한 글자 더 (점 세 개 폭만 남김 · 너무 일찍 잘리던 것)
+  t.style.letterSpacing='';
+  const cs=getComputedStyle(t),fz=parseFloat(cs.fontSize)||9;
+  const scan=()=>{const r0=t.getBoundingClientRect(),limit=r0.right-fz*.56-1.5;   // v0.243 오른쪽 안쪽 여백까지 써서 점 세 개가 칸 끝에 붙게
+    const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),rg=document.createRange();let n,cnt=0;
+    while((n=w.nextNode())){
+      if(n.nodeType===1){if(n.children.length||n.textContent)continue;const b=n.getBoundingClientRect();if(b.width&&b.right>limit)return {at:[n,-1],over:b.right-limit,cnt};cnt++;continue;}   // 그림(이모지 · 아이콘)
+      const d=n.data;
+      for(let i=0;i<d.length;){const c=d.codePointAt(i),l=c>0xffff?2:1;rg.setStart(n,i);rg.setEnd(n,i+l);const b=rg.getBoundingClientRect();if(b.width&&b.right>limit)return {at:[n,i],over:b.right-limit,cnt};cnt++;i+=l;}
+    }
+    return null;};
   t.dataset.full=t.innerHTML;
-  const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),rg=document.createRange();let n,cutAt=null;
-  while((n=w.nextNode())){
-    if(n.nodeType===1){if(n.children.length||n.textContent)continue;const b=n.getBoundingClientRect();if(b.width&&b.right>limit){cutAt=[n,-1];break;}continue;}   // 그림(이모지 · 아이콘)
-    const d=n.data;
-    for(let i=0;i<d.length;){const c=d.codePointAt(i),l=c>0xffff?2:1;rg.setStart(n,i);rg.setEnd(n,i+l);const b=rg.getBoundingClientRect();if(b.width&&b.right>limit){cutAt=[n,i];break;}i+=l;}
-    if(cutAt)break;
-  }
-  if(!cutAt)return;
-  const [node,i]=cutAt;
+  let f=scan();if(!f)return;
+  if(f.over<fz*.6){t.style.letterSpacing=(-fz*.06).toFixed(2)+'px';const g=scan();   // v0.243 한 글자가 조금 모자라 … 옆이 비면 글자 간격을 살짝(0.06em) 좁혀서 한 글자 더
+    if(!g||g.cnt>f.cnt){if(!g)return;f=g;}else t.style.letterSpacing='';}
+  const [node,i]=f.at,rg=document.createRange();
   let j=i;while(j>0&&/\s/.test(node.data[j-1]))j--;   // 점 앞 빈칸도 숨김
   if(i<0)rg.setStartBefore(node);else rg.setStart(node,j);
   rg.setEndAfter(t.lastChild);const rest=rg.extractContents();

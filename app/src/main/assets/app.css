@@ -550,7 +550,7 @@ textarea{resize:none;min-height:84px}
 /* 글자가 칸 폭에 잘리면: 다 들어가는 마지막 글자까지만 남기고 바로 뒤에 작은 점 세 개(한 글자 폭 안쪽 · 글자 아래쪽 높이 = 보통 "…" 자리).
    점은 글자가 아니라 그림이라 최소 글자 크기와 상관없음. 자르기는 plFit() 가 실제로 재서 (원래 글은 data-full 에 두고 다시 맞출 때 되돌림) */
 .pl{position:relative}
-.pl .ell2{display:inline-block;width:calc(var(--plf,9px)*.62);height:calc(var(--plf,9px)*.2);margin-left:1px;vertical-align:baseline;background:radial-gradient(circle closest-side,currentColor 72%,transparent 100%) left center/33.4% 100% repeat-x;opacity:.8}
+.pl .ell2{display:inline-block;width:calc(var(--plf,9px)*.56);height:calc(var(--plf,9px)*.2);margin-left:.5px;vertical-align:baseline;background:radial-gradient(circle closest-side,currentColor 72%,transparent 100%) left center/33.4% 100% repeat-x;opacity:.8}
 .pl{width:calc(100% - 4px);font-size:var(--plf,9px);line-height:var(--plh,13px);flex:1 1 0;min-height:0;max-height:var(--plmax,14px);border-radius:3px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl{border-left:2px solid var(--c,var(--my));border-radius:2px;font-weight:600;padding-left:3px;box-sizing:border-box;background:color-mix(in srgb,var(--c,var(--my)) 15%,var(--bg));color:var(--fg)}
 .pl.fam{--c:var(--fam)}
