@@ -160,6 +160,7 @@ class AlarmService : Service() {
             .setContentText(time)
             .setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true)
+            .setDeleteIntent(stopPi)   // v0.244 안드로이드 14부터 고정 알림도 밀어서 지워짐 → 밀어서 지우면 알람도 끔 (끄기 버튼이 사라져 3분 동안 못 끄던 것)
             .setContentIntent(ringPi)
             .setFullScreenIntent(ringPi, true)
         if (canSnooze) {

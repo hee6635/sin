@@ -900,3 +900,8 @@
 - `plCut`: 한계 = 칸 오른쪽 끝(안쪽 여백 포함) − 점 폭(.56em) − 1.5px. 한 글자가 조금(0.6em 미만) 모자라면 글자 간격 −0.06em 으로 한 글자 더. 다시 맞출 때 letterSpacing 초기화.
 - `.pl .ell2` 폭 .62em → .56em · 왼쪽 틈 1px → .5px.
 - 시험: s63 s105 s113 s75 · old.
+
+## v0.244 알람 알림을 밀어서 지우면 알람도 끔
+- 안드로이드 14부터 setOngoing 알림도 밀어서 지워짐 → "끄기" 버튼이 사라져 3분(자동 멈춤)까지 못 끄던 것.
+- `AlarmService` 울림 알림에 `setDeleteIntent(stopPi)` (ACTION_STOP). 앱이 지울 때(stopForeground)는 안 불림.
+- 확인: 코틀린 점검(BASE=1) 새 오류 없음 · 실제 폰에서 밀어 보기 필요.
