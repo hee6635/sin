@@ -757,7 +757,7 @@ async function famSetMode(mode){
   if(pageMode==='link')famRefresh();render();
 }
 /* ---- 서버에서 받은 근무표 계산 ---- */
-const schType=(sch,k)=>k===''?BLANK_T:((sch.types||[]).find(t=>t.k===k)||{k,name:k,color:'#cfd8dc',rest:false});
+const schType=(sch,k)=>k===''?BLANK_T:((sch.types||[]).find(t=>t.k===k)||{k,name:k===NONE_K?'없음':k,color:'#cfd8dc',rest:false});
 const schRest=(sch,k)=>k===NONE_K||!!schType(sch,k).rest;
 function schShift(sch,d){
   const k=fmt(d),o=sch.overrides&&sch.overrides[k];if(o)return o;
@@ -879,11 +879,10 @@ function renderViewTab(){   // 달력 탭 (가족 것만 볼래요)
   applyTdc();fitDn(v);memoShift(v);vcCenter();glowCheck();   // v0.194 가족 달력에도 메모 위치(모양 조정)
 }
 // v0.126 가족 · 유찬 달력 위쪽: ‹ 2026.11 › + 다른 달일 때만 [오늘]
-function vcNavHtml(){const n=new Date(),isCur=vcY===n.getFullYear()&&vcM===n.getMonth();return `<div class="vcnav"><span class="vcn-l"></span><button class="ib" data-act="vc-prev">‹</button><b>${vcY}.${pad(vcM+1)}</b><button class="ib" data-act="vc-next">›</button><span class="vcn-r">${isCur?'':'<button class="today-btn" data-act="vc-today">오늘</button>'}</span></div>`;}
+function vcNavHtml(name){const n=new Date(),isCur=vcY===n.getFullYear()&&vcM===n.getMonth();return `<div class="pg-h vcnav"><span class="vcn-l"><button class="bk" data-act="page-close" aria-label="뒤로">${BK}</button></span><div class="vcn-m"><div><button class="ib" data-act="vc-prev">‹</button><b>${vcY}.${pad(vcM+1)}</b><button class="ib" data-act="vc-next">›</button></div><small>${esc(name)} 달력</small></div><span class="vcn-r">${isCur?'':'<button class="today-btn" data-act="vc-today">오늘</button>'}</span></div>`;}
 function renderFamCalPage(){   // 가족 탭에서 이름을 누르면 (내 달력이 따로 있는 사람)
   const p=vcEnsure();if(!p){closePage();return;}
-  openPage(`${pageHead(esc(p.name)+' 달력')}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
-    ${vcNavHtml()}
+  openPage(`${vcNavHtml(p.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
     ${vcTools()}<div class="vcbox">${vcTrack(()=>vcGrid(p),`vcsl ${vcSel.on?'sel':''}`)}</div>${vcSelBar(p)}</div>`,'famcal');
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
@@ -908,7 +907,7 @@ function vcDayHtml(k){
         <button class="paint-btn" data-act="vc-multi-from" data-k="${k}">${npi('calendar-days',18)}<b>여러 날 고르기</b><i>›</i></button>
         <button class="btn vrsend" data-act="vc-send">요청 보내기<small> · ${famBx.vip?'무제한':famRemN()+'건 남음'}</small></button>`;
   const card=!isOpen?'':`<div class="sh-card vrcard">${mine.map(stCard).join('')}${form}</div>`;
-  return `<div class="dtop"><button data-act="close">‹ ${esc(p.name)} 달력</button></div>
+  return `<div class="dtop"><button data-act="close">${BK}${esc(p.name)} 달력</button></div>
     <div class="dfh"><button class="ib" data-act="vc-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
       <div class="dft"${dsTgo(k,'vc-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${esc(p.name)} · ${esc(ty.name)}${hol?` · <span class="hl">${esc(hol)}</span>`:''}${dsTdy(k)}</small>${dsHint(k)}</div>
       <button class="ib" data-act="vc-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>

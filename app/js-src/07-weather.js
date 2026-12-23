@@ -205,11 +205,11 @@ function wxRestCards(cs,c,rs){
     const d=c&&c.day;if(!rs||!d||cs.length!==2||d.lo==null||d.hi==null)return null;
     const wt=v=>!!v&&(v.pty>0||v.pop>=60);
     const pl=cs[0].p||'',q=cs[0].q,pop=Math.max((d.am&&d.am.pop)||0,(d.pm&&d.pm.pop)||0),wet=(d.am&&d.am.wet)||(d.pm&&d.pm.wet),snow=(d.am&&d.am.snow)||(d.pm&&d.pm.snow);
-    const right={l:`${rs.today?'오늘':'하루'}\u00a0요약 최저 · 최고`,p:pl,big:`${d.lo}° / ${d.hi}°`,d:`${snow?'눈':'비'} ${pop}% · 일교차 ${d.hi-d.lo}°`,...(q?{q}:{}),...(wet?{hot:true}:{})};
+    const right={l:'최저\u00a0/\u00a0최고',p:pl,big:`${d.lo}° / ${d.hi}°`,d:`${snow?'눈':'비'} ${pop}% · 일교차 ${d.hi-d.lo}°`,...(q?{q}:{}),...(wet?{hot:true}:{})};
     let left;
     if(rs.today&&rs.raw){const now=Date.now(),v=WX.at(rs.raw,now);if(!v)return null;const fl=WX.feel(v.tp,v.ws);
       left={l:`지금 ${wxHm(now)}`,p:pl,sk:WX.sky(v,now),tp:v.tp,d:`${fl!=null&&fl!==v.tp?`체감 ${fl}° · `:''}${WX.desc(v)}`,...(q?{q}:{}),...(wt(v)?{hot:true}:{})};}
-    else{const a=d.am||d.pm,b=d.pm||d.am,same=a.d===b.d;left={l:`하루 ${rs.md||''}`.trim(),p:pl,sk:a.sk||b.sk,...(!same&&a.sk&&b.sk&&a.sk!==b.sk?{sk2:b.sk}:{}),d:same?`하루 종일 ${a.d}`:`${a.d} → ${b.d}`,...(q?{q}:{}),...(wet?{hot:true}:{})};}
+    else{const a=d.am||d.pm,b=d.pm||d.am,same=a.d===b.d;left={l:'날씨',p:pl,sk:a.sk||b.sk,...(!same&&a.sk&&b.sk&&a.sk!==b.sk?{sk2:b.sk}:{}),d:same?`하루 종일 ${a.d}`:`${a.d} → ${b.d}`,...(q?{q}:{}),...(wet?{hot:true}:{})};}
     return [left,right];
   }catch(e){return null;}
 }
@@ -218,7 +218,7 @@ function wxPopHtml(title,sub,c,extra,dz,hr,rs){
   const k=c.k||{t:c.h,s:'',i:''},cs=c.c||[];
   const wet=cs.some(x=>x.hot),bad=!!k.dz&&(c.dz||[]).some(x=>x.g>=3),cold=/^wear\/(scarf|mittens)/.test(k.i||'');
   const same=cs.length===2&&cs[0].w&&cs[0].w===cs[1].w;
-  const card=x=>`<div class="wxc${x.hot?' hot':''}${x.past?' past':''}"${x.q?` data-act="wx-web" data-q="${esc(x.q)}"`:''}><div class="l">${(()=>{const i=String(x.l).indexOf(' ');return i>0?`${esc(x.l.slice(0,i))}<small class="lt">${esc(x.l.slice(i+1))}</small>`:esc(x.l);})()}</div>${x.p?`<div class="p">${esc(x.p)}</div>`:''}<div class="s${x.sk2?' two':''}">${x.sk?wxImg(x.sk):''}${x.sk2?`<i class="ar">→</i>${wxImg(x.sk2)}`:''}${x.big?`<b class="big">${esc(x.big)}</b>`:x.tp!=null?`<b>${x.tp}°</b>`:''}</div><div class="d">${esc(x.d||'')}</div>${x.past?'<span class="tag pastb">지남</span>':''}</div>`;
+  const card=x=>`<div class="wxc${x.hot?' hot':''}${x.past?' past':''}"${x.q?` data-act="wx-web" data-q="${esc(x.q)}"`:''}><div class="l">${(()=>{const L=String(x.l),i=L.indexOf(' ');return i>0||x.past?`${esc(i>0?L.slice(0,i):L)} <small class="lt">${x.past?'지남':esc(L.slice(i+1))}</small>`:esc(L);})()}</div>${x.p?`<div class="p">${esc(x.p)}</div>`:''}<div class="s${x.sk2?' two':''}">${x.sk?wxImg(x.sk):''}${x.sk2?`<i class="ar">→</i>${wxImg(x.sk2)}`:''}${x.big?`<b class="big">${esc(x.big)}</b>`:x.tp!=null?`<b>${x.tp}°</b>`:''}</div><div class="d">${esc(x.d||'')}</div></div>`;
   // 옷은 하루 한 벌: 아직 안 지난 칸 중 가장 추운 때 기준 (칸마다 따로 보여 주면 외투 여러 벌처럼 보임)
   const wpool=(cs.some(x=>x.w&&!x.past)?cs.filter(x=>x.w&&!x.past):cs.filter(x=>x.w)).filter(x=>x.tp!=null),wcold=wpool.slice().sort((a,b)=>a.tp-b.tp)[0];
   const wgap=wpool.length>1?Math.max(...wpool.map(x=>x.tp))-Math.min(...wpool.map(x=>x.tp)):0;
@@ -237,9 +237,9 @@ function wxPopHtml(title,sub,c,extra,dz,hr,rs){
   else if(!w0&&cs.length&&!(c.day&&c.day.src==='m'))air=`<div class="wxrw dz none">${wxImg('faces/2')}<div><b class="k">미세먼지 · 예보 전이에요</b></div></div>`;   // v0.130 줄을 빼지 않고 자리 유지 (높이 같게) · 누르지 않음
   const kOther=k.dz&&two?`<small style="opacity:.75">${esc(`${w1.pl||w1.p+'길'}(${w1.n})은 ${w1.lb}`)}</small>`:'';
   const kCls=k.al===2?'al2':k.al===1?'al1':wet?'wet':bad?'bad':cold?'cold':'';
-  return `<div class="wxp v2"><div class="wh"><div><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div><button class="ib" data-act="pop-close" aria-label="닫기">✕</button></div>
+  return `<div class="wxp v2"><div class="wh"><div><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div></div>
     <div class="wxk ${kCls}">${wxImg(k.i)}<div><b>${esc(k.t)}</b>${k.s?`<small>${esc(k.s)}</small>`:''}${kOther}</div></div>
-    ${cs.length?`<div class="wxcs">${(wxRestCards(cs,c,rs)||cs).map(card).join('')}</div>`:''}${all}${wxHrHtml(hr)}${b}${air}${extra||''}
+    ${cs.length?`<div class="wxcs">${(wxRestCards(cs,c,rs)||cs).map(card).join('')}</div>`:''}${all||b?`<div class="wxgp">${all}${b}</div>`:''}${wxHrHtml(hr)}${air}${extra||''}
     ${cs.some(x=>x.q)&&hintN('wxweb')<5?'<span class="wxweb">칸을 누르면 그 동네 네이버 날씨</span>':''}<div class="wsrc">${esc(c.src||'')}</div></div>`;
 }
 // 시간별 줄: 그날 24시간 · 2시간 간격 · 칸마다 내가 있는 곳(집 · 직장 구간) · 열면 지금 칸이 왼쪽에서 두 번째 (wxHrScroll)
@@ -247,7 +247,7 @@ function wxHrHtml(hr){
   if(!hr||!hr.at||!hr.at.some(x=>x.tp!=null))return '';   // 단기예보가 없는 먼 날은 안 그림
   const gk=x=>x.ac?'a:'+x.ac:x.w?'w':'h';   // 묶음: 집 · 직장 · 활동
   const grp=[];hr.at.forEach((x,i)=>{const g=grp[grp.length-1];if(hr.seg&&g&&g.k===gk(x))g.l.push([x,i]);else if(!hr.seg&&g)g.l.push([x,i]);else grp.push({k:gk(x),w:x.w,ac:x.ac||'',an:x.an||'',l:[[x,i]]});});
-  const chip=([x,i])=>`<div class="hc${x.now?' hn':''}${x.past?' hp':''}${x.on?' ho':''}${x.wet?' hw':''}${x.nd?' nd':''}" data-i="${i}">${x.now?'지금':esc(x.l)}${wxImg(x.sk)||'<span class="no"></span>'}<b>${x.tp!=null?x.tp+'°':'–'}</b>${x.f?`<span data-act="wx-dust">${wxImg(x.f,'f'+(x.fc?' fc':''))}<small>${x.fc?'예보':'실측'}</small></span>`:''}</div>`;
+  const chip=([x,i])=>`<div class="hc${x.now?' hn':''}${x.past?' hp':''}${x.on?' ho':''}${x.wet?' hw':''}${x.nd?' nd':''}" data-i="${i}">${x.now?'지금':esc(String(x.l).replace(/^(\d{1,2})시$/,(m,h)=>`${+h<12?'오전':'오후'} ${+h%12||12}`))}${wxImg(x.sk)||'<span class="no"></span>'}<b>${x.tp!=null?x.tp+'°':'–'}</b>${x.f?`<span data-act="wx-dust">${wxImg(x.f,'f'+(x.fc?' fc':''))}</span>`:''}</div>`;
   const lbl=g=>g.ac?`${esc(g.ac)}${g.an?' · '+esc(g.an):''}`:hr.seg?(g.w?`${esc(hr.wl||'🏢 직장')} · ${esc(hr.wn)}`:'🏠 집'):`시간별 · ${esc(hr.hn)}`;
   return `<div class="wxhr"><div class="wxhs" data-i0="${hr.i0}">${grp.map(g=>`<div class="sg ${g.ac?'act':hr.seg?(g.w?'work':'home'):''}"><div class="hl">${lbl(g)}</div><div class="hh">${g.l.map(chip).join('')}</div></div>`).join('')}</div></div>`;
 }
@@ -443,7 +443,7 @@ function openWxPage(){
   const W=S.wx||{},wt=workTypes();
   const hm=v=>{const [h,m]=String(v||'0:0').split(':').map(Number);return `${h}:${pad(m||0)}`;};   // v0.151 7:00 → 19:00 처럼 짧게
   const tms=S.myset&&wt.length?`<div class="pg-cap">근무 시간</div>
-      <div class="pg-sec">${wt.map(t=>{const x=timesOf(t.k),c=timesCustom(t.k);return `<div class="prow tap" data-act="wx-times" data-k="${esc(t.k)}">${badge(t.k,'sm','')}<div class="pl2">${esc(t.name)}</div>${npVal(c?`${hm(x.start)} → ${tm2m(x.end)<=tm2m(x.start)?'다음날 ':''}${hm(x.end)}`:'정하기')}</div>`;}).join('')}</div>`:'';
+      <div class="pg-sec">${wt.map(t=>{const x=timesOf(t.k),c=timesCustom(t.k);return `<div class="prow tap" data-act="wx-times" data-k="${esc(t.k)}">${badge(t.k,'sm','')}<div class="pl2">${esc(t.name)}</div>${npVal(c?`${t12(x.start)} → ${tm2m(x.end)<=tm2m(x.start)?'다음날 ':''}${t12(x.end)}`:'정하기')}</div>`;}).join('')}</div>`:'';
   openPage(`${pageHead('출퇴근 시간 · 날씨')}
     <div class="pg-b np">
       ${tms}

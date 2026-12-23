@@ -641,7 +641,7 @@ function openMemoDetail(k,id){
 const mdBg=d=>{const c=d.shared?d.pc:d.color;return c?`--mc:${esc(c)};background:var(--mcb);color:var(--mcf)`:`background:${d.shared?'var(--fam-bg)':'var(--surface)'};color:var(--fg)`;};   // 글 카드 색 (어두운 화면은 섞은 색)
 function renderMemoDetail(){   // v0.158 새 모양 (시안 design/remain): 글 카드(메모 색) · 색 카드 · 줄 카드 · 나만/가족에게 C3
   const d=mdDraft,day=parse(d.k),host=role()==='host';
-  openPage(`<div class="pg-h"><button class="bk" data-act="md-back" aria-label="뒤로">‹</button><b>메모</b><button class="ok${(d.text||'').trim()?'':' off'}" data-act="md-save">저장</button></div>
+  openPage(`<div class="pg-h"><button class="bk" data-act="md-back" aria-label="뒤로">${BK}</button><b>메모</b><button class="ok${(d.text||'').trim()?'':' off'}" data-act="md-save">저장</button></div>
     <div class="pg-b np mdpg">
     <div class="pg-cap">${d.rep?'반복 메모':`${day.getMonth()+1}월 ${day.getDate()}일 (${DOW[day.getDay()]})`}</div>
     ${host&&!d.rr&&!mdVc?`<div class="pg-sec pad mdshare"><div class="npseg"><button class="${d.shared?'':'on'}" data-act="md-share" data-v="0">나만</button><button class="${d.shared?'on':''}" data-act="md-share" data-v="1">가족에게${d.shared&&S.link?` <em class="mdleft">${famRemN()}건 남음</em>`:''}</button></div></div>`:''}
@@ -774,7 +774,7 @@ function dayHtml(k){
   const dd=ddayHits(k);
   const strip=dsOffs().filter(i=>{const x=addDays(d,i),mm=x.getFullYear()*12+x.getMonth();return i===0||(mm>=MIN_M&&mm<=MAX_M);}).map(i=>{const x=addDays(d,i);const rq=rqRing(S.requests.filter(r=>r.date===fmt(x)&&(!r.srv||r.dir==='in')).map(r=>r.st==='applied'?{...r,st:'accepted'}:r));return `<button class="dsi ${i===0?'on':''}${fmt(x)===dsTK()?' td':''} ${rq}" data-act="day-go" data-k="${fmt(x)}"><small>${x.getDate()}일</small>${S.personal?`<span class="dnum">${DOW[x.getDay()]}</span>`:badge(shiftOf(x),'sm')}</button>`;}).join('');
   const head=`
-      <div class="dtop"><button data-act="close">‹ 달력</button></div>
+      <div class="dtop"><button data-act="close">${BK}달력</button></div>
       <div class="dfh"><button class="ib" data-act="day-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
         <div class="dft"${dsTgo(k,'day-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${persOn(k)?(hol?`<span class="hl">${esc(hol)}</span>`:''):esc(shiftLabel(c))}${hol&&!persOn(k)?` · <span class="hl">${esc(hol)}</span>`:''}${dd.map(x=>` · ${ico(x.emoji||'⭐')} ${esc(x.name)}`).join('')}${dsTdy(k)}</small>${dsHint(k)}</div>
         <button class="ib" data-act="day-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>
@@ -1070,7 +1070,7 @@ function dstripCenter(goFn,curK){   // goFn: 가운데 온 날로 이동 (기본
   },{passive:true});
 }
 function openTypeMore(){
-  openPop(`<div class="mh">근무타입<b>어떤 근무로 할까요?</b></div>
+  openPop(`<div class="mh">근무 종류<b>어떤 근무로 할까요?</b></div>
     <div class="mi"><div class="tchips">${S.types.map(x=>`<button class="tchip ${shiftOf(parse(sheetKey))===x.k?'on':''}" data-act="setshift" data-s="${esc(x.k)}">${badge(x.k,'tc')}<small>${esc(x.name)}</small></button>`).join('')}</div></div>
     <div class="mi"><button class="btn ghost grow" data-act="pop-close">닫기</button></div>`);
 }
@@ -1085,10 +1085,10 @@ function openTypePick(){
   openSheet(`
     <div class="sh-head">
       <button class="ib" data-act="type-back" style="font-size:15px;width:auto;padding:0;color:var(--muted)">뒤로</button>
-      <b style="flex:1;text-align:center">근무타입 추가</b><span style="width:36px"></span>
+      <b style="flex:1;text-align:center">근무 종류 추가</b><span style="width:36px"></span>
     </div>
     <input type="text" id="typeSearch" placeholder="🔍 검색">
-    <button class="pk-i new" data-act="type-new">＋ 새 근무타입 만들기</button>
+    <button class="pk-i new" data-act="type-new">＋ 새 근무 종류 만들기</button>
     <div id="pkList">${groups||'<div class="hint">기본 목록은 모두 추가했어요</div>'}</div>`);
 }
 function filterTypePick(q){
@@ -1107,7 +1107,7 @@ function openTypeEdit(){
   openSheet(`
     <div class="sh-head">
       <button class="ib shbk" data-act="type-back" aria-label="취소">‹</button>
-      <b style="flex:1;text-align:center">${t.isNew?'새 근무타입':'근무타입 편집'}</b>
+      <b style="flex:1;text-align:center">${t.isNew?'새 근무 종류':'근무 종류 편집'}</b>
       <button class="ib ok" data-act="type-save">확인</button>
     </div>
     <div style="display:flex;justify-content:center;padding:6px 0 16px">${typePreview()}</div>
@@ -1140,7 +1140,7 @@ function saveType(){
     S.types.push(item);typeDraft=null;
     if(!t.rest&&(t.ts||t.te)){stSet(k,'start',t.ts);stSet(k,'end',t.te);}
     if(typeReturn==='day'&&sheetKey){applyShift(k);}else{save();afterType();}
-    toast('근무타입을 추가했어요');return;
+    toast('근무 종류를 추가했어요');return;
   }
   const i=S.types.findIndex(x=>x.k===t.orig);
   if(i>=0){if(S.types[i].noGuess)item.noGuess=true;S.types[i]=item;}
@@ -1158,7 +1158,7 @@ function saveType(){
 }
 function deleteType(){
   const t=typeDraft;if(!t||BUILTIN.includes(t.orig))return;
-  if(!confirm(`'${t.name}' 근무타입을 삭제할까요?`))return;
+  if(!confirm(`'${t.name}' 근무 종류를 삭제할까요?`))return;
   S.types=S.types.filter(x=>x.k!==t.orig);
   typeDraft=null;save();render();afterType();
 }

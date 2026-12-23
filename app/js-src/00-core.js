@@ -685,7 +685,7 @@ function widgetJson(){
           const on=(m.stk&&m.stk[k])||[],defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
           const st=defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).slice(0,8).map(x=>({id:String(x.id),nm:String(x.name||'').slice(0,12),e:typeof x.img==='string'?'⭐':icoTxt(x.emoji||'⭐','⭐'),n:on.filter(y=>y===x.id).length,N:Math.max(1,x.times||1)}));
           if(st.length){pd.st=st;p.k[k]=st.slice(0,4).map(x=>({e:x.e,n:x.n,N:x.N}));}
-          const nt=m.notes&&m.notes[k];if(nt)pd.nt=String(nt).slice(0,40);
+          const nt=manNotes(m,k);if(nt.length)pd.nt=nt.slice(0,5).map(x=>x.slice(0,60)).join('\n');
         }
         if(i===0||i===1){const c=m.kind==='sched'?(famSchedWx(m,d,now)||{}).c:famUsesTypes(m)&&wxOn()?(famWx(m,d,now)||{}).c:null;const w=c&&c.k?wxWidgetOf(c,now):null;if(w)pd.wx=w;}
         if(Object.keys(pd).length)(p.d=p.d||{})[k]=pd;

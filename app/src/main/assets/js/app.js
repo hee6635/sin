@@ -685,7 +685,7 @@ function widgetJson(){
           const on=(m.stk&&m.stk[k])||[],defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
           const st=defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).slice(0,8).map(x=>({id:String(x.id),nm:String(x.name||'').slice(0,12),e:typeof x.img==='string'?'⭐':icoTxt(x.emoji||'⭐','⭐'),n:on.filter(y=>y===x.id).length,N:Math.max(1,x.times||1)}));
           if(st.length){pd.st=st;p.k[k]=st.slice(0,4).map(x=>({e:x.e,n:x.n,N:x.N}));}
-          const nt=m.notes&&m.notes[k];if(nt)pd.nt=String(nt).slice(0,40);
+          const nt=manNotes(m,k);if(nt.length)pd.nt=nt.slice(0,5).map(x=>x.slice(0,60)).join('\n');
         }
         if(i===0||i===1){const c=m.kind==='sched'?(famSchedWx(m,d,now)||{}).c:famUsesTypes(m)&&wxOn()?(famWx(m,d,now)||{}).c:null;const w=c&&c.k?wxWidgetOf(c,now):null;if(w)pd.wx=w;}
         if(Object.keys(pd).length)(p.d=p.d||{})[k]=pd;
@@ -2254,14 +2254,23 @@ function stampPlanned(s,k){
 }
 const pillActive=(s,k)=>s.kind==='pill'&&stampPlanned(s,k);
 const markPlanned=(s,k)=>s.kind==='mark'&&stampPlanned(s,k);
-function stampRule(s){
+function stampRule(s,noN){
   const r=s.rep==='daily'?'매일':s.rep==='month'?`매달 ${s.mday||(s.from?parse(s.from).getDate():1)}일`:s.rep==='dow'?([1,2,3,4,5,6,0].filter(w=>(s.days||[]).includes(w)).map(w=>DOW[w]).join('·')||'요일 없음'):s.rep==='work'?(Array.isArray(s.wtypes)&&s.wtypes.length?s.wtypes.map(x=>shiftLabel(x)).join(' · ')+' 날':(s.workMode==='work'?'근무 날만':'휴무 날만')):'이날만';
   const ex=[s.noHol?'공휴일 빼기':'',s.noWknd?'토 · 일 빼기':'',s.to&&s.rep!=='none'&&s.rep!=='once'?`~${+s.to.slice(5,7)}/${+s.to.slice(8)}`:''].filter(Boolean).join(' · ');
-  return (stN(s)>1?`하루 ${stN(s)}번 · `:'')+r+(ex?' · '+ex:'');
+  return (stN(s)>1&&!noN?`하루 ${stN(s)}번 · `:'')+r+(ex?' · '+ex:'');
 }
 /* ---- 달력 날짜 줄을 누르면: 스티커 있으면 완료 창, 없으면 등록 창 ---- */
-let stDayK='';
+let stDayK='',stJust=null;   // stJust: 방금 붙인 스티커 {k,id} — 그 줄에만 "반복 · 알림" 칩 (창을 닫으면 사라짐)
+// v0.246 고르면 바로 붙기: 등록 화면 없이 "이날만 · 1번"으로 붙이고 스티커 창을 보여 줌
+function stickNow(k,id){
+  const s=S.stamps.defs.find(x=>x.id===id);if(!s)return;
+  if(stampPlanned(s,k)){toast('이 스티커는 이 날에 이미 붙어 있어요');stampReopen(k);return;}
+  if(stampsOn(k).length>=stampMax()){stampFull();return;}
+  stDraft=stDraftOf(s,k,false,'');stDraft.quick=1;stampRegSave();stDraft=null;
+  stJust={k,id,f:1};openStampDay(k);
+}
 function openStampDay(k,nav){
+  if(stJust){if(stJust.f&&stJust.k===k)stJust.f=0;else stJust=null;}
   const list=stampsOn(k);
   if(!list.length&&!nav){openStampPick(k);return;}
   stDayK=k;document.querySelectorAll('.cell.selTop').forEach(c=>c.classList.remove('selTop'));
@@ -2284,15 +2293,15 @@ function stampDayHtml(k){   // v0.170 새 모양 (시안 design/stk/v1): 한 줄
   const list=stampsOn(k),d=parse(k),sh=shiftOf(d);
   const row=({s,n})=>{
     const V=stView(s,k),N=V.N,pill=s.kind==='pill',id=`data-id="${s.id}" data-k="${k}"`,done=n>=N;
-    const sub=[s.act?`${t12(s.act.s,true)} ~ ${t12(s.act.e,true)}`:'',stampRule(s),stAts(s).length?stAts(s).map(fmtTm12).join(' · '):''].filter(Boolean).join(' · ');
+    const sub=[s.act?`${t12(s.act.s,true)} ~ ${t12(s.act.e,true)}`:'',stampRule(s,1),stAts(s).length?stAts(s).map(x=>fmtTm12(x).replace(/:00$/,'시')).join(' · '):''].filter(Boolean).join(' · ');
     const an=sdAnim&&sdAnim.id===s.id&&sdAnim.k===k?sdAnim:null,to=Math.round(n/N*100),from=an?Math.round(an.from/N*100):to,full=n>=N,wasFull=an?an.from>=N:full;   // v0.180 버튼 통일 (시안 design/stk-bar/v3): 두꺼운 알약 · 누르면 줄었다 커짐 · 다 차면 한 번 더 톡 + 안에 ✓
     const mark=`<span class="sdpg"><span class="sdbar${N===1?' one':''}${full?' full':''}"${pill&&V.col?` style="--dc:${esc(V.col)};--fc:${esc(V.col)}"`:''}><i style="transform:${sdTx(sdPct(n,N))}"></i>${npi('check',16)}</span><span class="sdcnt">${N>1?`${n}/${N}`:''}</span></span>`;   // (1번짜리도 빈 숫자 칸 → 버튼 줄이 가지런)
-    return `<div class="sdr2 ${done?'done':''}" data-act="sd-tap" ${id}${s.retired?'':` data-hold="stk"`}><span class="sdi">${pill?pillSvg(N,n,26,V.col,V.shape):`<span class="${n?'':'plan'}">${ico(s.emoji)}</span>`}</span><div class="sdn"><b>${esc(s.name)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>${mark}<button class="sdmore" data-act="sd-more" ${id} aria-label="더보기">${npi('more',18)}</button></div>`;
+    return `<div class="sdr2 ${done?'done':''}" data-act="sd-tap" ${id}${s.retired?'':` data-hold="stk"`}><span class="sdi">${pill?pillSvg(N,n,26,V.col,V.shape):`<span class="${n?'':'plan'}">${ico(s.emoji)}</span>`}</span><div class="sdn"><b>${esc(s.name)}</b>${stJust&&stJust.id===s.id&&stJust.k===k?`<button class="sdrep" data-act="sd-edit" ${id}>반복 · 알림</button>`:sub?`<span>${esc(sub)}</span>`:''}</div>${mark}<button class="sdmore" data-act="sd-more" ${id} aria-label="더보기">${npi('more',18)}</button></div>`;
   };
   const full=list.length>=stampMax();
-  return (`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${esc(shiftLabel(sh))}<b>스티커</b></div>
+  return (`<div class="sdh"><div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${esc(shiftLabel(sh))}<b>스티커</b></div>${list.length>=2?`<button class="sdall" data-act="sd-all" data-k="${k}">전부 떼기</button>`:''}<button class="sdgear" data-act="sd-manage" aria-label="스티커 설정">${npi('settings',22)}</button></div>
     ${list.length?`<div class="sdlist">${list.map(row).join('')}</div>`:''}
-    <div class="sdfoot"><button class="sdadd ${full?'dis':''}" data-act="sd-add" data-k="${k}">${npi('plus',17)}스티커 붙이기${full?` (${stampMax()}개 다 참)`:''}</button><button class="sdset" data-act="sd-manage">${npi('settings',17)}스티커 설정</button></div>`);
+    <div class="sdfoot"><button class="sdadd ${full?'dis':''}" data-act="sd-add" data-k="${k}">${npi('plus',17)}스티커 붙이기${full?` (${stampMax()}개 다 참)`:''}</button></div>`);
 }
 function toastUndo(msg,fn){
   const t=$('#toast');toastStack(t);t.innerHTML=`${esc(msg)} <b class="tu">되돌리기</b>`;t.classList.add('show','act');toastIn(t);
@@ -2313,16 +2322,18 @@ const stIcon=(s,px)=>s.empty?'<i class="emptybox"></i>':s.kind==='pill'?pillSvg(
 const slotDefs=()=>S.stamps.defs.filter(x=>!x.retired&&!x.one);
 // ＋ 로 붙인 스티커 중 아직 쓰는 것(반복 규칙이 남았거나 앞으로 날짜가 있음)만 설정에 보임
 function extraDefs(){const tk=fmt(new Date());return S.stamps.defs.filter(x=>x.one&&!x.retired&&((x.rep&&x.rep!=='none'&&(!x.to||x.to>=tk))||(x.dates||[]).some(d=>d>=tk)));}
+// 빈 칸은 "＋ 새로" 하나로 (빈 칸이 없으면 안 보임)
+function stNewBtn(act,k){const e=slotDefs().find(s=>s.empty);return e?`<button class="emp new" data-act="${act}" data-id="${e.id}"${k?` data-k="${k}"`:''}><span class="si">${npi('plus',22)}</span><small>새로</small></button>`:'';}
 function openStampPick(k){
   if(stampsOn(k).length>=stampMax()){stampFull();return;}
   const d=parse(k);
   openPop(`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})<b>붙일 스티커</b></div>
-    <div class="mi sgrid sg5">${slotDefs().map(s=>`<button class="${s.empty?'emp':''}" data-act="${s.empty?'sp-fill':'sp-pick'}" data-id="${s.id}" data-k="${k}"><span class="si">${stIcon(s)}</span><small>${s.empty?'비어 있음':esc(s.name)}</small></button>`).join('')}</div>
+    <div class="mi sgrid sg5">${slotDefs().filter(s=>!s.empty).map(s=>`<button data-act="sp-pick" data-id="${s.id}" data-k="${k}"><span class="si">${stIcon(s)}</span><small>${esc(s.name)}</small></button>`).join('')}${stNewBtn('sp-fill',k)}</div>
     `);   // v0.170 아래 닫기 버튼 뺌 (바깥을 누르면 닫힘)
 }
 // 큰 목록(종류별 탭 · 내 사진 · 약 모양 · 직접 입력)에서 하나 고르기. o.onPick(그림, 이름)
 function openStampBig(o){
-  openIcn(Object.assign({title:'스티커 고르기',sub:'',icon:'',name:null,cats:STAMP_CAT,instant:true,needIcon:true,hint:'하나 누르면 바로 골라져요'},o,{onSave:(e,n,src)=>o.onPick(e,n,src)}));
+  openIcn(Object.assign({title:'스티커 고르기',sub:'',icon:'',name:null,cats:STAMP_CAT,instant:true,needIcon:true},o,{onSave:(e,n,src)=>o.onPick(e,n,src)}));
 }
 // 그림 → 스티커 정의 내용 ('pill:모양' 이면 약, 그 밖은 이모티콘 · @사진)
 function stDefFrom(e,name){
@@ -2385,13 +2396,14 @@ function stSlotClear(id){
 }
 function openStampSlot(id){
   const s=S.stamps.defs.find(x=>x.id===id);if(!s)return;
-  if(s.empty){openStampBig({title:'칸에 넣을 스티커',extra:stPlusRow,onPick:(e,n,src)=>{stFillSlot(id,e,n,src);save();render();openStampPage();}});return;}
-  const sl=slotDefs(),i=sl.indexOf(s);
-  openPop(`<div class="mh">${s.one?'＋ 로 붙인 스티커':`${i+1}번째 칸`}<b>${esc(s.name)}</b></div>
+  if(s.empty){openStampBig({title:'새 스티커',extra:stPlusRow,onPick:(e,n,src)=>{stFillSlot(id,e,n,src);save();render();openStampPage();}});return;}
+  openPop(`<div class="mh"><b>${esc(s.name)}</b></div>
     <div class="mi icn-top"><span class="icn-cur">${stIcon(s,32)}</span><input type="text" id="slotName" value="${esc(s.name)}" maxlength="12" placeholder="이름"></div>
     ${s.kind==='pill'?`<div class="mi"><div class="pl2" style="flex:none;margin-right:10px">색</div>${colDots(s.color,'slot-col',s.id)}</div>`:''}
-    ${stFamShow()?`<div class="mi"><div class="pl2" style="flex:1">👪 가족에게 보이기</div><label class="sw"><input type="checkbox" id="slotFam" data-id="${esc(s.id)}" ${stFam(s)?'checked':''}><i></i></label></div>`:''}
-    <div class="mi" style="gap:8px">${s.one?'':`<button class="btn ghost grow" data-act="slot-swap" data-id="${s.id}">다른 스티커로</button>`}<button class="btn ghost grow danger" data-act="slot-clear" data-id="${s.id}">${s.one?'지우기':'비우기'}</button><button class="btn grow" data-act="slot-save" data-id="${s.id}">저장</button></div>`);
+    ${stFamShow()?`<div class="mi"><div class="pl2" style="flex:1">가족에게 보이기</div><label class="sw"><input type="checkbox" id="slotFam" data-id="${esc(s.id)}" ${stFam(s)?'checked':''}><i></i></label></div>`:''}
+    ${s.one?'':`<button class="mi" data-act="slot-swap" data-id="${s.id}">🎨 다른 그림으로</button>`}
+    <button class="mi d" data-act="slot-clear" data-id="${s.id}">🗑 ${s.one?'지우기':'비우기'}</button>
+    <div class="mi"><button class="btn grow" data-act="slot-save" data-id="${s.id}">저장</button></div>`);
 }
 function slotPullName(id){
   const n=$('#slotName'),s=S.stamps.defs.find(x=>x.id===id);
@@ -2449,7 +2461,7 @@ function stAlarmHint(d){
 // v0.126 스티커 등록: 자세한 조건은 접어 둠 — 기간 · 공휴일 빼기 · 토일 빼기 · 가족 · 학원 · 취미 (켜 둔 게 있으면 접힌 줄에 요약)
 function srMoreHtml(d,om,sw){   // v0.151 접기 없이: 반복이면 기간 · 공휴일 줄 · 가족에게 보이기 · 활동 시간
   const rep=d.rep!=='once'&&d.rep!=='none',fam=!om&&stFamShow(),act=d.kind!=='pill';
-  return `${rep?`<div class="pg-cap">기간</div><div class="pg-sec">
+  return `${rep?`<div class="pg-sec" style="margin-top:12px">
       <div class="prow"><span class="npi">${npi('calendar')}</span><div class="pl2">기간</div>${tpick('srFrom',d.from,'','date')}<span class="tsep">~</span>${d.to?`${tpick('srTo',d.to,'','date')}<button class="xbtn" data-act="sr-noend" aria-label="끝 없음으로">✕</button>`:'<button class="tbtn" data-act="sr-setend">끝 없음 ›</button>'}</div>
       ${sw('srHol',d.noHol,'공휴일엔 빼기','calendar-off')}${['daily','work','month'].includes(d.rep)?sw('srWknd',d.noWknd,'토 · 일 빼기','calendar-days'):''}</div>`:''}
     ${fam?`<div class="pg-sec" style="margin-top:12px">${sw('srFam',d.fam,'가족에게 보이기','heart')}</div>`:''}
@@ -2464,7 +2476,7 @@ function renderStampReg(){
   const wtL=om?(om.kind==='shift'?S.types.filter(t=>t.k!==NONE_K).map(t=>[t.k,badge(t.k,'sm',''),t.name||t.k]):famTypes(famEra(om,new Date())).map(t=>[t.k,ftBadge(t,'sm'),t.name])):S.types.filter(t=>t.k!==NONE_K).map(t=>[t.k,badge(t.k,'sm',''),t.name||t.k]);
   const covered=!d.own&&!d.edit&&d.rep==='once'&&d.id!=='__new'&&d.id!=='__newpill'&&(()=>{const x=S.stamps.defs.find(y=>y.id===d.id);return !!x&&stampPlanned(x,d.k);})();
   const restTxt=pill?'이날 빈 알약이 깔려요. 먹으면 칸 위쪽을 눌러 [✓ 먹음] 하세요.':'이날 흐린 스티커가 깔려요. 하고 나서 칸 위쪽을 눌러 [✓ 완료] 하세요.';
-  openPage(`<div class="pg-h"><button class="bk" data-act="sr-back" aria-label="뒤로">‹</button><b>${title}</b><span style="min-width:56px"></span></div>
+  openPage(`<div class="pg-h"><button class="bk" data-act="sr-back" aria-label="뒤로">${BK}</button><b>${title}</b><span style="min-width:56px"></span></div>
     <div class="pg-b srpg np">
     <div class="sr-hd"><span class="si">${pill?pillSvg(d.times,Math.ceil(d.times/2),34,d.color,d.shape):ico(d.emoji)}</span><div class="srn">${om?`<input type="text" id="srName" value="${esc(d.name)}" maxlength="12" placeholder="이름">`:`<b>${esc(d.name||(pill?'약':'새 스티커'))}</b>`}<small>${day.getMonth()+1}월 ${day.getDate()}일 (${DOW[day.getDay()]})</small></div></div>
     ${pill?`<div class="pg-sec" style="margin-top:12px"><div class="prow"><div class="pl2">색</div>${colDots(d.color,'sr-col')}</div></div>`:''}
@@ -2481,7 +2493,7 @@ function renderStampReg(){
     <div class="pg-sec" style="margin-top:12px">${sw('srAlarm',d.alarm,'시각 알림','alarm-clock')}
       ${d.alarm?d.ats.map((t,i)=>`<div class="prow"><div class="pl2">${d.times>1?`${i+1}번째`:'시각'}</div>${tpick('srAt'+i,t)}</div>`).join('')+`<div class="hint" style="margin:0;padding:8px 16px">${stAlarmHint(d)}</div>`:''}</div>
     ${om?`<div class="pg-sec">${npRow('image','다른 그림으로','<div class="pv">›</div>',{tap:1,act:'mstk-swap',attrs:` data-id="${esc(d.id)}"`})}${npRow('calendar-off','그만하기','',{tap:1,act:'mstk-end',attrs:` data-id="${esc(d.id)}"`})}${npRow('trash-2','지우기','',{tap:1,cls:'danger-row',act:'mstk-del',attrs:` data-id="${esc(d.id)}"`})}</div>`:''}
-    <div class="npbtn"><button class="btn" data-act="sr-save">${d.edit?'저장':'붙이기'}</button>
+    <div class="npbtn stick"><button class="btn" data-act="sr-save">${d.edit?'저장':'붙이기'}</button>
 </div>
     </div>`,'stampadd');
 }
@@ -2599,10 +2611,10 @@ function stampRegSave(){
     if(s.to&&s.from&&s.from>s.to)[s.from,s.to]=[s.to,s.from];
     if(old)stKeepPast(old,s,d.k);
   }
-  const back=d.back;stDraft=null;save();if(back==='stamps'){render();openStampPage();}else{closePage();if(back==='day')stampReopen(k);}
+  const back=d.back;stDraft=null;save();if(d.quick)render();else if(back==='stamps'){render();openStampPage();}else{closePage();if(back==='day')stampReopen(k);}
   const ic=s.kind==='pill'?'💊':icoTxt(s.emoji,'✔');
   if(d.rep!=='once'){const c=stClashScan(s,d.edit?k:(s.from||k),s.to);if(c.dup.length||c.hid.length||c.mv.length){stClashAsk(s,c,snap);return;}}   // v0.136 같은 그림 겹침 · 4개 넘음 → 버튼 3개
-  toast(d.edit?(d.back==='day'&&d.rep!=='once'?`${ic} ${s.name} · ${parse(k).getMonth()+1}월 ${parse(k).getDate()}일부터 바뀌었어요`:`${ic} ${s.name} 고쳤어요 · ${stampRule(s)}`):d.rep==='once'?`${ic} ${s.name} 이날 등록했어요${s.ats&&s.ats.length?' · 시각에 알림이 울려요':''}`:`${ic} ${s.name} · ${stampRule(s)}`);
+  if(!d.quick)toast(d.edit?(d.back==='day'&&d.rep!=='once'?`${ic} ${s.name} · ${parse(k).getMonth()+1}월 ${parse(k).getDate()}일부터 바뀌었어요`:`${ic} ${s.name} 고쳤어요 · ${stampRule(s)}`):d.rep==='once'?`${ic} ${s.name} 이날 등록했어요${s.ats&&s.ats.length?' · 시각에 알림이 울려요':''}`:`${ic} ${s.name} · ${stampRule(s)}`);
 }
 // 반복 스티커가 깔리는 날 중 하루 한도(2개 · 설정 4개) 때문에 가려지는 날 수 (앞으로 200일 안)
 function stampHidden(s,from,to){
@@ -2746,11 +2758,11 @@ function mineDel(t,key){
   save();closePop();render();openStampPage();toast('지웠어요');
 }
 function openStampPage(){
-  const btn=s=>`<button class="${s.empty?'emp':''}" data-act="slot-open" data-id="${s.id}"><span class="si">${stIcon(s)}</span><small>${s.empty?'비어 있음':esc(s.name)}</small></button>`;   // v0.176 🔔 뺌 · ＋ 로 붙인 스티커 칸 뺌 (＋ 기능 없앰 · 내 스티커 하나로)
+  const btn=s=>`<button data-act="slot-open" data-id="${s.id}"><span class="si">${stIcon(s)}</span><small>${esc(s.name)}</small></button>`;   // v0.176 🔔 뺌 · ＋ 로 붙인 스티커 칸 뺌 (＋ 기능 없앰 · 내 스티커 하나로)
   openPage(`${pageHead('스티커')}
     <div class="pg-b np">
       <div class="pg-cap">내 스티커 <span class="cnt2">${slotDefs().filter(x=>!x.empty).length}</span></div>
-      <div class="pg-sec sgrid sg5 stgrid" data-grp="slot" style="padding:12px">${slotDefs().map(btn).join('')}</div>
+      <div class="pg-sec sgrid sg5 stgrid" data-grp="slot" style="padding:12px">${slotDefs().filter(x=>!x.empty).map(btn).join('')}${stNewBtn('slot-new')}</div>
       ${mineGrid()}
       ${hasBridge('openSettings')?`<div class="pg-cap">알림</div><div class="pg-sec">${npRow('bell','알림 소리 바꾸기',npVal(''),{tap:1,act:'remind-sound'})}</div>`:''}
     </div>`,'stamps');
@@ -2829,7 +2841,7 @@ function openSheet(html,full){const top=!!pageMode,was=$('#sheet').classList.con
   // v0.212 같은 날짜 창을 다시 그릴 때(근무 바꿈 · 메모 · 스티커 …) 카드 높이가 바뀌면 툭 말고 스르르
   const rk=sheetMode+'|'+(sheetMode==='day'?sheetKey:sheetMode==='mandy'?manDayK:sheetMode==='vcday'?rqD.k:''),sh0=$('#sheet'),same=was&&sh0.dataset.rk===rk,h0=same?hmSnap(sh0,'.dsbody>*'):null;
   $('#sheet').innerHTML=html;$('#sheet').dataset.rk=rk;
-  if(h0)hmPlay(sh0,'.dsbody>*',h0);$('#sheet').classList.add('open');$('#sheet').classList.toggle('full',!!full);$('#sheet').classList.toggle('top',top);$('#scrim').classList.add('open');$('#scrim').classList.toggle('top',top);try{MO.sheetOpen($('#sheet'),was);}catch(e){}}
+  if(h0)hmPlay(sh0,'.dsbody>*',h0);$('#sheet').classList.add('open');$('#sheet').classList.toggle('full',!!full);$('#sheet').classList.toggle('top',top);$('#scrim').classList.add('open');$('#scrim').classList.toggle('top',top);try{MO.pullable($('#sheet'),closeSheet);MO.sheetOpen($('#sheet'),was);}catch(e){}}
 function closeSheet(){
   const mk=sheetMode==='day'||sheetMode==='vcday'?(sheetMode==='vcday'?rqD.k:sheetKey):null;
   if(sheetKey){const m0=JSON.stringify(S.memos[sheetKey]||null);tidyMemos(sheetKey);if(JSON.stringify(S.memos[sheetKey]||null)!==m0)save();}
@@ -2856,19 +2868,30 @@ let wpT=0;
 function wpShow(on){on=!!on&&!!(window.AndroidBridge&&typeof window.AndroidBridge.showWallpaper==='function');clearTimeout(wpT);
   if(on&&!wpOn){wpT=setTimeout(()=>{if(pageMode!=='widget'||wpOn)return;wpOn=true;try{window.AndroidBridge.showWallpaper(true);}catch(e){}document.documentElement.classList.add('wpshow');},260);return;}   // v0.189 화면이 다 들어온 뒤 켬 (미끄러지는 중에 켜면 잔상)
   if(!on&&wpOn){wpOn=false;document.documentElement.classList.remove('wpshow');try{window.AndroidBridge.showWallpaper(false);}catch(e){}}}
-let pgBackNav=false;
+let pgBackNav=false,pageBack0=false;
+const PG_T={duration:350,easing:'cubic-bezier(.32,.72,0,1)',fill:'backwards'};
+let pgTrail=[];   // 지나온 화면 — 바로 앞 화면으로 돌아가는 거면 뒤로 가는 움직임
+function pgTrailBack(mode,was){if(!mode)return false;if(!was&&!pgBackNav)pgTrail=[];const n=pgTrail.length;if(pgTrail[n-1]===mode)return false;if(pgTrail[n-2]===mode){pgTrail.pop();return true;}pgTrail.push(mode);if(pgTrail.length>8)pgTrail.shift();return false;}
+// 떠나는 화면은 통째로 옮겨 담아 뒤(또는 위)에서 같이 움직임
+function pgGhost(p,back){document.querySelectorAll('.pgghost').forEach(x=>x.remove());const g=document.createElement('div');g.className='pgghost'+(back?' up':'');g.setAttribute('aria-hidden','true');g.inert=true;
+  const sc=[...p.querySelectorAll('*')].filter(x=>x.scrollTop||x.scrollLeft).map(x=>[x,x.scrollTop,x.scrollLeft]);g.append(...p.childNodes);g.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));p.after(g);sc.forEach(([x,t,l])=>{x.scrollTop=t;x.scrollLeft=l;});return g;}
+// 첫 화면(달력 · 설정 …) 위로 페이지가 들어오고 나갈 때 뒤 화면도 같이
+function pgBehind(open){try{if(RMq())return;const b={transform:'translateX(-30%)'};['#top','#view','#nav'].forEach(q=>{const e=$(q);if(e&&e.offsetHeight)e.animate(open?[{transform:'none'},b]:[b,{transform:'none'}],PG_T);});
+  const d=document.createElement('div');d.className='pgdim';$('#page').before(d);const x=d.animate(open?[{opacity:0},{opacity:.12}]:[{opacity:.12},{opacity:0}],{...PG_T,fill:'both'});x.onfinish=x.oncancel=()=>d.remove();setTimeout(()=>d.remove(),600);}catch(e){}}
 function openPage(html,mode){
   const pm0=pageMode;if(mode)pageMode=mode;   // v0.191 배경화면 보기는 따로 된 폰 화면(WidgetStyleActivity)으로 옮김
   const p=$('#page'),sc=p.querySelector('.pg-b')?p.querySelector('.pg-b').scrollTop:0,same=p.classList.contains('open');
+  const swap=(same&&mode&&mode!==pm0)||pgBackNav,back=pgBackNav||pgTrailBack(mode,p.classList.contains('open')),gh=swap&&p.firstChild&&!RMq()?pgGhost(p,back):null;pgBackNav=false;
   const morph=same&&!(mode&&mode!==pm0),h0=morph?hmSnap(p,'.pg-b>*'):null;
-  p.innerHTML=html;p.classList.add('open');
+  p.innerHTML=html;p.classList.add('open');if(!same&&!swap)pgBehind(true);
   if(same&&!(mode&&mode!==pm0)){const b=p.querySelector('.pg-b');if(b)b.scrollTop=sc;}
   // v0.210 같은 페이지를 다시 그릴 때 카드 높이가 바뀌면(알림 줄 · 요일 보기 · 칸 추가 …) 툭 말고 스르르 늘고 줄어듦
   if(morph&&h0)hmPlay(p,'.pg-b>*',h0);
-  // v0.209 페이지 안에서 다른 페이지로 갈 때(같은 판에 내용만 바뀜) 툭 말고 옆에서 밀려 들어옴 · 뒤로(‹)는 반대쪽에서
-  if((same&&mode&&mode!==pm0)||pgBackNav){const dir=pgBackNav?-1:1;pgBackNav=false;try{if(!RMq())[...p.children].forEach(x=>x.animate([{transform:`translateX(${dir*48}px)`,opacity:0},{transform:'none',opacity:1}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1)'}));}catch(e){}}
+  // v0.246 페이지에서 다른 페이지로: 새 화면이 오른쪽에서 통째로, 뒤 화면은 왼쪽으로 30% 밀리며 살짝 어두워짐 · 뒤로는 반대
+  if(gh)try{p.animate(back?[{transform:'translateX(-30%)'},{transform:'none'}]:[{transform:'translateX(100%)'},{transform:'none'}],PG_T);
+    const a=gh.animate(back?[{transform:'none'},{transform:'translateX(100%)'}]:[{transform:'none'},{transform:'translateX(-30%)'}],PG_T);a.onfinish=a.oncancel=()=>gh.remove();setTimeout(()=>gh.remove(),600);}catch(e){gh.remove();}
 }
-function closePage(){wpShow(false);manPaint=null;Object.keys(glowPrev).forEach(k=>{if(/^(fc|mc):/.test(k))delete glowPrev[k];});if(pageMode==='tune'){if(tuneDirty()&&!confirm('저장하지 않은 값이 있어요.\n저장하지 않고 나갈까요?'))return;tuneDraft=null;applyTune();$('#page').innerHTML='';}if(pageMode==='alarm')try{if(hasBridge('stopPreview'))window.AndroidBridge.stopPreview();}catch(e){}$('#page').classList.remove('open');pageMode=null;applyTdc();draft=null;render();}
+function closePage(){wpShow(false);manPaint=null;Object.keys(glowPrev).forEach(k=>{if(/^(fc|mc):/.test(k))delete glowPrev[k];});if(pageMode==='tune'){if(tuneDirty()&&!confirm('저장하지 않은 값이 있어요.\n저장하지 않고 나갈까요?'))return;tuneDraft=null;applyTune();$('#page').innerHTML='';}if(pageMode==='alarm')try{if(hasBridge('stopPreview'))window.AndroidBridge.stopPreview();}catch(e){}const pb=pageBack0;pageBack0=false;$('#page').classList.remove('open');pageMode=null;applyTdc();draft=null;render();if(!pb)pgBehind(false);}
 // v0.145 새 모양 선 아이콘 (lucide · ISC)
 const NPI={"repeat": "<path d=\"m17 2 4 4-4 4\" /> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\" /> <path d=\"m7 22-4-4 4-4\" /> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\" />", "calendar-off": "<path d=\"M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18\" /> <path d=\"M21 15.5V6a2 2 0 0 0-2-2H9.5\" /> <path d=\"M16 2v4\" /> <path d=\"M3 10h7\" /> <path d=\"M21 10h-5.5\" /> <path d=\"m2 2 20 20\" />", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <path d=\"M16 9a5 5 0 0 1 0 6\" /> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />", "alarm-clock": "<circle cx=\"12\" cy=\"13\" r=\"8\" /> <path d=\"M12 9v4l2 2\" /> <path d=\"M5 3 2 6\" /> <path d=\"m22 6-3-3\" /> <path d=\"M6.38 18.7 4 21\" /> <path d=\"M17.64 18.67 20 21\" />", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\" /> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />", "bell-ring": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\" /> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\" /> <path d=\"M4 2C2.8 3.7 2 5.7 2 8\" /> <path d=\"M22 8c0-2.3-.8-4.3-2-6\" />", "cloud-sun": "<path d=\"M12 2v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"M20 12h2\" /> <path d=\"m19.07 4.93-1.41 1.41\" /> <path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\" /> <path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\" />", "file-text": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />", "trash-2": "<path d=\"M3 6h18\" /> <path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\" /> <path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\" /> <line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\" /> <line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\" />", "calendar": "<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" />", "paintbrush": "<path d=\"m14.622 17.897-10.68-2.913\" /> <path d=\"M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z\" /> <path d=\"M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15\" />", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /> <circle cx=\"12\" cy=\"10\" r=\"3\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" />", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "eraser": "<path d=\"m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21\" /> <path d=\"M22 21H7\" /> <path d=\"m5 11 9 9\" />", "calendar-days": "<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" /> <path d=\"M8 14h.01\" /> <path d=\"M12 14h.01\" /> <path d=\"M16 14h.01\" /> <path d=\"M8 18h.01\" /> <path d=\"M12 18h.01\" /> <path d=\"M16 18h.01\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "minus": "<path d=\"M5 12h14\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />","chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />", "music": "<path d=\"M9 18V5l12-2v13\" /> <circle cx=\"6\" cy=\"18\" r=\"3\" /> <circle cx=\"18\" cy=\"16\" r=\"3\" />", "bell": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\" /> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\" />", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <circle cx=\"9\" cy=\"9\" r=\"2\" /> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "heart": "<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\" />"};
 Object.assign(NPI,{"sticky-note": "<path d=\"M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z\" /> <path d=\"M15 3v4a2 2 0 0 0 2 2h4\" />", "smile": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M8 14s1.5 2 4 2 4-2 4-2\" /> <line x1=\"9\" x2=\"9.01\" y1=\"9\" y2=\"9\" /> <line x1=\"15\" x2=\"15.01\" y1=\"9\" y2=\"9\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "smartphone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />"});
@@ -2932,7 +2955,8 @@ function lvAsk(o,saveAct,go){
   lvGo=go;lvSave=saveAct;
   openPop(`<div class="mh2">저장할까요?</div><div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="lv-no">저장 안 함</button><button class="btn grow" data-act="lv-ok">저장</button></div>`);return true;
 }
-function pageHead(title,right){return `<div class="pg-h"><button class="bk" data-act="page-close" aria-label="뒤로">‹</button><b>${title}</b>${right||'<span style="min-width:56px"></span>'}</div>`;}
+const BK='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';   // v0.246 뒤로 화살표는 어디나 같은 얇은 모양
+function pageHead(title,right){return `<div class="pg-h"><button class="bk" data-act="page-close" aria-label="뒤로">${BK}</button><b>${title}</b>${right||'<span style="min-width:56px"></span>'}</div>`;}
 function openPop(html){const was=$('#pop').classList.contains('open');$('#pop').innerHTML=`<div class="menu">${html}</div>`;$('#pop').classList.add('open');popIcons($('#pop'));try{MO.popOpen($('#pop'),was);}catch(e){}}
 // v0.154 작은 창 새 모양: 줄 맨 앞 이모지를 회색 칸 선 아이콘으로 (♥ · 🔒처럼 가족/나만 뜻이 있는 표시는 그대로)
 // v0.196 모션 묶음 (시안 design/day-morph · pop-morph · nav-fill · save-btn · motion-more) — 화면 배치는 한 번만 바꾸고 겉모습(clip · transform · opacity)만 움직여서 버벅이지 않게
@@ -2981,7 +3005,22 @@ const MO=(()=>{
     a.onfinish=()=>{if(shellEl===el){el.remove();shellEl=null;}const vis=x=>{const r=x.getBoundingClientRect();return r.width>4&&r.left>=-2&&r.right<=innerWidth+2&&r.top>=0&&r.bottom<=innerHeight;},n=[...document.querySelectorAll(`#view .cell[data-k="${k}"],#page .cell[data-k="${k}"]`)].find(vis);if(n)n.animate(   /* v0.218 1~7일 · 말일 근처는 옆 달 판에도 같은 날짜 칸(흐린 칸)이 있어서 첫 번째를 고르면 안 보이는 칸이 톡 했음 → 보이는 칸 */[{transform:'scale(.94)'},{transform:'scale(1.03)',offset:.6},{transform:'none'}],{duration:280,easing:EO});};
     return true;}
   let popSrc=null;
-  function popOpen(pop,was){const m=pop.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(!m||RM())return;   // v0.210 포스트잇 · 일지 창도
+  // ---- v0.246 아래 창은 끌어내려 닫기: 손가락을 따라 내려오고 1/3 넘거나 빠르게 놓으면 닫힘 · 안쪽이 맨 위일 때만 · 글 쓰는 칸 · 시각 바퀴 · 사진 자르기에서는 안 끌림 ----
+  let pullY=0;
+  const NOPULL='input,textarea,select,[contenteditable],.tpw,.crp,.cpk,.drag,[data-nopull]';
+  function pullable(m,close){if(!m||m._pull)return;m._pull=1;let st=null;
+    const end=ok=>{const s=st;st=null;if(!s||!s.on)return;held=true;setTimeout(()=>{held=false;},60);
+      const v=(s.y-s.py)/Math.max(1,s.t-s.pt);if(ok&&(s.dy>m.offsetHeight/3||(s.dy>24&&v>.45))){pullY=s.dy;try{close();}finally{pullY=0;}if(m.isConnected&&m.style.transform&&!m.closest('.ghost')){m.style.transition='';m.style.transform='';}return;}
+      const y=s.dy;m.style.transition='';m.style.transform='';if(!RM())m.animate([{transform:`translateY(${y}px)`},{transform:'none'}],{duration:300,easing:EO});};
+    m.addEventListener('touchstart',e=>{st=null;if(m.classList.contains('full')||e.touches.length>1)return;const t=e.target;if(!t.closest||t.closest(NOPULL))return;
+      for(let x=t;x&&x!==m.parentNode;x=x.parentElement)if(x.scrollTop>0)return;
+      const p=e.touches[0];st={x0:p.clientX,y0:p.clientY,y:p.clientY,py:p.clientY,t:e.timeStamp,pt:e.timeStamp,dy:0,on:false};},{passive:true});
+    m.addEventListener('touchmove',e=>{if(!st)return;if(gdg&&gdg.on){st=null;return;}const p=e.touches[0],dx=p.clientX-st.x0,dy=p.clientY-st.y0;
+      if(!st.on){if(Math.abs(dx)>8&&Math.abs(dx)>=Math.abs(dy)||dy<-6){st=null;return;}if(dy<8)return;st.on=true;st.y0=p.clientY;m.style.transition='none';}
+      if(e.cancelable)e.preventDefault();if(p.clientY!==st.y){st.py=st.y;st.pt=st.t;st.y=p.clientY;st.t=e.timeStamp;}
+      st.dy=Math.max(0,p.clientY-st.y0);m.style.transform=`translateY(${st.dy}px)`;},{passive:false});
+    m.addEventListener('touchend',()=>end(true));m.addEventListener('touchcancel',()=>end(false));}
+  function popOpen(pop,was){const m=pop.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(m&&m.matches('.menu,.wlp')&&!pop.classList.contains('wxfull'))pullable(m,popBack);if(!m||RM())return;   // v0.210 포스트잇 · 일지 창도
     if(was){[...m.children].slice(0,8).forEach((x,i)=>x.animate([{opacity:0},{opacity:1}],{duration:180,delay:i*25,fill:'backwards'}));return;}   // 창 → 창: 내용만 바뀜
     const el=src();popSrc=el&&!el.closest('#pop')?el:null;const c=popSrc&&popSrc.getBoundingClientRect();
     m.style.opacity='0';hideKids(m);
@@ -2992,12 +3031,13 @@ const MO=(()=>{
       showKids(m,c?230:60);a.onfinish=()=>{m.style.transformOrigin='';m.style.willChange='';};});}
   function popClose(old){if(RM()||!old.classList.contains('open'))return false;const m=old.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(!m||m.style.opacity==='0')return false;
     const fresh=old.cloneNode(false);fresh.className='';fresh.removeAttribute('style');old.parentNode.insertBefore(fresh,old);old.style.pointerEvents='none';old.classList.remove('open');old.classList.add('ghost');old.setAttribute('aria-hidden','true');old.inert=true;
-    const b=m.getBoundingClientRect(),s=popSrc&&popSrc.isConnected?popSrc:null;popSrc=null;m.style.transformOrigin='0 0';m.style.willChange='transform';
+    const b=m.getBoundingClientRect(),byPull=pullY,s=popSrc&&popSrc.isConnected?popSrc:null;popSrc=null;m.style.transformOrigin='0 0';m.style.willChange='transform';
     [...m.children].forEach(x=>x.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'}));
     old.animate([{backgroundColor:getComputedStyle(old).backgroundColor},{backgroundColor:'rgba(0,0,0,0)'}],{duration:260,fill:'forwards'});
-    let a;if(s){const c=s.getBoundingClientRect();a=m.animate([{transform:'none',opacity:1},{opacity:1,offset:.4},{transform:tfOf(c,b),opacity:0}],{duration:280,easing:EC,fill:'forwards'});}
+    let a;if(pullY)a=m.animate([{transform:`translateY(${pullY}px)`},{transform:`translateY(${b.height+40}px)`}],{duration:220,easing:'cubic-bezier(.3,.6,.6,1)',fill:'forwards'});
+    else if(s){const c=s.getBoundingClientRect();a=m.animate([{transform:'none',opacity:1},{opacity:1,offset:.4},{transform:tfOf(c,b),opacity:0}],{duration:280,easing:EC,fill:'forwards'});}
     else a=m.animate([{transform:'none'},{transform:'translateY(110%)'}],{duration:250,easing:EC,fill:'forwards'});
-    a.onfinish=()=>{old.remove();if(s)s.animate([{transform:'scale(.9)'},{transform:'scale(1.05)',offset:.6},{transform:'none'}],{duration:300,easing:EO});};setTimeout(()=>{if(old.isConnected)old.remove();},700);return fresh;}
+    a.onfinish=()=>{old.remove();if(s&&!byPull)s.animate([{transform:'scale(.9)'},{transform:'scale(1.05)',offset:.6},{transform:'none'}],{duration:300,easing:EO});};setTimeout(()=>{if(old.isConnected)old.remove();},700);return fresh;}
   // ---- 하단 탭: 아이콘이 떠오르며 회색으로 차오름 ----
   let navPrev=null;
   function navInit(){document.querySelectorAll('#nav button').forEach(b=>{const s=b.querySelector(':scope>svg');if(!s)return;const w=document.createElement('span');w.className='nvi';s.replaceWith(w);w.appendChild(s);const f=s.cloneNode(true);f.classList.add('fl');w.appendChild(f);const h=document.createElement('i');h.className='nsh';w.appendChild(h);});}
@@ -3069,7 +3109,7 @@ const MO=(()=>{
     if(tab==='cal'||!v)return;
     const kids=[...(v.children.length===1&&v.firstElementChild.children.length>1?v.firstElementChild.children:v.children)].slice(0,6);
     kids.forEach((x,i)=>x.animate([{transform:'translateY(8px)',opacity:.4},{transform:'none',opacity:1}],{duration:240,delay:i*30,easing:'ease-out',fill:'backwards'}));}
-  return {sheetOpen,sheetClose,popOpen,popClose,navSet,badges,flip,tabIn};
+  return {pullable,sheetOpen,sheetClose,popOpen,popClose,navSet,badges,flip,tabIn};
 })();
 // v0.196 고르기 알약 · 스위치 모션 (시안 design/seg-toggle/v1)
 (function(){
@@ -3111,7 +3151,7 @@ const POP_ICO={'🔒':'lock','♥':'heart','🧽':'eraser','📆':'calendar-x','
 function popIcons(root){try{root.querySelectorAll('.menu > .mi, .menu > button.mi').forEach(b=>{const n=b.firstChild;if(!n||n.nodeType!==3)return;const t=n.nodeValue.replace(/^\s+/,'');const k=Object.keys(POP_ICO).find(e=>t.startsWith(e));if(!k||!NPI[POP_ICO[k]])return;n.nodeValue=t.slice(k.length).replace(/^\s+/,'');const sp=document.createElement('span');sp.className='npi';sp.innerHTML=npi(POP_ICO[k],18);b.insertBefore(sp,n);if(b.classList.contains('d'))sp.classList.add('red');});}catch(e){}}
 let wlFromMd=false;
 function closePop(){if(wlFromMd){if(pageMode==='memodetail'&&mdDraft)setTimeout(()=>{if(pageMode==='memodetail'&&mdDraft&&!$('#pop').classList.contains('open'))renderMemoDetail();},0);else wlFromMd=false;}document.querySelectorAll('.cell.selTop').forEach(c=>c.classList.remove('selTop'));try{MO.popClose($('#pop'));}catch(e){}$('#pop').className='';$('#pop').innerHTML='';tpk=null;icn=null;crp=null;}
-const sheetHead=(title,left)=>`<div class="sh-head">${left||''}<b style="flex:1;font-size:17px;">${title}</b><button class="ib" data-act="close" style="width:auto;font-size:16px;">✕</button></div>`;
+const sheetHead=(title,left,right)=>`<div class="sh-head">${left||''}<b style="flex:1;font-size:19px">${title}</b>${right||''}</div>`;   // v0.246 떠 있는 창 · 닫기는 끌어내리기 · 바깥 누르기 · 뒤로
 
 /* ================= 아이콘 고르기 창: 이모티콘 · 내 사진 · ＋사진 ================= */
 /* openIcn({title, sub, icon, name(null이면 이름 칸 없음), emojis, onSave(icon,name), onReset, resetLabel, letter, color})
@@ -3127,9 +3167,9 @@ function photoGrid(curv){
 // 종류별 탭 + 큰 목록 (맨 끝 탭 = 내 사진)
 function icnCats(o){
   const n=o.cats.length,t=Math.min(o.tab||0,n);
-  const tabs=o.cats.map((c,i)=>`<button class="${t===i?'on':''}" data-act="icn-tab" data-i="${i}">${esc(c[0])}</button>`).join('')+`<button class="${t===n?'on':''}" data-act="icn-tab" data-i="${n}">내 것</button>`;
+  const tabs=`<button class="${t===n?'on':''}" data-act="icn-tab" data-i="${n}">내 것</button>`+o.cats.map((c,i)=>`<button class="${t===i?'on':''}" data-act="icn-tab" data-i="${i}">${esc(c[0])}</button>`).join('');
   const mine=Array.isArray(S.myEmo)?S.myEmo:[];
-  const body=t===n?`<div class="icn-lb">내 것</div>${photoGrid(o.icon)}${mine.length?`<div class="sgrid sg4" style="margin-top:12px">${mine.map((x,i)=>`<button class="${o.icon===x.e?'on':''}" data-act="icn-pick" data-mine="1" data-v="${esc(x.e)}" data-n="${esc(x.n||'')}" data-hold="myemo" data-i="${i}"><span class="si">${esc(x.e)}</span><small>${esc(x.n||'')}</small></button>`).join('')}</div>`:''}`
+  const body=t===n?`${photoGrid(o.icon)}${mine.length?`<div class="sgrid sg4" style="margin-top:12px">${mine.map((x,i)=>`<button class="${o.icon===x.e?'on':''}" data-act="icn-pick" data-mine="1" data-v="${esc(x.e)}" data-n="${esc(x.n||'')}" data-hold="myemo" data-i="${i}"><span class="si">${esc(x.e)}</span><small>${esc(x.n||'')}</small></button>`).join('')}</div>`:''}`
     :`<div class="sgrid sg4">${o.cats[t][1].map(x=>`<button class="${o.icon===x[0]?'on':''}" data-act="icn-pick" data-v="${x[0]}" data-n="${esc(x[1])}"><span class="si">${String(x[0]).startsWith('pill:')?pillSvg(1,1,28,'#ef4d5a',x[0].slice(5)):x[0]}</span><small>${esc(x[1])}</small></button>`).join('')}</div>`;
   const own=t===n?'':`<div class="icn-ownrow"><input type="text" id="icnOwn" class="icn-own${o.name===null?' nm':''}" maxlength="8" placeholder="${o.name===null?'😀':'직접 입력'}" aria-label="직접 입력" value="${esc(o.own||'')}">${o.name===null?`<input type="text" id="icnOwnName" class="icn-own2" maxlength="12" placeholder="이름" value="${esc(o.ownName||'')}">`:''}${o.instant?'<button class="btn sm" data-act="icn-own-ok">붙이기</button>':''}</div>`;
   return `<div class="icn-tabs">${tabs}</div><div class="mi icn-sec" style="display:block">${body}${own}</div>`;
@@ -3138,11 +3178,11 @@ function renderIcn(){
   const o=icn;if(!o)return;
   const curH=o.icon?ico(o.icon):o.letter?`<i class="icn-l" style="background:${o.color||'#6b7280'}">${esc(o.letter)}</i>`:'<i class="icn-l" style="background:var(--surface)"></i>';
   openPop(`<div class="mh">${esc(o.sub||'')}<b>${esc(o.title)}</b></div>
-    <div class="mi icn-top"><span class="icn-cur">${curH}</span>${o.name!==null?`<input type="text" id="icnName" value="${esc(o.name)}" maxlength="${o.maxName}" placeholder="${esc(o.placeholder)}">`:`<span class="icn-hint">${esc(o.hint||'이모티콘을 고르거나 사진을 넣어요')}</span>`}</div>
+    ${o.instant?'':`<div class="mi icn-top"><span class="icn-cur">${curH}</span>${o.name!==null?`<input type="text" id="icnName" value="${esc(o.name)}" maxlength="${o.maxName}" placeholder="${esc(o.placeholder)}">`:`<span class="icn-hint">${esc(o.hint||'이모티콘을 고르거나 사진을 넣어요')}</span>`}</div>`}
     ${typeof o.extra==='function'?o.extra(o):(o.extra||'')}
     ${o.cats?icnCats(o):`<div class="mi icn-sec"><div class="icn-lb">내 사진</div>${photoGrid(o.icon)}</div>`}
     ${!o.cats&&o.emojis.length?`<div class="mi icn-sec"><div class="icn-lb">이모티콘</div><div class="emo">${o.emojis.map(e=>`<button class="${o.icon===e?'on':''}" data-act="icn-pick" data-v="${e}">${e}</button>`).join('')}<input type="text" id="icnOwn" class="icn-own" maxlength="4" placeholder="직접" value="${esc(o.own)}"></div></div>`:''}
-    <div class="mi" style="gap:8px">${o.onReset?`<button class="btn ghost grow" data-act="icn-reset">${esc(o.resetLabel)}</button>`:'<button class="btn ghost grow" data-act="icn-cancel">취소</button>'}${o.instant?'':'<button class="btn grow" data-act="icn-save">저장</button>'}</div>`);
+    ${o.instant?'':`<div class="mi" style="gap:8px">${o.onReset?`<button class="btn ghost grow" data-act="icn-reset">${esc(o.resetLabel)}</button>`:'<button class="btn ghost grow" data-act="icn-cancel">취소</button>'}<button class="btn grow" data-act="icn-save">저장</button></div>`}`);
 }
 // 직접 입력: 이모티콘 한두 개만 (숫자 · 한글 · 영문 · 긴 글 거절)
 function okEmoji(t){
@@ -3318,7 +3358,7 @@ function chLogBody(){
 // 가족 소식은 이제 "가족" 탭에서 본다
 function openFeed(){
   if(pageMode)closePage();
-  openSheet(`${sheetHead('가족 소식').replace('<button class="ib"',(unseenCount()?'<button class="rdall" data-act="feed-allread">모두 읽음</button>':'')+'<button class="ib"')}${feedBody()}`);sheetMode='feed';
+  openSheet(`${sheetHead('가족 소식','',unseenCount()?'<button class="rdall" data-act="feed-allread">모두 읽음</button>':'')}${feedBody()}`);sheetMode='feed';
 }
 /* ================= 👪 가족 탭: 지금 · 이번 주 가족 시간표 · 같이 쉬는 날 ================= */
 /* 직접 추가한 가족 S.family = [{id, name, color, kind('shift'|'office'|'student'|'free'), team(같은 패턴의 조),
@@ -3527,7 +3567,7 @@ function renderFamily(){
   // v0.121 가족이 있으면 나 · 가족 카드 모두 같은 크기 · 같은 모양: 상태 · 막대 · 작은 날씨 줄 · (비 · 미세먼지면) 결론 한 줄
   const pbar=v=>v!==undefined&&v!==null?`<div class="bar"><i style="width:${Math.round(v*100)}%"></i></div>`:'<div class="bar" style="visibility:hidden"></div>';   // v0.124 막대가 없어도 자리는 남김 → 카드끼리 날씨 칸 높이가 맞음
   const meCard2=`<div class="nc w fc2" ${isHost?'data-act="fam-mycal"':''}><div class="ctop"><i style="background:#1d2330">${isHost?'나':'근'}</i><div class="cst">${isHost?'':'<small>근무자</small>'}</div></div>${meRow(st.sub||st.left||'')}${pbar(st.prog)}${myWx?wxMiniHtml(myWxM,'data-act="wx-fam" data-u="me"'):''}</div>`;
-  const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}>${m.kind==='sched'?'':`<span class="mced" data-act="fam-edit" data-id="${m.id}" aria-label="고치기">✏️</span>`}<div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small></div></div>${famStRow(m,e,l,sub,now,sk)}${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
+  const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}>${m.kind==='sched'?'':`<span class="mced" data-act="fam-edit" data-id="${m.id}" aria-label="고치기">${npi('pencil',18)}</span>`}<div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small></div></div>${famStRow(m,e,l,sub,now,sk)}${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
   const cheerBtns='';   // v0.106: 응원 버튼 없앰
   // 이번 주 시간표
   // 가족 시간표: 오늘 가운데(앞뒤 30일) 또는 주 단위(앞뒤 4주) · 옆으로 쓸어서 넘김 · 오늘 열은 위에서 아래까지 하나의 네모 박스
@@ -3693,11 +3733,11 @@ function manGrid(m){
   let cells='';
   for(let i=0;i<rows*7;i++){
     const d=addDays(start,i),k=fmt(d),hol=holName(k),dow=d.getDay();
-    const sk=manStk(m,k,true),below=!!hol&&sk.length>=2&&!holBeside(),hone=hol&&sk.length&&!below?holOne(hol):'',row=sk.slice(0,2),more=sk.slice(2),note=m.notes&&m.notes[k];
+    const sk=manStk(m,k,true),below=!!hol&&sk.length>=2&&!holBeside(),hone=hol&&sk.length&&!below?holOne(hol):'',row=sk.slice(0,2),more=sk.slice(2),note=manNotes(m,k);
     let band='';
     if(m.kind==='shift'){const sh=famShift(m,d),c=tColors(typeOf(sh)),ps=famShift(m,addDays(d,-1)),ns=famShift(m,addDays(d,1));band=c&&!isRest(sh)&&(ps===sh||ns===sh)?`<i class="band ${ps===sh?'jl':''} ${ns===sh?'jr':''}" style="--tb:${c.bg}"></i>`:'';}
     const cbg=manCellBg(m,d);
-    cells+=`<div class="cell ${d.getMonth()===mo?'':'out'} ${k===tk?'today':''} ${more.length?'m3':''}" data-act="man-day" data-k="${k}"${cbg?` style="--cb:${cbg}"`:''}><div class="dn ${hol?'hol':''} ${hol||dow===0?'sun':dow===6?'sat':''} ${hone?'h1r':''}"><span class="num">${d.getDate()}</span>${hone?`<span class="h1">${esc(hone)}</span>`:''}${row.length?`<span class="stp">${row.map(x=>manIc(x,hone?12:13)).join('')}</span>`:''}${!sk.length&&hol&&shortHol(hol)?`<span class="hn ${shortHol(hol).length>3?'sm':''}">${esc(shortHol(hol))}</span>`:''}</div>${below?`<i class="hnb" data-o="${esc(holOne(hol))}">${esc(holTwo(hol))}</i>`:''}${more.length?`<div class="s2">${more.map(x=>manIc(x,12)).join('')}</div>`:''}<div class="bwrap">${band}${manBadge(m,d,m.ov&&m.ov[k]?'<i class="dot"></i>':'')}</div>${note?`<div class="pill-wrap"><div class="pl">${esc(note)}</div></div>`:''}</div>`;
+    cells+=`<div class="cell ${d.getMonth()===mo?'':'out'} ${k===tk?'today':''} ${more.length?'m3':''}" data-act="man-day" data-k="${k}"${cbg?` style="--cb:${cbg}"`:''}><div class="dn ${hol?'hol':''} ${hol||dow===0?'sun':dow===6?'sat':''} ${hone?'h1r':''}"><span class="num">${d.getDate()}</span>${hone?`<span class="h1">${esc(hone)}</span>`:''}${row.length?`<span class="stp">${row.map(x=>manIc(x,hone?12:13)).join('')}</span>`:''}${!sk.length&&hol&&shortHol(hol)?`<span class="hn ${shortHol(hol).length>3?'sm':''}">${esc(shortHol(hol))}</span>`:''}</div>${below?`<i class="hnb" data-o="${esc(holOne(hol))}">${esc(holTwo(hol))}</i>`:''}${more.length?`<div class="s2">${more.map(x=>manIc(x,12)).join('')}</div>`:''}<div class="bwrap">${band}${manBadge(m,d,m.ov&&m.ov[k]?'<i class="dot"></i>':'')}</div>${note.length?`<div class="pill-wrap">${note.slice(0,3).map((x,i)=>`<div class="pl">${i===2&&note.length>3?`<span class="pt">${esc(x)}</span> +${note.length-2}`:esc(x)}</div>`).join('')}</div>`:''}</div>`;
   }
   return `<div class="calwrap"><div class="dow">${dowHead()}</div><div class="grid" style="grid-template-rows:repeat(${rows},1fr)">${cells}</div></div>`;
 }
@@ -3706,12 +3746,15 @@ function manBar(m){const ch=manChoices(m);return `<div class="vsbar"><div class=
 function manApply(k){const m=manMember();if(!m||!manPaint)return;manSetOv(m,k,manPaint.v);save();const e=document.getElementById('vcsl');if(e){e.innerHTML=manGrid(m);fitDn(e);}}
 function renderManCalPage(){
   const m=manMember();if(!m){closePage();return;}
-  openPage(`${pageHead(esc(m.name)+' 달력')}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
-    ${vcNavHtml()}
+  openPage(`${vcNavHtml(m.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
     <div class="vcbox">${vcTrack(()=>manGrid(m),`vcsl ${manPaint?'sel':''}`)}</div>
     ${manPaint?manBar(m):''}</div>`,'mancal');
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
+// v0.246 하루 메모 여러 개 (예전엔 글 하나 → 첫 카드로)
+const manNotes=(m,k)=>{const v=m.notes&&m.notes[k];return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x):v?[String(v)]:[];};
+function manNoteSet(m,k,L){m.notes=m.notes||{};L=L.filter(Boolean);if(L.length)m.notes[k]=L;else delete m.notes[k];}
+let manNoteI=-1;
 let manDayK='',manFold=null,manHidAt=0;
 const manFoldOpen=()=>manFold===null?true:manFold;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)manHidAt=Date.now();else{if(manHidAt&&Date.now()-manHidAt>5*60*1000)manFold=null;manHidAt=0;}});
@@ -3736,9 +3779,9 @@ function dsTdy(k){return k===dsTK()?'<span class="tdy">오늘</span>':'';}
 function dsHint(k){return '';}   // v0.155 설명 글 없음 (날짜를 누르면 오늘로 가는 건 그대로)
 function manDayHtml(k){
   const m=manMember();if(!m)return '';
-  const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=(m.notes&&m.notes[k])||'',cur=(m.ov&&m.ov[k])||manBase(m,d),defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
+  const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=manNotes(m,k),cur=(m.ov&&m.ov[k])||manBase(m,d),defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
   const strip=dsOffs().filter(i=>{const x=addDays(d,i),mm=x.getFullYear()*12+x.getMonth();return i===0||(mm>=MIN_M&&mm<=MAX_M);}).map(i=>{const x=addDays(d,i);return `<button class="dsi ${i===0?'on':''}${fmt(x)===dsTK()?' td':''}" data-act="man-go" data-k="${fmt(x)}"><small>${x.getDate()}일</small>${manBadge(m,x,'','sm')}</button>`;}).join('');
-  return `<div class="dtop"><button data-act="close">‹ ${esc(m.name)} 달력</button></div>
+  return `<div class="dtop"><button data-act="close">${BK}${esc(m.name)} 달력</button></div>
     <div class="dfh"><button class="ib" data-act="man-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
       <div class="dft"${dsTgo(k,'man-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${esc(m.name)} · ${esc(manLabel(m,d))}${hol?` · <span class="hl">${esc(hol)}</span>`:''}${dsTdy(k)}</small>${dsHint(k)}</div>
       <button class="ib" data-act="man-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>
@@ -3751,12 +3794,12 @@ function manDayHtml(k){
     <div class="sec mansec"><div class="sec-t">스티커<button class="mdet2" data-act="mstk-page">설정</button></div>
     <div class="sgrid sg5 mstk">${defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).map(x=>{const n=on.filter(y=>y===x.id).length,N=Math.max(1,x.times||1),pl=manPlanned(m,x,k),cls=n>=N?'on':n>0?'on half':'todo';return `<button class="${cls}" data-act="man-stk" data-k="${k}" data-id="${esc(x.id)}" data-hold="mstk" data-hid="${esc(x.id)}"><span class="si">${ico(x.emoji)}${N>1&&(n||pl)?`<em class="cnt">${n}/${N}</em>`:''}</span><small>${x.act&&(pl||n)?esc(t12(x.act.s,true)):esc(x.name||'')}</small></button>`;}).join('')}<button class="emp" data-act="man-stk-pick" data-k="${k}"><span class="si">＋</span><small>붙이기</small></button></div>
     </div>
-    <div class="sec memsec"><div class="sec-t">메모</div><div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="40" value="${esc(note)}" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
+    <div class="sec memsec"><div class="sec-t">메모</div>${note.map((x,i)=>i===manNoteI?`<div class="mcard my medit"><div class="medbox"><div class="merow"><input type="text" id="manNoteE" class="my medin" maxlength="60" value="${esc(x)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="mn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="mn-del">지우기</a><a data-act="mn-no">취소</a></div></div></div>`:`<div class="mcard my" data-act="mn-tap" data-i="${i}"><div class="mt2"><span class="tx">${esc(x)}</span></div></div>`).join('')}<div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="60" value="" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
     </div>`;
 }
 function openManDay(k){
   const m=manMember();if(!m)return;
-  manDayK=k;sheetMode='mandy';
+  if(manDayK!==k)manNoteI=-1;manDayK=k;sheetMode='mandy';
   openSheet(manDayHtml(k),true);dstripCenter(x=>manGo(x,true),()=>manDayK);
 }
 // 다른 날로: 달력 쪽 달도 같이 맞춤
@@ -3800,7 +3843,7 @@ function renderFtEdit(){
   openPop(`<div class="mh">${esc((d.m&&d.m.name)||'')} · 일정 종류<b>${d.isNew?'새 종류':esc(d.name||'종류')}</b></div>
     <div class="mi"><div class="pl2" style="flex:none;width:68px">이름</div><input type="text" id="ftName" value="${esc(d.name)}" maxlength="10" placeholder="예: 유치원 · 방과후 · 회사"></div>
     <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:10px">${ftBadge({name:d.name,ab:d.ab,rest:d.rest,color:d.color})}</span></div>
-    <div class="mi"><div class="hseg" style="flex:1"><button class="${!d.rest?'on':''}" data-act="ft-rest" data-v="0">가는 날</button><button class="${d.rest?'on':''}" data-act="ft-rest" data-v="1">쉬는 날</button></div></div>
+    <div class="mi"><div class="npseg" style="flex:1"><button class="${!d.rest?'on':''}" data-act="ft-rest" data-v="0">가는 날</button><button class="${d.rest?'on':''}" data-act="ft-rest" data-v="1">쉬는 날</button></div></div>
     ${d.rest?'':`<div class="mi"><div class="pl2" style="flex:none;width:68px">시간</div>${tpick('ftS',d.s)}<span class="tsep">→</span>${tpick('ftE',d.e)}</div>${tm}
     <div class="mi ftcs">${FT_COL.map(c=>`<button class="ftc ${d.color===c?'on':''}" style="background:${c}" data-act="ft-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
     <div class="mi" style="gap:8px">${canDel?'<button class="btn ghost grow danger" data-act="ft-del">지우기</button>':''}<button class="btn grow" data-act="ft-save">저장</button></div>`);
@@ -4593,7 +4636,7 @@ function openMemoDetail(k,id){
 const mdBg=d=>{const c=d.shared?d.pc:d.color;return c?`--mc:${esc(c)};background:var(--mcb);color:var(--mcf)`:`background:${d.shared?'var(--fam-bg)':'var(--surface)'};color:var(--fg)`;};   // 글 카드 색 (어두운 화면은 섞은 색)
 function renderMemoDetail(){   // v0.158 새 모양 (시안 design/remain): 글 카드(메모 색) · 색 카드 · 줄 카드 · 나만/가족에게 C3
   const d=mdDraft,day=parse(d.k),host=role()==='host';
-  openPage(`<div class="pg-h"><button class="bk" data-act="md-back" aria-label="뒤로">‹</button><b>메모</b><button class="ok${(d.text||'').trim()?'':' off'}" data-act="md-save">저장</button></div>
+  openPage(`<div class="pg-h"><button class="bk" data-act="md-back" aria-label="뒤로">${BK}</button><b>메모</b><button class="ok${(d.text||'').trim()?'':' off'}" data-act="md-save">저장</button></div>
     <div class="pg-b np mdpg">
     <div class="pg-cap">${d.rep?'반복 메모':`${day.getMonth()+1}월 ${day.getDate()}일 (${DOW[day.getDay()]})`}</div>
     ${host&&!d.rr&&!mdVc?`<div class="pg-sec pad mdshare"><div class="npseg"><button class="${d.shared?'':'on'}" data-act="md-share" data-v="0">나만</button><button class="${d.shared?'on':''}" data-act="md-share" data-v="1">가족에게${d.shared&&S.link?` <em class="mdleft">${famRemN()}건 남음</em>`:''}</button></div></div>`:''}
@@ -4726,7 +4769,7 @@ function dayHtml(k){
   const dd=ddayHits(k);
   const strip=dsOffs().filter(i=>{const x=addDays(d,i),mm=x.getFullYear()*12+x.getMonth();return i===0||(mm>=MIN_M&&mm<=MAX_M);}).map(i=>{const x=addDays(d,i);const rq=rqRing(S.requests.filter(r=>r.date===fmt(x)&&(!r.srv||r.dir==='in')).map(r=>r.st==='applied'?{...r,st:'accepted'}:r));return `<button class="dsi ${i===0?'on':''}${fmt(x)===dsTK()?' td':''} ${rq}" data-act="day-go" data-k="${fmt(x)}"><small>${x.getDate()}일</small>${S.personal?`<span class="dnum">${DOW[x.getDay()]}</span>`:badge(shiftOf(x),'sm')}</button>`;}).join('');
   const head=`
-      <div class="dtop"><button data-act="close">‹ 달력</button></div>
+      <div class="dtop"><button data-act="close">${BK}달력</button></div>
       <div class="dfh"><button class="ib" data-act="day-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
         <div class="dft"${dsTgo(k,'day-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${persOn(k)?(hol?`<span class="hl">${esc(hol)}</span>`:''):esc(shiftLabel(c))}${hol&&!persOn(k)?` · <span class="hl">${esc(hol)}</span>`:''}${dd.map(x=>` · ${ico(x.emoji||'⭐')} ${esc(x.name)}`).join('')}${dsTdy(k)}</small>${dsHint(k)}</div>
         <button class="ib" data-act="day-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>
@@ -5022,7 +5065,7 @@ function dstripCenter(goFn,curK){   // goFn: 가운데 온 날로 이동 (기본
   },{passive:true});
 }
 function openTypeMore(){
-  openPop(`<div class="mh">근무타입<b>어떤 근무로 할까요?</b></div>
+  openPop(`<div class="mh">근무 종류<b>어떤 근무로 할까요?</b></div>
     <div class="mi"><div class="tchips">${S.types.map(x=>`<button class="tchip ${shiftOf(parse(sheetKey))===x.k?'on':''}" data-act="setshift" data-s="${esc(x.k)}">${badge(x.k,'tc')}<small>${esc(x.name)}</small></button>`).join('')}</div></div>
     <div class="mi"><button class="btn ghost grow" data-act="pop-close">닫기</button></div>`);
 }
@@ -5037,10 +5080,10 @@ function openTypePick(){
   openSheet(`
     <div class="sh-head">
       <button class="ib" data-act="type-back" style="font-size:15px;width:auto;padding:0;color:var(--muted)">뒤로</button>
-      <b style="flex:1;text-align:center">근무타입 추가</b><span style="width:36px"></span>
+      <b style="flex:1;text-align:center">근무 종류 추가</b><span style="width:36px"></span>
     </div>
     <input type="text" id="typeSearch" placeholder="🔍 검색">
-    <button class="pk-i new" data-act="type-new">＋ 새 근무타입 만들기</button>
+    <button class="pk-i new" data-act="type-new">＋ 새 근무 종류 만들기</button>
     <div id="pkList">${groups||'<div class="hint">기본 목록은 모두 추가했어요</div>'}</div>`);
 }
 function filterTypePick(q){
@@ -5059,7 +5102,7 @@ function openTypeEdit(){
   openSheet(`
     <div class="sh-head">
       <button class="ib shbk" data-act="type-back" aria-label="취소">‹</button>
-      <b style="flex:1;text-align:center">${t.isNew?'새 근무타입':'근무타입 편집'}</b>
+      <b style="flex:1;text-align:center">${t.isNew?'새 근무 종류':'근무 종류 편집'}</b>
       <button class="ib ok" data-act="type-save">확인</button>
     </div>
     <div style="display:flex;justify-content:center;padding:6px 0 16px">${typePreview()}</div>
@@ -5092,7 +5135,7 @@ function saveType(){
     S.types.push(item);typeDraft=null;
     if(!t.rest&&(t.ts||t.te)){stSet(k,'start',t.ts);stSet(k,'end',t.te);}
     if(typeReturn==='day'&&sheetKey){applyShift(k);}else{save();afterType();}
-    toast('근무타입을 추가했어요');return;
+    toast('근무 종류를 추가했어요');return;
   }
   const i=S.types.findIndex(x=>x.k===t.orig);
   if(i>=0){if(S.types[i].noGuess)item.noGuess=true;S.types[i]=item;}
@@ -5110,7 +5153,7 @@ function saveType(){
 }
 function deleteType(){
   const t=typeDraft;if(!t||BUILTIN.includes(t.orig))return;
-  if(!confirm(`'${t.name}' 근무타입을 삭제할까요?`))return;
+  if(!confirm(`'${t.name}' 근무 종류를 삭제할까요?`))return;
   S.types=S.types.filter(x=>x.k!==t.orig);
   typeDraft=null;save();render();afterType();
 }
@@ -5832,11 +5875,11 @@ function wxRestCards(cs,c,rs){
     const d=c&&c.day;if(!rs||!d||cs.length!==2||d.lo==null||d.hi==null)return null;
     const wt=v=>!!v&&(v.pty>0||v.pop>=60);
     const pl=cs[0].p||'',q=cs[0].q,pop=Math.max((d.am&&d.am.pop)||0,(d.pm&&d.pm.pop)||0),wet=(d.am&&d.am.wet)||(d.pm&&d.pm.wet),snow=(d.am&&d.am.snow)||(d.pm&&d.pm.snow);
-    const right={l:`${rs.today?'오늘':'하루'}\u00a0요약 최저 · 최고`,p:pl,big:`${d.lo}° / ${d.hi}°`,d:`${snow?'눈':'비'} ${pop}% · 일교차 ${d.hi-d.lo}°`,...(q?{q}:{}),...(wet?{hot:true}:{})};
+    const right={l:'최저\u00a0/\u00a0최고',p:pl,big:`${d.lo}° / ${d.hi}°`,d:`${snow?'눈':'비'} ${pop}% · 일교차 ${d.hi-d.lo}°`,...(q?{q}:{}),...(wet?{hot:true}:{})};
     let left;
     if(rs.today&&rs.raw){const now=Date.now(),v=WX.at(rs.raw,now);if(!v)return null;const fl=WX.feel(v.tp,v.ws);
       left={l:`지금 ${wxHm(now)}`,p:pl,sk:WX.sky(v,now),tp:v.tp,d:`${fl!=null&&fl!==v.tp?`체감 ${fl}° · `:''}${WX.desc(v)}`,...(q?{q}:{}),...(wt(v)?{hot:true}:{})};}
-    else{const a=d.am||d.pm,b=d.pm||d.am,same=a.d===b.d;left={l:`하루 ${rs.md||''}`.trim(),p:pl,sk:a.sk||b.sk,...(!same&&a.sk&&b.sk&&a.sk!==b.sk?{sk2:b.sk}:{}),d:same?`하루 종일 ${a.d}`:`${a.d} → ${b.d}`,...(q?{q}:{}),...(wet?{hot:true}:{})};}
+    else{const a=d.am||d.pm,b=d.pm||d.am,same=a.d===b.d;left={l:'날씨',p:pl,sk:a.sk||b.sk,...(!same&&a.sk&&b.sk&&a.sk!==b.sk?{sk2:b.sk}:{}),d:same?`하루 종일 ${a.d}`:`${a.d} → ${b.d}`,...(q?{q}:{}),...(wet?{hot:true}:{})};}
     return [left,right];
   }catch(e){return null;}
 }
@@ -5845,7 +5888,7 @@ function wxPopHtml(title,sub,c,extra,dz,hr,rs){
   const k=c.k||{t:c.h,s:'',i:''},cs=c.c||[];
   const wet=cs.some(x=>x.hot),bad=!!k.dz&&(c.dz||[]).some(x=>x.g>=3),cold=/^wear\/(scarf|mittens)/.test(k.i||'');
   const same=cs.length===2&&cs[0].w&&cs[0].w===cs[1].w;
-  const card=x=>`<div class="wxc${x.hot?' hot':''}${x.past?' past':''}"${x.q?` data-act="wx-web" data-q="${esc(x.q)}"`:''}><div class="l">${(()=>{const i=String(x.l).indexOf(' ');return i>0?`${esc(x.l.slice(0,i))}<small class="lt">${esc(x.l.slice(i+1))}</small>`:esc(x.l);})()}</div>${x.p?`<div class="p">${esc(x.p)}</div>`:''}<div class="s${x.sk2?' two':''}">${x.sk?wxImg(x.sk):''}${x.sk2?`<i class="ar">→</i>${wxImg(x.sk2)}`:''}${x.big?`<b class="big">${esc(x.big)}</b>`:x.tp!=null?`<b>${x.tp}°</b>`:''}</div><div class="d">${esc(x.d||'')}</div>${x.past?'<span class="tag pastb">지남</span>':''}</div>`;
+  const card=x=>`<div class="wxc${x.hot?' hot':''}${x.past?' past':''}"${x.q?` data-act="wx-web" data-q="${esc(x.q)}"`:''}><div class="l">${(()=>{const L=String(x.l),i=L.indexOf(' ');return i>0||x.past?`${esc(i>0?L.slice(0,i):L)} <small class="lt">${x.past?'지남':esc(L.slice(i+1))}</small>`:esc(L);})()}</div>${x.p?`<div class="p">${esc(x.p)}</div>`:''}<div class="s${x.sk2?' two':''}">${x.sk?wxImg(x.sk):''}${x.sk2?`<i class="ar">→</i>${wxImg(x.sk2)}`:''}${x.big?`<b class="big">${esc(x.big)}</b>`:x.tp!=null?`<b>${x.tp}°</b>`:''}</div><div class="d">${esc(x.d||'')}</div></div>`;
   // 옷은 하루 한 벌: 아직 안 지난 칸 중 가장 추운 때 기준 (칸마다 따로 보여 주면 외투 여러 벌처럼 보임)
   const wpool=(cs.some(x=>x.w&&!x.past)?cs.filter(x=>x.w&&!x.past):cs.filter(x=>x.w)).filter(x=>x.tp!=null),wcold=wpool.slice().sort((a,b)=>a.tp-b.tp)[0];
   const wgap=wpool.length>1?Math.max(...wpool.map(x=>x.tp))-Math.min(...wpool.map(x=>x.tp)):0;
@@ -5864,9 +5907,9 @@ function wxPopHtml(title,sub,c,extra,dz,hr,rs){
   else if(!w0&&cs.length&&!(c.day&&c.day.src==='m'))air=`<div class="wxrw dz none">${wxImg('faces/2')}<div><b class="k">미세먼지 · 예보 전이에요</b></div></div>`;   // v0.130 줄을 빼지 않고 자리 유지 (높이 같게) · 누르지 않음
   const kOther=k.dz&&two?`<small style="opacity:.75">${esc(`${w1.pl||w1.p+'길'}(${w1.n})은 ${w1.lb}`)}</small>`:'';
   const kCls=k.al===2?'al2':k.al===1?'al1':wet?'wet':bad?'bad':cold?'cold':'';
-  return `<div class="wxp v2"><div class="wh"><div><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div><button class="ib" data-act="pop-close" aria-label="닫기">✕</button></div>
+  return `<div class="wxp v2"><div class="wh"><div><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div></div>
     <div class="wxk ${kCls}">${wxImg(k.i)}<div><b>${esc(k.t)}</b>${k.s?`<small>${esc(k.s)}</small>`:''}${kOther}</div></div>
-    ${cs.length?`<div class="wxcs">${(wxRestCards(cs,c,rs)||cs).map(card).join('')}</div>`:''}${all}${wxHrHtml(hr)}${b}${air}${extra||''}
+    ${cs.length?`<div class="wxcs">${(wxRestCards(cs,c,rs)||cs).map(card).join('')}</div>`:''}${all||b?`<div class="wxgp">${all}${b}</div>`:''}${wxHrHtml(hr)}${air}${extra||''}
     ${cs.some(x=>x.q)&&hintN('wxweb')<5?'<span class="wxweb">칸을 누르면 그 동네 네이버 날씨</span>':''}<div class="wsrc">${esc(c.src||'')}</div></div>`;
 }
 // 시간별 줄: 그날 24시간 · 2시간 간격 · 칸마다 내가 있는 곳(집 · 직장 구간) · 열면 지금 칸이 왼쪽에서 두 번째 (wxHrScroll)
@@ -5874,7 +5917,7 @@ function wxHrHtml(hr){
   if(!hr||!hr.at||!hr.at.some(x=>x.tp!=null))return '';   // 단기예보가 없는 먼 날은 안 그림
   const gk=x=>x.ac?'a:'+x.ac:x.w?'w':'h';   // 묶음: 집 · 직장 · 활동
   const grp=[];hr.at.forEach((x,i)=>{const g=grp[grp.length-1];if(hr.seg&&g&&g.k===gk(x))g.l.push([x,i]);else if(!hr.seg&&g)g.l.push([x,i]);else grp.push({k:gk(x),w:x.w,ac:x.ac||'',an:x.an||'',l:[[x,i]]});});
-  const chip=([x,i])=>`<div class="hc${x.now?' hn':''}${x.past?' hp':''}${x.on?' ho':''}${x.wet?' hw':''}${x.nd?' nd':''}" data-i="${i}">${x.now?'지금':esc(x.l)}${wxImg(x.sk)||'<span class="no"></span>'}<b>${x.tp!=null?x.tp+'°':'–'}</b>${x.f?`<span data-act="wx-dust">${wxImg(x.f,'f'+(x.fc?' fc':''))}<small>${x.fc?'예보':'실측'}</small></span>`:''}</div>`;
+  const chip=([x,i])=>`<div class="hc${x.now?' hn':''}${x.past?' hp':''}${x.on?' ho':''}${x.wet?' hw':''}${x.nd?' nd':''}" data-i="${i}">${x.now?'지금':esc(String(x.l).replace(/^(\d{1,2})시$/,(m,h)=>`${+h<12?'오전':'오후'} ${+h%12||12}`))}${wxImg(x.sk)||'<span class="no"></span>'}<b>${x.tp!=null?x.tp+'°':'–'}</b>${x.f?`<span data-act="wx-dust">${wxImg(x.f,'f'+(x.fc?' fc':''))}</span>`:''}</div>`;
   const lbl=g=>g.ac?`${esc(g.ac)}${g.an?' · '+esc(g.an):''}`:hr.seg?(g.w?`${esc(hr.wl||'🏢 직장')} · ${esc(hr.wn)}`:'🏠 집'):`시간별 · ${esc(hr.hn)}`;
   return `<div class="wxhr"><div class="wxhs" data-i0="${hr.i0}">${grp.map(g=>`<div class="sg ${g.ac?'act':hr.seg?(g.w?'work':'home'):''}"><div class="hl">${lbl(g)}</div><div class="hh">${g.l.map(chip).join('')}</div></div>`).join('')}</div></div>`;
 }
@@ -6070,7 +6113,7 @@ function openWxPage(){
   const W=S.wx||{},wt=workTypes();
   const hm=v=>{const [h,m]=String(v||'0:0').split(':').map(Number);return `${h}:${pad(m||0)}`;};   // v0.151 7:00 → 19:00 처럼 짧게
   const tms=S.myset&&wt.length?`<div class="pg-cap">근무 시간</div>
-      <div class="pg-sec">${wt.map(t=>{const x=timesOf(t.k),c=timesCustom(t.k);return `<div class="prow tap" data-act="wx-times" data-k="${esc(t.k)}">${badge(t.k,'sm','')}<div class="pl2">${esc(t.name)}</div>${npVal(c?`${hm(x.start)} → ${tm2m(x.end)<=tm2m(x.start)?'다음날 ':''}${hm(x.end)}`:'정하기')}</div>`;}).join('')}</div>`:'';
+      <div class="pg-sec">${wt.map(t=>{const x=timesOf(t.k),c=timesCustom(t.k);return `<div class="prow tap" data-act="wx-times" data-k="${esc(t.k)}">${badge(t.k,'sm','')}<div class="pl2">${esc(t.name)}</div>${npVal(c?`${t12(x.start)} → ${tm2m(x.end)<=tm2m(x.start)?'다음날 ':''}${t12(x.end)}`:'정하기')}</div>`;}).join('')}</div>`:'';
   openPage(`${pageHead('출퇴근 시간 · 날씨')}
     <div class="pg-b np">
       ${tms}
@@ -7427,7 +7470,7 @@ document.addEventListener('click',e=>{
       if(pageMode==='alarm'&&lvAsk(draft,'asave',again))break;
       if((pageMode==='famedit'||pageMode==='manpat')&&famDraft){famPull();if((pageMode==='famedit'||famDraft._own)&&lvAsk(famDraft,pageMode==='famedit'?'fe-save':'fp-save',again))break;}
       if(pageMode==='pattern'&&patDirty()){openPop(`<div class="mh2">바꾼 칸을 버릴까요?</div><div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="pd-drop">버리기</button><button class="btn grow" data-act="pop-close">계속 고치기</button></div>`);break;}
-      const b=pageBack;pageBack=null;closePage();if(b&&!pageMode){pgBackNav=true;b();pgBackNav=false;}break;}
+      const b=pageBack;pageBack=null;pageBack0=!!b;closePage();pageBack0=false;if(b&&!pageMode){pgBackNav=true;b();pgBackNav=false;}break;}
     case 'pop-close':{const bk=tpk&&tpk.back;closePop();if(bk){bk();break;}}gAskPop();break;   // (가족방을 새로 만들고 코드 창을 닫으면 → 구글 연결 안내)
     case 'lnk':if(lnkHeld){lnkHeld=false;break;}e.stopPropagation();lnkOpen(t.dataset.u,!!t.dataset.fam);break;
     case 'nudge-bk':closePop();openBackupPage();break;
@@ -7539,7 +7582,7 @@ document.addEventListener('click',e=>{
     case 'man-ov':{const m=manMember();if(!m)break;const k=t.dataset.k,v=t.dataset.v;if(v)manSetOv(m,k,v);else if(m.ov){delete m.ov[k];if(!Object.keys(m.ov).length)delete m.ov;}save();renderManCalPage();openManDay(k);break;}
     case 'man-fold':{manFold=!manFoldOpen();const sec=t.closest('.shsec');if(sec){const o=manFold;shMorph(sec,o,()=>sec.classList.toggle('open',o));}else if(manDayK)openManDay(manDayK);break;}   // v0.198 내 날짜 창처럼 알약이 카드로 커짐
     case 'man-wx':{const m=manMember();if(m)famWxPop(m,t.dataset.k);break;}
-    case 'man-paint':{const m=manMember();if(!m)break;manPaint={v:m.kind==='shift'?restKey():famRestType(famEra(m,manDayK?parse(manDayK):new Date())).k};closeSheet();renderManCalPage();toast('날짜를 누르거나 쭉 밀면 바뀌어요');break;}
+    case 'man-paint':{const m=manMember();if(!m)break;manPaint={v:m.kind==='shift'?restKey():famRestType(famEra(m,manDayK?parse(manDayK):new Date())).k};closeSheet();renderManCalPage();break;}
     case 'man-paint-off':manPaint=null;renderManCalPage();break;
     case 'man-pk':if(manPaint){manPaint.v=t.dataset.v;renderManCalPage();}break;
     case 'man-day':if(manPaint)break;if(t.classList.contains('out')){buzz(6);vcMove(monthDirOf(t.dataset.k,vcY,vcM));break;}openManDay(t.dataset.k);break;
@@ -7565,7 +7608,13 @@ document.addEventListener('click',e=>{
       if(x&&x.act){m.actDone=m.actDone||{};if(!(m.actDone[k]||[]).includes(id))(m.actDone[k]=m.actDone[k]||[]).push(id);}   // 손으로 고친 날은 자동 완료가 다시 채우지 않음
       m.stk[k]=n>=N?a.filter(y=>y!==id):[...a,id];if(!m.stk[k].length)delete m.stk[k];
       save();renderManCalPage();openManDay(k);break;}
-    case 'man-note':{const m=manMember();if(!m)break;const k=t.dataset.k,v=($('#manNote')||{value:''}).value.trim().slice(0,40);m.notes=m.notes||{};if(v)m.notes[k]=v;else delete m.notes[k];save();closeSheet();renderManCalPage();break;}
+    case 'man-note':case 'mn-save':{const m=manMember();if(!m)break;const k=t.dataset.k||manDayK,ed=a==='mn-save',v=($(ed?'#manNoteE':'#manNote')||{value:''}).value.trim().slice(0,60),L=manNotes(m,k);
+      if(ed){if(v)L[manNoteI]=v;else L.splice(manNoteI,1);manNoteI=-1;}else{if(!v)break;if(L.length>=10){toast('메모는 하루 10개까지예요');break;}L.push(v);}
+      manNoteSet(m,k,L);save();renderManCalPage();openManDay(k);break;}
+    case 'mn-tap':manNoteI=+t.dataset.i;openManDay(manDayK);{const e=$('#manNoteE');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}}break;
+    case 'mn-no':manNoteI=-1;openManDay(manDayK);break;
+    case 'mn-del':{const m=manMember();if(!m)break;const k=manDayK,L=manNotes(m,k),old=L.slice();L.splice(manNoteI,1);manNoteI=-1;manNoteSet(m,k,L);save();renderManCalPage();openManDay(k);
+      toastUndo('메모를 지웠어요',()=>{manNoteSet(m,k,old);save();if(pageMode==='mancal')manStkRefresh();});break;}
     case 'man-edit':{const m=manMember();if(!m)break;famDraft=JSON.parse(JSON.stringify(m));openFamEdit();break;}
     case 'fam-edit':{const m=S.family.find(x=>x.id===t.dataset.id);if(!m)break;famDraft=JSON.parse(JSON.stringify(m));pageBack=pageMode==='famset'?openFamSetPage:null;openFamEdit();break;}
     case 'fe-kind':famPull();famDraft.kind=t.dataset.v;if(famDraft.kind==='student'&&famDraft.start==='09:00'){famDraft.start='08:30';famDraft.end='15:00';}if(famDraft.kind==='office'&&famDraft.start==='08:30'){famDraft.start='09:00';famDraft.end='18:00';}openFamEdit();break;
@@ -8044,11 +8093,9 @@ document.addEventListener('click',e=>{
       const rep=['daily','dow','work','month'].includes(s.rep)&&(!s.to||s.to>=k);
       const V=stView(s,k),n=stampCnt(k,s.id),ic=s.kind==='pill'?pillSvg(V.N,n,28,V.col,V.shape):ico(s.emoji);   // v0.178 위쪽에 실제 스티커 그림 + 이름 · 날짜
       openPop(`<div class="sdmh"><span class="sdi">${ic}</span><div><b>${esc(s.name)}</b><span>${md(k)}</span></div></div>
-        <button class="mi" data-act="sd-skip" ${id}>🧽 스티커 떼기</button>
-        ${rep?`<button class="mi" data-act="sd-end" ${id}>📆 이날부터 떼기</button>`:''}
-        ${stampsOn(k).length>=2?`<button class="mi" data-act="sd-all" data-k="${k}">🗑 스티커 전부 떼기</button>`:''}
         <button class="mi" data-act="sd-edit" ${id}>✏️ 반복 · 알림 고치기</button>
-        <button class="mi" data-act="sd-back" data-k="${k}" style="justify-content:center;color:var(--muted)">닫기</button>`);break;}
+        <button class="mi d" data-act="sd-skip" ${id}>🧽 ${rep?'이날만 떼기':'떼기'}</button>
+        ${rep?`<button class="mi d" data-act="sd-end" ${id}>📆 이날부터 떼기</button>`:''}`);break;}
     case 'sd-edit':closePop();openStampReg(t.dataset.k,t.dataset.id,'day');break;
     case 'sd-back':stampReopen(t.dataset.k);break;
     case 'sd-done':case 'sd-undo':{
@@ -8077,15 +8124,15 @@ document.addEventListener('click',e=>{
       const old=s.to||'';s.to=addK(k,-1);save();render();stampReopen(k);
       toastUndo(`${s.kind==='pill'?'💊':icoTxt(s.emoji,'✔')} ${s.name} 이날부터 뗐어요 (지난 기록은 그대로)`,()=>{s.to=old;save();render();});break;}
     case 'sd-add':if(t.classList.contains('dis')){stampFull();break;}closePop();openStampPick(t.dataset.k);break;
-    case 'sp-pick':closePop();openStampReg(t.dataset.k,t.dataset.id);break;
-    case 'sp-fill':{const id=t.dataset.id,k=t.dataset.k;closePop();openStampBig({title:'칸에 넣을 스티커',sub:md(k),extra:stPlusRow,onCancel:()=>openStampPick(k),onPick:(e,n,src)=>{const x=stFillSlot(id,e,n,src);save();render();if(x)openStampReg(k,x.id,'','fill');}});break;}
+    case 'sp-pick':{const k=t.dataset.k,id=t.dataset.id;closePop();stickNow(k,id);break;}   // v0.246 고르면 바로 붙기
+    case 'sp-fill':{const id=t.dataset.id,k=t.dataset.k;closePop();openStampBig({title:'새 스티커',sub:md(k),extra:stPlusRow,onCancel:()=>openStampPick(k),onPick:(e,n,src)=>{const x=stFillSlot(id,e,n,src);save();render();if(x)stickNow(k,x.id);}});break;}
     case 'sp-plus':{const k=t.dataset.k;closePop();openStampPlus(k);break;}
-    case 'slot-open':openStampSlot(t.dataset.id);break;
+    case 'slot-open':case 'slot-new':openStampSlot(t.dataset.id);break;
     case 'slot-col':{slotPullName(t.dataset.id);const x=S.stamps.defs.find(y=>y.id===t.dataset.id);if(x){x.color=t.dataset.v;save();render();openStampPage();openStampSlot(x.id);}break;}
     case 'slot-save':{slotPullName(t.dataset.id);closePop();save();render();openStampPage();break;}
     case 'slot-clear':{slotPullName(t.dataset.id);const x=S.stamps.defs.find(y=>y.id===t.dataset.id);if(!x)break;closePop();const ex=!!x.one;stSlotClear(x.id);save();render();openStampPage();toast(ex?'지웠어요 · 지난 체크 기록은 그대로예요':stMoved?'비웠어요 · 지난 기록은 그대로예요':'비웠어요');break;}
     case 'slot-swap':{slotPullName(t.dataset.id);const x=S.stamps.defs.find(y=>y.id===t.dataset.id);if(!x)break;
-      openIcn({title:'다른 스티커로 바꾸기',sub:'달력에 붙인 옛 스티커는 그대로 남아요',icon:x.kind==='mark'?x.emoji:'',name:x.name,autoWas:x.name,placeholder:'이름',cats:STAMP_CAT,needIcon:true,extra:stPlusRow,
+      openIcn({title:'다른 그림으로',sub:'달력에 붙인 옛 스티커는 그대로 남아요',icon:x.kind==='mark'?x.emoji:'',name:x.name,autoWas:x.name,placeholder:'이름',cats:STAMP_CAT,needIcon:true,extra:stPlusRow,
         onSave:(e,n,src)=>{stFillSlot(x.id,e,n,src);save();render();openStampPage();toast(stMoved?'바꿨어요 · 옛 스티커의 지난 기록은 그대로예요':'바꿨어요');}});break;}
     case 'sd-manage':closePop();openStampPage();break;
     case 'sr-back':srBack();break;
@@ -9260,7 +9307,7 @@ async function famSetMode(mode){
   if(pageMode==='link')famRefresh();render();
 }
 /* ---- 서버에서 받은 근무표 계산 ---- */
-const schType=(sch,k)=>k===''?BLANK_T:((sch.types||[]).find(t=>t.k===k)||{k,name:k,color:'#cfd8dc',rest:false});
+const schType=(sch,k)=>k===''?BLANK_T:((sch.types||[]).find(t=>t.k===k)||{k,name:k===NONE_K?'없음':k,color:'#cfd8dc',rest:false});
 const schRest=(sch,k)=>k===NONE_K||!!schType(sch,k).rest;
 function schShift(sch,d){
   const k=fmt(d),o=sch.overrides&&sch.overrides[k];if(o)return o;
@@ -9382,11 +9429,10 @@ function renderViewTab(){   // 달력 탭 (가족 것만 볼래요)
   applyTdc();fitDn(v);memoShift(v);vcCenter();glowCheck();   // v0.194 가족 달력에도 메모 위치(모양 조정)
 }
 // v0.126 가족 · 유찬 달력 위쪽: ‹ 2026.11 › + 다른 달일 때만 [오늘]
-function vcNavHtml(){const n=new Date(),isCur=vcY===n.getFullYear()&&vcM===n.getMonth();return `<div class="vcnav"><span class="vcn-l"></span><button class="ib" data-act="vc-prev">‹</button><b>${vcY}.${pad(vcM+1)}</b><button class="ib" data-act="vc-next">›</button><span class="vcn-r">${isCur?'':'<button class="today-btn" data-act="vc-today">오늘</button>'}</span></div>`;}
+function vcNavHtml(name){const n=new Date(),isCur=vcY===n.getFullYear()&&vcM===n.getMonth();return `<div class="pg-h vcnav"><span class="vcn-l"><button class="bk" data-act="page-close" aria-label="뒤로">${BK}</button></span><div class="vcn-m"><div><button class="ib" data-act="vc-prev">‹</button><b>${vcY}.${pad(vcM+1)}</b><button class="ib" data-act="vc-next">›</button></div><small>${esc(name)} 달력</small></div><span class="vcn-r">${isCur?'':'<button class="today-btn" data-act="vc-today">오늘</button>'}</span></div>`;}
 function renderFamCalPage(){   // 가족 탭에서 이름을 누르면 (내 달력이 따로 있는 사람)
   const p=vcEnsure();if(!p){closePage();return;}
-  openPage(`${pageHead(esc(p.name)+' 달력')}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
-    ${vcNavHtml()}
+  openPage(`${vcNavHtml(p.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
     ${vcTools()}<div class="vcbox">${vcTrack(()=>vcGrid(p),`vcsl ${vcSel.on?'sel':''}`)}</div>${vcSelBar(p)}</div>`,'famcal');
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
@@ -9411,7 +9457,7 @@ function vcDayHtml(k){
         <button class="paint-btn" data-act="vc-multi-from" data-k="${k}">${npi('calendar-days',18)}<b>여러 날 고르기</b><i>›</i></button>
         <button class="btn vrsend" data-act="vc-send">요청 보내기<small> · ${famBx.vip?'무제한':famRemN()+'건 남음'}</small></button>`;
   const card=!isOpen?'':`<div class="sh-card vrcard">${mine.map(stCard).join('')}${form}</div>`;
-  return `<div class="dtop"><button data-act="close">‹ ${esc(p.name)} 달력</button></div>
+  return `<div class="dtop"><button data-act="close">${BK}${esc(p.name)} 달력</button></div>
     <div class="dfh"><button class="ib" data-act="vc-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
       <div class="dft"${dsTgo(k,'vc-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${esc(p.name)} · ${esc(ty.name)}${hol?` · <span class="hl">${esc(hol)}</span>`:''}${dsTdy(k)}</small>${dsHint(k)}</div>
       <button class="ib" data-act="vc-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>

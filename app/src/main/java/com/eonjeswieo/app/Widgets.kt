@@ -918,10 +918,29 @@ object WidgetRenderer {
             paint.textSize = Math.min(row.pillH * 0.72f, cw * 0.2f)   // (7일 · 1칸 · 2칸 모두 같은 비율)
             val chipW = if (more > 0 && i0 == shown - 1) WidgetLayout.moreBadge(row.pillH)[0] else 0f
             paint.isStrikeThruText = i in dn   // 완료한 할 일: 줄 긋고 흐리게
-            drawRich(cv, memos[i], x0 + pad * 1.4f, py + row.pillH * 0.72f, cw - pad * 2.6f - (if (chipW > 0f) chipW + row.pillH * 0.15f else 0f), paint, if (i in dn) doneInk(pal.fg) else pal.fg, pal.link)
+            val hw = if (isFam && !isWl) drawHeart(cv, x0 + pad * 1.4f, py + row.pillH / 2f, row.pillH * 0.6f, pal === DARK) else 0f   // v0.246 가족 메모는 맨 앞 보라 하트
+            drawRich(cv, memos[i], x0 + pad * 1.4f + hw, py + row.pillH * 0.72f, cw - pad * 2.6f - hw - (if (chipW > 0f) chipW + row.pillH * 0.15f else 0f), paint, if (i in dn) doneInk(pal.fg) else pal.fg, pal.link)
             paint.isStrikeThruText = false
             if (chipW > 0f) drawMoreChip(cv, more, x0 + cw - pad - row.pillH * 0.12f, py, row.pillH, pal, paint.textSize)
         }
+    }
+
+    /** 가족 메모 표시: 보라 하트 (앱과 같은 모양) · 차지한 폭을 돌려줌 */
+    internal fun drawHeart(cv: Canvas, x: Float, cy: Float, size: Float, night: Boolean): Float {
+        val s = size / 18f
+        val l = x - 3f * s
+        val t = cy - 12f * s
+        val path = Path()
+        path.moveTo(l + 12f * s, t + 21f * s)
+        path.cubicTo(l + 12f * s, t + 21f * s, l + 3f * s, t + 15.6f * s, l + 3f * s, t + 9f * s)
+        path.cubicTo(l + 3f * s, t + 4.2f * s, l + 9.4f * s, t + 2.4f * s, l + 12f * s, t + 6f * s)
+        path.cubicTo(l + 14.6f * s, t + 2.4f * s, l + 21f * s, t + 4.2f * s, l + 21f * s, t + 9f * s)
+        path.cubicTo(l + 21f * s, t + 15.6f * s, l + 12f * s, t + 21f * s, l + 12f * s, t + 21f * s)
+        path.close()
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = if (night) 0xFFA58BFF.toInt() else 0xFF7B5CF0.toInt()
+        cv.drawPath(path, p)
+        return size + size * 0.2f
     }
 
     /** 메모가 더 있다는 작은 칩 ("+1"): 메모 글자가 아니라 표시라는 걸 알 수 있게 색을 칠한 작은 알약 모양 (오른쪽 끝 기준) */

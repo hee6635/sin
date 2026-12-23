@@ -53,7 +53,7 @@ function chLogBody(){
 // 가족 소식은 이제 "가족" 탭에서 본다
 function openFeed(){
   if(pageMode)closePage();
-  openSheet(`${sheetHead('가족 소식').replace('<button class="ib"',(unseenCount()?'<button class="rdall" data-act="feed-allread">모두 읽음</button>':'')+'<button class="ib"')}${feedBody()}`);sheetMode='feed';
+  openSheet(`${sheetHead('가족 소식','',unseenCount()?'<button class="rdall" data-act="feed-allread">모두 읽음</button>':'')}${feedBody()}`);sheetMode='feed';
 }
 /* ================= 👪 가족 탭: 지금 · 이번 주 가족 시간표 · 같이 쉬는 날 ================= */
 /* 직접 추가한 가족 S.family = [{id, name, color, kind('shift'|'office'|'student'|'free'), team(같은 패턴의 조),
@@ -262,7 +262,7 @@ function renderFamily(){
   // v0.121 가족이 있으면 나 · 가족 카드 모두 같은 크기 · 같은 모양: 상태 · 막대 · 작은 날씨 줄 · (비 · 미세먼지면) 결론 한 줄
   const pbar=v=>v!==undefined&&v!==null?`<div class="bar"><i style="width:${Math.round(v*100)}%"></i></div>`:'<div class="bar" style="visibility:hidden"></div>';   // v0.124 막대가 없어도 자리는 남김 → 카드끼리 날씨 칸 높이가 맞음
   const meCard2=`<div class="nc w fc2" ${isHost?'data-act="fam-mycal"':''}><div class="ctop"><i style="background:#1d2330">${isHost?'나':'근'}</i><div class="cst">${isHost?'':'<small>근무자</small>'}</div></div>${meRow(st.sub||st.left||'')}${pbar(st.prog)}${myWx?wxMiniHtml(myWxM,'data-act="wx-fam" data-u="me"'):''}</div>`;
-  const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}>${m.kind==='sched'?'':`<span class="mced" data-act="fam-edit" data-id="${m.id}" aria-label="고치기">✏️</span>`}<div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small></div></div>${famStRow(m,e,l,sub,now,sk)}${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
+  const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}>${m.kind==='sched'?'':`<span class="mced" data-act="fam-edit" data-id="${m.id}" aria-label="고치기">${npi('pencil',18)}</span>`}<div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small></div></div>${famStRow(m,e,l,sub,now,sk)}${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
   const cheerBtns='';   // v0.106: 응원 버튼 없앰
   // 이번 주 시간표
   // 가족 시간표: 오늘 가운데(앞뒤 30일) 또는 주 단위(앞뒤 4주) · 옆으로 쓸어서 넘김 · 오늘 열은 위에서 아래까지 하나의 네모 박스
@@ -428,11 +428,11 @@ function manGrid(m){
   let cells='';
   for(let i=0;i<rows*7;i++){
     const d=addDays(start,i),k=fmt(d),hol=holName(k),dow=d.getDay();
-    const sk=manStk(m,k,true),below=!!hol&&sk.length>=2&&!holBeside(),hone=hol&&sk.length&&!below?holOne(hol):'',row=sk.slice(0,2),more=sk.slice(2),note=m.notes&&m.notes[k];
+    const sk=manStk(m,k,true),below=!!hol&&sk.length>=2&&!holBeside(),hone=hol&&sk.length&&!below?holOne(hol):'',row=sk.slice(0,2),more=sk.slice(2),note=manNotes(m,k);
     let band='';
     if(m.kind==='shift'){const sh=famShift(m,d),c=tColors(typeOf(sh)),ps=famShift(m,addDays(d,-1)),ns=famShift(m,addDays(d,1));band=c&&!isRest(sh)&&(ps===sh||ns===sh)?`<i class="band ${ps===sh?'jl':''} ${ns===sh?'jr':''}" style="--tb:${c.bg}"></i>`:'';}
     const cbg=manCellBg(m,d);
-    cells+=`<div class="cell ${d.getMonth()===mo?'':'out'} ${k===tk?'today':''} ${more.length?'m3':''}" data-act="man-day" data-k="${k}"${cbg?` style="--cb:${cbg}"`:''}><div class="dn ${hol?'hol':''} ${hol||dow===0?'sun':dow===6?'sat':''} ${hone?'h1r':''}"><span class="num">${d.getDate()}</span>${hone?`<span class="h1">${esc(hone)}</span>`:''}${row.length?`<span class="stp">${row.map(x=>manIc(x,hone?12:13)).join('')}</span>`:''}${!sk.length&&hol&&shortHol(hol)?`<span class="hn ${shortHol(hol).length>3?'sm':''}">${esc(shortHol(hol))}</span>`:''}</div>${below?`<i class="hnb" data-o="${esc(holOne(hol))}">${esc(holTwo(hol))}</i>`:''}${more.length?`<div class="s2">${more.map(x=>manIc(x,12)).join('')}</div>`:''}<div class="bwrap">${band}${manBadge(m,d,m.ov&&m.ov[k]?'<i class="dot"></i>':'')}</div>${note?`<div class="pill-wrap"><div class="pl">${esc(note)}</div></div>`:''}</div>`;
+    cells+=`<div class="cell ${d.getMonth()===mo?'':'out'} ${k===tk?'today':''} ${more.length?'m3':''}" data-act="man-day" data-k="${k}"${cbg?` style="--cb:${cbg}"`:''}><div class="dn ${hol?'hol':''} ${hol||dow===0?'sun':dow===6?'sat':''} ${hone?'h1r':''}"><span class="num">${d.getDate()}</span>${hone?`<span class="h1">${esc(hone)}</span>`:''}${row.length?`<span class="stp">${row.map(x=>manIc(x,hone?12:13)).join('')}</span>`:''}${!sk.length&&hol&&shortHol(hol)?`<span class="hn ${shortHol(hol).length>3?'sm':''}">${esc(shortHol(hol))}</span>`:''}</div>${below?`<i class="hnb" data-o="${esc(holOne(hol))}">${esc(holTwo(hol))}</i>`:''}${more.length?`<div class="s2">${more.map(x=>manIc(x,12)).join('')}</div>`:''}<div class="bwrap">${band}${manBadge(m,d,m.ov&&m.ov[k]?'<i class="dot"></i>':'')}</div>${note.length?`<div class="pill-wrap">${note.slice(0,3).map((x,i)=>`<div class="pl">${i===2&&note.length>3?`<span class="pt">${esc(x)}</span> +${note.length-2}`:esc(x)}</div>`).join('')}</div>`:''}</div>`;
   }
   return `<div class="calwrap"><div class="dow">${dowHead()}</div><div class="grid" style="grid-template-rows:repeat(${rows},1fr)">${cells}</div></div>`;
 }
@@ -441,12 +441,15 @@ function manBar(m){const ch=manChoices(m);return `<div class="vsbar"><div class=
 function manApply(k){const m=manMember();if(!m||!manPaint)return;manSetOv(m,k,manPaint.v);save();const e=document.getElementById('vcsl');if(e){e.innerHTML=manGrid(m);fitDn(e);}}
 function renderManCalPage(){
   const m=manMember();if(!m){closePage();return;}
-  openPage(`${pageHead(esc(m.name)+' 달력')}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
-    ${vcNavHtml()}
+  openPage(`${vcNavHtml(m.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
     <div class="vcbox">${vcTrack(()=>manGrid(m),`vcsl ${manPaint?'sel':''}`)}</div>
     ${manPaint?manBar(m):''}</div>`,'mancal');
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
+// v0.246 하루 메모 여러 개 (예전엔 글 하나 → 첫 카드로)
+const manNotes=(m,k)=>{const v=m.notes&&m.notes[k];return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x):v?[String(v)]:[];};
+function manNoteSet(m,k,L){m.notes=m.notes||{};L=L.filter(Boolean);if(L.length)m.notes[k]=L;else delete m.notes[k];}
+let manNoteI=-1;
 let manDayK='',manFold=null,manHidAt=0;
 const manFoldOpen=()=>manFold===null?true:manFold;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)manHidAt=Date.now();else{if(manHidAt&&Date.now()-manHidAt>5*60*1000)manFold=null;manHidAt=0;}});
@@ -471,9 +474,9 @@ function dsTdy(k){return k===dsTK()?'<span class="tdy">오늘</span>':'';}
 function dsHint(k){return '';}   // v0.155 설명 글 없음 (날짜를 누르면 오늘로 가는 건 그대로)
 function manDayHtml(k){
   const m=manMember();if(!m)return '';
-  const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=(m.notes&&m.notes[k])||'',cur=(m.ov&&m.ov[k])||manBase(m,d),defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
+  const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=manNotes(m,k),cur=(m.ov&&m.ov[k])||manBase(m,d),defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
   const strip=dsOffs().filter(i=>{const x=addDays(d,i),mm=x.getFullYear()*12+x.getMonth();return i===0||(mm>=MIN_M&&mm<=MAX_M);}).map(i=>{const x=addDays(d,i);return `<button class="dsi ${i===0?'on':''}${fmt(x)===dsTK()?' td':''}" data-act="man-go" data-k="${fmt(x)}"><small>${x.getDate()}일</small>${manBadge(m,x,'','sm')}</button>`;}).join('');
-  return `<div class="dtop"><button data-act="close">‹ ${esc(m.name)} 달력</button></div>
+  return `<div class="dtop"><button data-act="close">${BK}${esc(m.name)} 달력</button></div>
     <div class="dfh"><button class="ib" data-act="man-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
       <div class="dft"${dsTgo(k,'man-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${esc(m.name)} · ${esc(manLabel(m,d))}${hol?` · <span class="hl">${esc(hol)}</span>`:''}${dsTdy(k)}</small>${dsHint(k)}</div>
       <button class="ib" data-act="man-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>
@@ -486,12 +489,12 @@ function manDayHtml(k){
     <div class="sec mansec"><div class="sec-t">스티커<button class="mdet2" data-act="mstk-page">설정</button></div>
     <div class="sgrid sg5 mstk">${defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).map(x=>{const n=on.filter(y=>y===x.id).length,N=Math.max(1,x.times||1),pl=manPlanned(m,x,k),cls=n>=N?'on':n>0?'on half':'todo';return `<button class="${cls}" data-act="man-stk" data-k="${k}" data-id="${esc(x.id)}" data-hold="mstk" data-hid="${esc(x.id)}"><span class="si">${ico(x.emoji)}${N>1&&(n||pl)?`<em class="cnt">${n}/${N}</em>`:''}</span><small>${x.act&&(pl||n)?esc(t12(x.act.s,true)):esc(x.name||'')}</small></button>`;}).join('')}<button class="emp" data-act="man-stk-pick" data-k="${k}"><span class="si">＋</span><small>붙이기</small></button></div>
     </div>
-    <div class="sec memsec"><div class="sec-t">메모</div><div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="40" value="${esc(note)}" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
+    <div class="sec memsec"><div class="sec-t">메모</div>${note.map((x,i)=>i===manNoteI?`<div class="mcard my medit"><div class="medbox"><div class="merow"><input type="text" id="manNoteE" class="my medin" maxlength="60" value="${esc(x)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="mn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="mn-del">지우기</a><a data-act="mn-no">취소</a></div></div></div>`:`<div class="mcard my" data-act="mn-tap" data-i="${i}"><div class="mt2"><span class="tx">${esc(x)}</span></div></div>`).join('')}<div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="60" value="" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
     </div>`;
 }
 function openManDay(k){
   const m=manMember();if(!m)return;
-  manDayK=k;sheetMode='mandy';
+  if(manDayK!==k)manNoteI=-1;manDayK=k;sheetMode='mandy';
   openSheet(manDayHtml(k),true);dstripCenter(x=>manGo(x,true),()=>manDayK);
 }
 // 다른 날로: 달력 쪽 달도 같이 맞춤
@@ -535,7 +538,7 @@ function renderFtEdit(){
   openPop(`<div class="mh">${esc((d.m&&d.m.name)||'')} · 일정 종류<b>${d.isNew?'새 종류':esc(d.name||'종류')}</b></div>
     <div class="mi"><div class="pl2" style="flex:none;width:68px">이름</div><input type="text" id="ftName" value="${esc(d.name)}" maxlength="10" placeholder="예: 유치원 · 방과후 · 회사"></div>
     <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:10px">${ftBadge({name:d.name,ab:d.ab,rest:d.rest,color:d.color})}</span></div>
-    <div class="mi"><div class="hseg" style="flex:1"><button class="${!d.rest?'on':''}" data-act="ft-rest" data-v="0">가는 날</button><button class="${d.rest?'on':''}" data-act="ft-rest" data-v="1">쉬는 날</button></div></div>
+    <div class="mi"><div class="npseg" style="flex:1"><button class="${!d.rest?'on':''}" data-act="ft-rest" data-v="0">가는 날</button><button class="${d.rest?'on':''}" data-act="ft-rest" data-v="1">쉬는 날</button></div></div>
     ${d.rest?'':`<div class="mi"><div class="pl2" style="flex:none;width:68px">시간</div>${tpick('ftS',d.s)}<span class="tsep">→</span>${tpick('ftE',d.e)}</div>${tm}
     <div class="mi ftcs">${FT_COL.map(c=>`<button class="ftc ${d.color===c?'on':''}" style="background:${c}" data-act="ft-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
     <div class="mi" style="gap:8px">${canDel?'<button class="btn ghost grow danger" data-act="ft-del">지우기</button>':''}<button class="btn grow" data-act="ft-save">저장</button></div>`);

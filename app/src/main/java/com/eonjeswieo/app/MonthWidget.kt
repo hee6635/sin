@@ -1273,10 +1273,11 @@ object MonthRenderer {
             pp.color = if (isWl) (if (night) 0xFF2C2A48.toInt() else 0xFFEFECFB.toInt()) else if (isFam) (if (night) 0xFF3A3360.toInt() else 0xFFEDE8FF.toInt()) else pal.pill
             cv.drawRoundRect(RectF(x0 + pad, py, x0 + cw - pad, py + plan.pillH), Math.min(4f * u, plan.pillH * 0.3f), Math.min(4f * u, plan.pillH * 0.3f), pp)   // v0.150 모서리 4dp (앱 .pl)
             var barW = 0f
-            if (fill) {   // 왼쪽 가는 선: 가족 메모는 보라 · 내 메모는 회색 (앱 달력과 같은 구분)
+            if (isFam && !isWl) barW = WidgetRenderer.drawHeart(cv, x0 + pad * 1.4f, py + plan.pillH / 2f, plan.pillH * 0.62f, night)   // v0.246 가족 메모는 맨 앞 보라 하트 (앱 달력과 같음)
+            else if (fill) {   // 왼쪽 가는 선: 내 메모는 회색
                 barW = Math.max(1.6f, 2.2f * u)
                 val bp = Paint(Paint.ANTI_ALIAS_FLAG)
-                bp.color = if (isWl) (if (night) 0xFFA99FE0.toInt() else 0xFF8B7FD6.toInt()) else if (isFam) (if (night) 0xFFA58BFF.toInt() else 0xFF7F63DB.toInt()) else (if (night) 0xFF8A8F98.toInt() else 0xFFB0B5BC.toInt())
+                bp.color = if (isWl) (if (night) 0xFFA99FE0.toInt() else 0xFF8B7FD6.toInt()) else (if (night) 0xFF8A8F98.toInt() else 0xFFB0B5BC.toInt())
                 cv.drawRoundRect(RectF(x0 + pad, py + plan.pillH * 0.12f, x0 + pad + barW, py + plan.pillH * 0.88f), barW / 2f, barW / 2f, bp)
             }
             paint.typeface = WFont.med   // 메모 글자는 한 단계 굵게(앱 글씨와 비슷하게)

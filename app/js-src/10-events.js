@@ -78,7 +78,7 @@ document.addEventListener('click',e=>{
       if(pageMode==='alarm'&&lvAsk(draft,'asave',again))break;
       if((pageMode==='famedit'||pageMode==='manpat')&&famDraft){famPull();if((pageMode==='famedit'||famDraft._own)&&lvAsk(famDraft,pageMode==='famedit'?'fe-save':'fp-save',again))break;}
       if(pageMode==='pattern'&&patDirty()){openPop(`<div class="mh2">바꾼 칸을 버릴까요?</div><div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="pd-drop">버리기</button><button class="btn grow" data-act="pop-close">계속 고치기</button></div>`);break;}
-      const b=pageBack;pageBack=null;closePage();if(b&&!pageMode){pgBackNav=true;b();pgBackNav=false;}break;}
+      const b=pageBack;pageBack=null;pageBack0=!!b;closePage();pageBack0=false;if(b&&!pageMode){pgBackNav=true;b();pgBackNav=false;}break;}
     case 'pop-close':{const bk=tpk&&tpk.back;closePop();if(bk){bk();break;}}gAskPop();break;   // (가족방을 새로 만들고 코드 창을 닫으면 → 구글 연결 안내)
     case 'lnk':if(lnkHeld){lnkHeld=false;break;}e.stopPropagation();lnkOpen(t.dataset.u,!!t.dataset.fam);break;
     case 'nudge-bk':closePop();openBackupPage();break;
@@ -190,7 +190,7 @@ document.addEventListener('click',e=>{
     case 'man-ov':{const m=manMember();if(!m)break;const k=t.dataset.k,v=t.dataset.v;if(v)manSetOv(m,k,v);else if(m.ov){delete m.ov[k];if(!Object.keys(m.ov).length)delete m.ov;}save();renderManCalPage();openManDay(k);break;}
     case 'man-fold':{manFold=!manFoldOpen();const sec=t.closest('.shsec');if(sec){const o=manFold;shMorph(sec,o,()=>sec.classList.toggle('open',o));}else if(manDayK)openManDay(manDayK);break;}   // v0.198 내 날짜 창처럼 알약이 카드로 커짐
     case 'man-wx':{const m=manMember();if(m)famWxPop(m,t.dataset.k);break;}
-    case 'man-paint':{const m=manMember();if(!m)break;manPaint={v:m.kind==='shift'?restKey():famRestType(famEra(m,manDayK?parse(manDayK):new Date())).k};closeSheet();renderManCalPage();toast('날짜를 누르거나 쭉 밀면 바뀌어요');break;}
+    case 'man-paint':{const m=manMember();if(!m)break;manPaint={v:m.kind==='shift'?restKey():famRestType(famEra(m,manDayK?parse(manDayK):new Date())).k};closeSheet();renderManCalPage();break;}
     case 'man-paint-off':manPaint=null;renderManCalPage();break;
     case 'man-pk':if(manPaint){manPaint.v=t.dataset.v;renderManCalPage();}break;
     case 'man-day':if(manPaint)break;if(t.classList.contains('out')){buzz(6);vcMove(monthDirOf(t.dataset.k,vcY,vcM));break;}openManDay(t.dataset.k);break;
@@ -216,7 +216,13 @@ document.addEventListener('click',e=>{
       if(x&&x.act){m.actDone=m.actDone||{};if(!(m.actDone[k]||[]).includes(id))(m.actDone[k]=m.actDone[k]||[]).push(id);}   // 손으로 고친 날은 자동 완료가 다시 채우지 않음
       m.stk[k]=n>=N?a.filter(y=>y!==id):[...a,id];if(!m.stk[k].length)delete m.stk[k];
       save();renderManCalPage();openManDay(k);break;}
-    case 'man-note':{const m=manMember();if(!m)break;const k=t.dataset.k,v=($('#manNote')||{value:''}).value.trim().slice(0,40);m.notes=m.notes||{};if(v)m.notes[k]=v;else delete m.notes[k];save();closeSheet();renderManCalPage();break;}
+    case 'man-note':case 'mn-save':{const m=manMember();if(!m)break;const k=t.dataset.k||manDayK,ed=a==='mn-save',v=($(ed?'#manNoteE':'#manNote')||{value:''}).value.trim().slice(0,60),L=manNotes(m,k);
+      if(ed){if(v)L[manNoteI]=v;else L.splice(manNoteI,1);manNoteI=-1;}else{if(!v)break;if(L.length>=10){toast('메모는 하루 10개까지예요');break;}L.push(v);}
+      manNoteSet(m,k,L);save();renderManCalPage();openManDay(k);break;}
+    case 'mn-tap':manNoteI=+t.dataset.i;openManDay(manDayK);{const e=$('#manNoteE');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}}break;
+    case 'mn-no':manNoteI=-1;openManDay(manDayK);break;
+    case 'mn-del':{const m=manMember();if(!m)break;const k=manDayK,L=manNotes(m,k),old=L.slice();L.splice(manNoteI,1);manNoteI=-1;manNoteSet(m,k,L);save();renderManCalPage();openManDay(k);
+      toastUndo('메모를 지웠어요',()=>{manNoteSet(m,k,old);save();if(pageMode==='mancal')manStkRefresh();});break;}
     case 'man-edit':{const m=manMember();if(!m)break;famDraft=JSON.parse(JSON.stringify(m));openFamEdit();break;}
     case 'fam-edit':{const m=S.family.find(x=>x.id===t.dataset.id);if(!m)break;famDraft=JSON.parse(JSON.stringify(m));pageBack=pageMode==='famset'?openFamSetPage:null;openFamEdit();break;}
     case 'fe-kind':famPull();famDraft.kind=t.dataset.v;if(famDraft.kind==='student'&&famDraft.start==='09:00'){famDraft.start='08:30';famDraft.end='15:00';}if(famDraft.kind==='office'&&famDraft.start==='08:30'){famDraft.start='09:00';famDraft.end='18:00';}openFamEdit();break;
@@ -695,11 +701,9 @@ document.addEventListener('click',e=>{
       const rep=['daily','dow','work','month'].includes(s.rep)&&(!s.to||s.to>=k);
       const V=stView(s,k),n=stampCnt(k,s.id),ic=s.kind==='pill'?pillSvg(V.N,n,28,V.col,V.shape):ico(s.emoji);   // v0.178 위쪽에 실제 스티커 그림 + 이름 · 날짜
       openPop(`<div class="sdmh"><span class="sdi">${ic}</span><div><b>${esc(s.name)}</b><span>${md(k)}</span></div></div>
-        <button class="mi" data-act="sd-skip" ${id}>🧽 스티커 떼기</button>
-        ${rep?`<button class="mi" data-act="sd-end" ${id}>📆 이날부터 떼기</button>`:''}
-        ${stampsOn(k).length>=2?`<button class="mi" data-act="sd-all" data-k="${k}">🗑 스티커 전부 떼기</button>`:''}
         <button class="mi" data-act="sd-edit" ${id}>✏️ 반복 · 알림 고치기</button>
-        <button class="mi" data-act="sd-back" data-k="${k}" style="justify-content:center;color:var(--muted)">닫기</button>`);break;}
+        <button class="mi d" data-act="sd-skip" ${id}>🧽 ${rep?'이날만 떼기':'떼기'}</button>
+        ${rep?`<button class="mi d" data-act="sd-end" ${id}>📆 이날부터 떼기</button>`:''}`);break;}
     case 'sd-edit':closePop();openStampReg(t.dataset.k,t.dataset.id,'day');break;
     case 'sd-back':stampReopen(t.dataset.k);break;
     case 'sd-done':case 'sd-undo':{
@@ -728,15 +732,15 @@ document.addEventListener('click',e=>{
       const old=s.to||'';s.to=addK(k,-1);save();render();stampReopen(k);
       toastUndo(`${s.kind==='pill'?'💊':icoTxt(s.emoji,'✔')} ${s.name} 이날부터 뗐어요 (지난 기록은 그대로)`,()=>{s.to=old;save();render();});break;}
     case 'sd-add':if(t.classList.contains('dis')){stampFull();break;}closePop();openStampPick(t.dataset.k);break;
-    case 'sp-pick':closePop();openStampReg(t.dataset.k,t.dataset.id);break;
-    case 'sp-fill':{const id=t.dataset.id,k=t.dataset.k;closePop();openStampBig({title:'칸에 넣을 스티커',sub:md(k),extra:stPlusRow,onCancel:()=>openStampPick(k),onPick:(e,n,src)=>{const x=stFillSlot(id,e,n,src);save();render();if(x)openStampReg(k,x.id,'','fill');}});break;}
+    case 'sp-pick':{const k=t.dataset.k,id=t.dataset.id;closePop();stickNow(k,id);break;}   // v0.246 고르면 바로 붙기
+    case 'sp-fill':{const id=t.dataset.id,k=t.dataset.k;closePop();openStampBig({title:'새 스티커',sub:md(k),extra:stPlusRow,onCancel:()=>openStampPick(k),onPick:(e,n,src)=>{const x=stFillSlot(id,e,n,src);save();render();if(x)stickNow(k,x.id);}});break;}
     case 'sp-plus':{const k=t.dataset.k;closePop();openStampPlus(k);break;}
-    case 'slot-open':openStampSlot(t.dataset.id);break;
+    case 'slot-open':case 'slot-new':openStampSlot(t.dataset.id);break;
     case 'slot-col':{slotPullName(t.dataset.id);const x=S.stamps.defs.find(y=>y.id===t.dataset.id);if(x){x.color=t.dataset.v;save();render();openStampPage();openStampSlot(x.id);}break;}
     case 'slot-save':{slotPullName(t.dataset.id);closePop();save();render();openStampPage();break;}
     case 'slot-clear':{slotPullName(t.dataset.id);const x=S.stamps.defs.find(y=>y.id===t.dataset.id);if(!x)break;closePop();const ex=!!x.one;stSlotClear(x.id);save();render();openStampPage();toast(ex?'지웠어요 · 지난 체크 기록은 그대로예요':stMoved?'비웠어요 · 지난 기록은 그대로예요':'비웠어요');break;}
     case 'slot-swap':{slotPullName(t.dataset.id);const x=S.stamps.defs.find(y=>y.id===t.dataset.id);if(!x)break;
-      openIcn({title:'다른 스티커로 바꾸기',sub:'달력에 붙인 옛 스티커는 그대로 남아요',icon:x.kind==='mark'?x.emoji:'',name:x.name,autoWas:x.name,placeholder:'이름',cats:STAMP_CAT,needIcon:true,extra:stPlusRow,
+      openIcn({title:'다른 그림으로',sub:'달력에 붙인 옛 스티커는 그대로 남아요',icon:x.kind==='mark'?x.emoji:'',name:x.name,autoWas:x.name,placeholder:'이름',cats:STAMP_CAT,needIcon:true,extra:stPlusRow,
         onSave:(e,n,src)=>{stFillSlot(x.id,e,n,src);save();render();openStampPage();toast(stMoved?'바꿨어요 · 옛 스티커의 지난 기록은 그대로예요':'바꿨어요');}});break;}
     case 'sd-manage':closePop();openStampPage();break;
     case 'sr-back':srBack();break;

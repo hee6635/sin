@@ -79,14 +79,23 @@ function stampPlanned(s,k){
 }
 const pillActive=(s,k)=>s.kind==='pill'&&stampPlanned(s,k);
 const markPlanned=(s,k)=>s.kind==='mark'&&stampPlanned(s,k);
-function stampRule(s){
+function stampRule(s,noN){
   const r=s.rep==='daily'?'매일':s.rep==='month'?`매달 ${s.mday||(s.from?parse(s.from).getDate():1)}일`:s.rep==='dow'?([1,2,3,4,5,6,0].filter(w=>(s.days||[]).includes(w)).map(w=>DOW[w]).join('·')||'요일 없음'):s.rep==='work'?(Array.isArray(s.wtypes)&&s.wtypes.length?s.wtypes.map(x=>shiftLabel(x)).join(' · ')+' 날':(s.workMode==='work'?'근무 날만':'휴무 날만')):'이날만';
   const ex=[s.noHol?'공휴일 빼기':'',s.noWknd?'토 · 일 빼기':'',s.to&&s.rep!=='none'&&s.rep!=='once'?`~${+s.to.slice(5,7)}/${+s.to.slice(8)}`:''].filter(Boolean).join(' · ');
-  return (stN(s)>1?`하루 ${stN(s)}번 · `:'')+r+(ex?' · '+ex:'');
+  return (stN(s)>1&&!noN?`하루 ${stN(s)}번 · `:'')+r+(ex?' · '+ex:'');
 }
 /* ---- 달력 날짜 줄을 누르면: 스티커 있으면 완료 창, 없으면 등록 창 ---- */
-let stDayK='';
+let stDayK='',stJust=null;   // stJust: 방금 붙인 스티커 {k,id} — 그 줄에만 "반복 · 알림" 칩 (창을 닫으면 사라짐)
+// v0.246 고르면 바로 붙기: 등록 화면 없이 "이날만 · 1번"으로 붙이고 스티커 창을 보여 줌
+function stickNow(k,id){
+  const s=S.stamps.defs.find(x=>x.id===id);if(!s)return;
+  if(stampPlanned(s,k)){toast('이 스티커는 이 날에 이미 붙어 있어요');stampReopen(k);return;}
+  if(stampsOn(k).length>=stampMax()){stampFull();return;}
+  stDraft=stDraftOf(s,k,false,'');stDraft.quick=1;stampRegSave();stDraft=null;
+  stJust={k,id,f:1};openStampDay(k);
+}
 function openStampDay(k,nav){
+  if(stJust){if(stJust.f&&stJust.k===k)stJust.f=0;else stJust=null;}
   const list=stampsOn(k);
   if(!list.length&&!nav){openStampPick(k);return;}
   stDayK=k;document.querySelectorAll('.cell.selTop').forEach(c=>c.classList.remove('selTop'));
@@ -109,15 +118,15 @@ function stampDayHtml(k){   // v0.170 새 모양 (시안 design/stk/v1): 한 줄
   const list=stampsOn(k),d=parse(k),sh=shiftOf(d);
   const row=({s,n})=>{
     const V=stView(s,k),N=V.N,pill=s.kind==='pill',id=`data-id="${s.id}" data-k="${k}"`,done=n>=N;
-    const sub=[s.act?`${t12(s.act.s,true)} ~ ${t12(s.act.e,true)}`:'',stampRule(s),stAts(s).length?stAts(s).map(fmtTm12).join(' · '):''].filter(Boolean).join(' · ');
+    const sub=[s.act?`${t12(s.act.s,true)} ~ ${t12(s.act.e,true)}`:'',stampRule(s,1),stAts(s).length?stAts(s).map(x=>fmtTm12(x).replace(/:00$/,'시')).join(' · '):''].filter(Boolean).join(' · ');
     const an=sdAnim&&sdAnim.id===s.id&&sdAnim.k===k?sdAnim:null,to=Math.round(n/N*100),from=an?Math.round(an.from/N*100):to,full=n>=N,wasFull=an?an.from>=N:full;   // v0.180 버튼 통일 (시안 design/stk-bar/v3): 두꺼운 알약 · 누르면 줄었다 커짐 · 다 차면 한 번 더 톡 + 안에 ✓
     const mark=`<span class="sdpg"><span class="sdbar${N===1?' one':''}${full?' full':''}"${pill&&V.col?` style="--dc:${esc(V.col)};--fc:${esc(V.col)}"`:''}><i style="transform:${sdTx(sdPct(n,N))}"></i>${npi('check',16)}</span><span class="sdcnt">${N>1?`${n}/${N}`:''}</span></span>`;   // (1번짜리도 빈 숫자 칸 → 버튼 줄이 가지런)
-    return `<div class="sdr2 ${done?'done':''}" data-act="sd-tap" ${id}${s.retired?'':` data-hold="stk"`}><span class="sdi">${pill?pillSvg(N,n,26,V.col,V.shape):`<span class="${n?'':'plan'}">${ico(s.emoji)}</span>`}</span><div class="sdn"><b>${esc(s.name)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>${mark}<button class="sdmore" data-act="sd-more" ${id} aria-label="더보기">${npi('more',18)}</button></div>`;
+    return `<div class="sdr2 ${done?'done':''}" data-act="sd-tap" ${id}${s.retired?'':` data-hold="stk"`}><span class="sdi">${pill?pillSvg(N,n,26,V.col,V.shape):`<span class="${n?'':'plan'}">${ico(s.emoji)}</span>`}</span><div class="sdn"><b>${esc(s.name)}</b>${stJust&&stJust.id===s.id&&stJust.k===k?`<button class="sdrep" data-act="sd-edit" ${id}>반복 · 알림</button>`:sub?`<span>${esc(sub)}</span>`:''}</div>${mark}<button class="sdmore" data-act="sd-more" ${id} aria-label="더보기">${npi('more',18)}</button></div>`;
   };
   const full=list.length>=stampMax();
-  return (`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${esc(shiftLabel(sh))}<b>스티커</b></div>
+  return (`<div class="sdh"><div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${esc(shiftLabel(sh))}<b>스티커</b></div>${list.length>=2?`<button class="sdall" data-act="sd-all" data-k="${k}">전부 떼기</button>`:''}<button class="sdgear" data-act="sd-manage" aria-label="스티커 설정">${npi('settings',22)}</button></div>
     ${list.length?`<div class="sdlist">${list.map(row).join('')}</div>`:''}
-    <div class="sdfoot"><button class="sdadd ${full?'dis':''}" data-act="sd-add" data-k="${k}">${npi('plus',17)}스티커 붙이기${full?` (${stampMax()}개 다 참)`:''}</button><button class="sdset" data-act="sd-manage">${npi('settings',17)}스티커 설정</button></div>`);
+    <div class="sdfoot"><button class="sdadd ${full?'dis':''}" data-act="sd-add" data-k="${k}">${npi('plus',17)}스티커 붙이기${full?` (${stampMax()}개 다 참)`:''}</button></div>`);
 }
 function toastUndo(msg,fn){
   const t=$('#toast');toastStack(t);t.innerHTML=`${esc(msg)} <b class="tu">되돌리기</b>`;t.classList.add('show','act');toastIn(t);
@@ -138,16 +147,18 @@ const stIcon=(s,px)=>s.empty?'<i class="emptybox"></i>':s.kind==='pill'?pillSvg(
 const slotDefs=()=>S.stamps.defs.filter(x=>!x.retired&&!x.one);
 // ＋ 로 붙인 스티커 중 아직 쓰는 것(반복 규칙이 남았거나 앞으로 날짜가 있음)만 설정에 보임
 function extraDefs(){const tk=fmt(new Date());return S.stamps.defs.filter(x=>x.one&&!x.retired&&((x.rep&&x.rep!=='none'&&(!x.to||x.to>=tk))||(x.dates||[]).some(d=>d>=tk)));}
+// 빈 칸은 "＋ 새로" 하나로 (빈 칸이 없으면 안 보임)
+function stNewBtn(act,k){const e=slotDefs().find(s=>s.empty);return e?`<button class="emp new" data-act="${act}" data-id="${e.id}"${k?` data-k="${k}"`:''}><span class="si">${npi('plus',22)}</span><small>새로</small></button>`:'';}
 function openStampPick(k){
   if(stampsOn(k).length>=stampMax()){stampFull();return;}
   const d=parse(k);
   openPop(`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})<b>붙일 스티커</b></div>
-    <div class="mi sgrid sg5">${slotDefs().map(s=>`<button class="${s.empty?'emp':''}" data-act="${s.empty?'sp-fill':'sp-pick'}" data-id="${s.id}" data-k="${k}"><span class="si">${stIcon(s)}</span><small>${s.empty?'비어 있음':esc(s.name)}</small></button>`).join('')}</div>
+    <div class="mi sgrid sg5">${slotDefs().filter(s=>!s.empty).map(s=>`<button data-act="sp-pick" data-id="${s.id}" data-k="${k}"><span class="si">${stIcon(s)}</span><small>${esc(s.name)}</small></button>`).join('')}${stNewBtn('sp-fill',k)}</div>
     `);   // v0.170 아래 닫기 버튼 뺌 (바깥을 누르면 닫힘)
 }
 // 큰 목록(종류별 탭 · 내 사진 · 약 모양 · 직접 입력)에서 하나 고르기. o.onPick(그림, 이름)
 function openStampBig(o){
-  openIcn(Object.assign({title:'스티커 고르기',sub:'',icon:'',name:null,cats:STAMP_CAT,instant:true,needIcon:true,hint:'하나 누르면 바로 골라져요'},o,{onSave:(e,n,src)=>o.onPick(e,n,src)}));
+  openIcn(Object.assign({title:'스티커 고르기',sub:'',icon:'',name:null,cats:STAMP_CAT,instant:true,needIcon:true},o,{onSave:(e,n,src)=>o.onPick(e,n,src)}));
 }
 // 그림 → 스티커 정의 내용 ('pill:모양' 이면 약, 그 밖은 이모티콘 · @사진)
 function stDefFrom(e,name){
@@ -210,13 +221,14 @@ function stSlotClear(id){
 }
 function openStampSlot(id){
   const s=S.stamps.defs.find(x=>x.id===id);if(!s)return;
-  if(s.empty){openStampBig({title:'칸에 넣을 스티커',extra:stPlusRow,onPick:(e,n,src)=>{stFillSlot(id,e,n,src);save();render();openStampPage();}});return;}
-  const sl=slotDefs(),i=sl.indexOf(s);
-  openPop(`<div class="mh">${s.one?'＋ 로 붙인 스티커':`${i+1}번째 칸`}<b>${esc(s.name)}</b></div>
+  if(s.empty){openStampBig({title:'새 스티커',extra:stPlusRow,onPick:(e,n,src)=>{stFillSlot(id,e,n,src);save();render();openStampPage();}});return;}
+  openPop(`<div class="mh"><b>${esc(s.name)}</b></div>
     <div class="mi icn-top"><span class="icn-cur">${stIcon(s,32)}</span><input type="text" id="slotName" value="${esc(s.name)}" maxlength="12" placeholder="이름"></div>
     ${s.kind==='pill'?`<div class="mi"><div class="pl2" style="flex:none;margin-right:10px">색</div>${colDots(s.color,'slot-col',s.id)}</div>`:''}
-    ${stFamShow()?`<div class="mi"><div class="pl2" style="flex:1">👪 가족에게 보이기</div><label class="sw"><input type="checkbox" id="slotFam" data-id="${esc(s.id)}" ${stFam(s)?'checked':''}><i></i></label></div>`:''}
-    <div class="mi" style="gap:8px">${s.one?'':`<button class="btn ghost grow" data-act="slot-swap" data-id="${s.id}">다른 스티커로</button>`}<button class="btn ghost grow danger" data-act="slot-clear" data-id="${s.id}">${s.one?'지우기':'비우기'}</button><button class="btn grow" data-act="slot-save" data-id="${s.id}">저장</button></div>`);
+    ${stFamShow()?`<div class="mi"><div class="pl2" style="flex:1">가족에게 보이기</div><label class="sw"><input type="checkbox" id="slotFam" data-id="${esc(s.id)}" ${stFam(s)?'checked':''}><i></i></label></div>`:''}
+    ${s.one?'':`<button class="mi" data-act="slot-swap" data-id="${s.id}">🎨 다른 그림으로</button>`}
+    <button class="mi d" data-act="slot-clear" data-id="${s.id}">🗑 ${s.one?'지우기':'비우기'}</button>
+    <div class="mi"><button class="btn grow" data-act="slot-save" data-id="${s.id}">저장</button></div>`);
 }
 function slotPullName(id){
   const n=$('#slotName'),s=S.stamps.defs.find(x=>x.id===id);
@@ -274,7 +286,7 @@ function stAlarmHint(d){
 // v0.126 스티커 등록: 자세한 조건은 접어 둠 — 기간 · 공휴일 빼기 · 토일 빼기 · 가족 · 학원 · 취미 (켜 둔 게 있으면 접힌 줄에 요약)
 function srMoreHtml(d,om,sw){   // v0.151 접기 없이: 반복이면 기간 · 공휴일 줄 · 가족에게 보이기 · 활동 시간
   const rep=d.rep!=='once'&&d.rep!=='none',fam=!om&&stFamShow(),act=d.kind!=='pill';
-  return `${rep?`<div class="pg-cap">기간</div><div class="pg-sec">
+  return `${rep?`<div class="pg-sec" style="margin-top:12px">
       <div class="prow"><span class="npi">${npi('calendar')}</span><div class="pl2">기간</div>${tpick('srFrom',d.from,'','date')}<span class="tsep">~</span>${d.to?`${tpick('srTo',d.to,'','date')}<button class="xbtn" data-act="sr-noend" aria-label="끝 없음으로">✕</button>`:'<button class="tbtn" data-act="sr-setend">끝 없음 ›</button>'}</div>
       ${sw('srHol',d.noHol,'공휴일엔 빼기','calendar-off')}${['daily','work','month'].includes(d.rep)?sw('srWknd',d.noWknd,'토 · 일 빼기','calendar-days'):''}</div>`:''}
     ${fam?`<div class="pg-sec" style="margin-top:12px">${sw('srFam',d.fam,'가족에게 보이기','heart')}</div>`:''}
@@ -289,7 +301,7 @@ function renderStampReg(){
   const wtL=om?(om.kind==='shift'?S.types.filter(t=>t.k!==NONE_K).map(t=>[t.k,badge(t.k,'sm',''),t.name||t.k]):famTypes(famEra(om,new Date())).map(t=>[t.k,ftBadge(t,'sm'),t.name])):S.types.filter(t=>t.k!==NONE_K).map(t=>[t.k,badge(t.k,'sm',''),t.name||t.k]);
   const covered=!d.own&&!d.edit&&d.rep==='once'&&d.id!=='__new'&&d.id!=='__newpill'&&(()=>{const x=S.stamps.defs.find(y=>y.id===d.id);return !!x&&stampPlanned(x,d.k);})();
   const restTxt=pill?'이날 빈 알약이 깔려요. 먹으면 칸 위쪽을 눌러 [✓ 먹음] 하세요.':'이날 흐린 스티커가 깔려요. 하고 나서 칸 위쪽을 눌러 [✓ 완료] 하세요.';
-  openPage(`<div class="pg-h"><button class="bk" data-act="sr-back" aria-label="뒤로">‹</button><b>${title}</b><span style="min-width:56px"></span></div>
+  openPage(`<div class="pg-h"><button class="bk" data-act="sr-back" aria-label="뒤로">${BK}</button><b>${title}</b><span style="min-width:56px"></span></div>
     <div class="pg-b srpg np">
     <div class="sr-hd"><span class="si">${pill?pillSvg(d.times,Math.ceil(d.times/2),34,d.color,d.shape):ico(d.emoji)}</span><div class="srn">${om?`<input type="text" id="srName" value="${esc(d.name)}" maxlength="12" placeholder="이름">`:`<b>${esc(d.name||(pill?'약':'새 스티커'))}</b>`}<small>${day.getMonth()+1}월 ${day.getDate()}일 (${DOW[day.getDay()]})</small></div></div>
     ${pill?`<div class="pg-sec" style="margin-top:12px"><div class="prow"><div class="pl2">색</div>${colDots(d.color,'sr-col')}</div></div>`:''}
@@ -306,7 +318,7 @@ function renderStampReg(){
     <div class="pg-sec" style="margin-top:12px">${sw('srAlarm',d.alarm,'시각 알림','alarm-clock')}
       ${d.alarm?d.ats.map((t,i)=>`<div class="prow"><div class="pl2">${d.times>1?`${i+1}번째`:'시각'}</div>${tpick('srAt'+i,t)}</div>`).join('')+`<div class="hint" style="margin:0;padding:8px 16px">${stAlarmHint(d)}</div>`:''}</div>
     ${om?`<div class="pg-sec">${npRow('image','다른 그림으로','<div class="pv">›</div>',{tap:1,act:'mstk-swap',attrs:` data-id="${esc(d.id)}"`})}${npRow('calendar-off','그만하기','',{tap:1,act:'mstk-end',attrs:` data-id="${esc(d.id)}"`})}${npRow('trash-2','지우기','',{tap:1,cls:'danger-row',act:'mstk-del',attrs:` data-id="${esc(d.id)}"`})}</div>`:''}
-    <div class="npbtn"><button class="btn" data-act="sr-save">${d.edit?'저장':'붙이기'}</button>
+    <div class="npbtn stick"><button class="btn" data-act="sr-save">${d.edit?'저장':'붙이기'}</button>
 </div>
     </div>`,'stampadd');
 }
@@ -424,10 +436,10 @@ function stampRegSave(){
     if(s.to&&s.from&&s.from>s.to)[s.from,s.to]=[s.to,s.from];
     if(old)stKeepPast(old,s,d.k);
   }
-  const back=d.back;stDraft=null;save();if(back==='stamps'){render();openStampPage();}else{closePage();if(back==='day')stampReopen(k);}
+  const back=d.back;stDraft=null;save();if(d.quick)render();else if(back==='stamps'){render();openStampPage();}else{closePage();if(back==='day')stampReopen(k);}
   const ic=s.kind==='pill'?'💊':icoTxt(s.emoji,'✔');
   if(d.rep!=='once'){const c=stClashScan(s,d.edit?k:(s.from||k),s.to);if(c.dup.length||c.hid.length||c.mv.length){stClashAsk(s,c,snap);return;}}   // v0.136 같은 그림 겹침 · 4개 넘음 → 버튼 3개
-  toast(d.edit?(d.back==='day'&&d.rep!=='once'?`${ic} ${s.name} · ${parse(k).getMonth()+1}월 ${parse(k).getDate()}일부터 바뀌었어요`:`${ic} ${s.name} 고쳤어요 · ${stampRule(s)}`):d.rep==='once'?`${ic} ${s.name} 이날 등록했어요${s.ats&&s.ats.length?' · 시각에 알림이 울려요':''}`:`${ic} ${s.name} · ${stampRule(s)}`);
+  if(!d.quick)toast(d.edit?(d.back==='day'&&d.rep!=='once'?`${ic} ${s.name} · ${parse(k).getMonth()+1}월 ${parse(k).getDate()}일부터 바뀌었어요`:`${ic} ${s.name} 고쳤어요 · ${stampRule(s)}`):d.rep==='once'?`${ic} ${s.name} 이날 등록했어요${s.ats&&s.ats.length?' · 시각에 알림이 울려요':''}`:`${ic} ${s.name} · ${stampRule(s)}`);
 }
 // 반복 스티커가 깔리는 날 중 하루 한도(2개 · 설정 4개) 때문에 가려지는 날 수 (앞으로 200일 안)
 function stampHidden(s,from,to){
@@ -571,11 +583,11 @@ function mineDel(t,key){
   save();closePop();render();openStampPage();toast('지웠어요');
 }
 function openStampPage(){
-  const btn=s=>`<button class="${s.empty?'emp':''}" data-act="slot-open" data-id="${s.id}"><span class="si">${stIcon(s)}</span><small>${s.empty?'비어 있음':esc(s.name)}</small></button>`;   // v0.176 🔔 뺌 · ＋ 로 붙인 스티커 칸 뺌 (＋ 기능 없앰 · 내 스티커 하나로)
+  const btn=s=>`<button data-act="slot-open" data-id="${s.id}"><span class="si">${stIcon(s)}</span><small>${esc(s.name)}</small></button>`;   // v0.176 🔔 뺌 · ＋ 로 붙인 스티커 칸 뺌 (＋ 기능 없앰 · 내 스티커 하나로)
   openPage(`${pageHead('스티커')}
     <div class="pg-b np">
       <div class="pg-cap">내 스티커 <span class="cnt2">${slotDefs().filter(x=>!x.empty).length}</span></div>
-      <div class="pg-sec sgrid sg5 stgrid" data-grp="slot" style="padding:12px">${slotDefs().map(btn).join('')}</div>
+      <div class="pg-sec sgrid sg5 stgrid" data-grp="slot" style="padding:12px">${slotDefs().filter(x=>!x.empty).map(btn).join('')}${stNewBtn('slot-new')}</div>
       ${mineGrid()}
       ${hasBridge('openSettings')?`<div class="pg-cap">알림</div><div class="pg-sec">${npRow('bell','알림 소리 바꾸기',npVal(''),{tap:1,act:'remind-sound'})}</div>`:''}
     </div>`,'stamps');

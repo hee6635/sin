@@ -422,9 +422,9 @@ class WidgetDayActivity : Activity() {
                         content.addView(stickerRow(s, pal, false) { id -> toggleManSticker(id) })
                     }
                 }
-                pd?.optString("nt", "")?.takeIf { it.isNotEmpty() }?.let {
+                pd?.optString("nt", "")?.takeIf { it.isNotEmpty() }?.let { nt ->
                     content.addView(sectionTitle("메모", pal))
-                    content.addView(memoRow(JSONObject().put("r", "t").put("t", it).put("o", 1), pal))
+                    nt.split("\n").filter { it.isNotEmpty() }.forEach { content.addView(memoRow(JSONObject().put("r", "t").put("t", it).put("o", 1), pal)) }
                 }
                 if (ps != null && ps.length() > 0) {
                     content.addView(sectionTitle("스티커", pal))
