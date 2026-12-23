@@ -21,7 +21,7 @@ function applyTune(){
 const stzPx=()=>{const w=innerWidth;return w>=600?Math.max(17,Math.min(19.8,w*.0264)):Math.max(12,Math.min(17.6,w*.0374));};
 function memoLines(){
   const tab=innerWidth>=600,g=document.querySelector('#view .grid');   // (모양 조정 미리보기 같은 다른 화면의 달력 말고 메인 달력만 잼)
-  const ch=g&&g.clientHeight?g.clientHeight/6:(innerHeight-230)/6;
+  const ch=g&&g.clientHeight?g.clientHeight/6:((fd?fd.ih:innerHeight)-230)/6;
   const dnH=(document.querySelector('.track .cell .dn')||{}).offsetHeight||Math.max(20,stzPx()+6);
   const bw=(document.querySelector('.track .cell .bwrap')||{}).offsetHeight||(S.personal?50:32);
   const shift=S.personal?0:Math.max(6,Math.min(12,stzPx()-4));
@@ -44,14 +44,15 @@ function calSub(){
   return role()==='guest'?'<b>가족 보기</b>':'';
 }
 let lastW=innerWidth,lastKey=tuneAppKey();
-window.addEventListener('resize',()=>{const w=innerWidth;if(tuneAppKey()!==lastKey){lastKey=tuneAppKey();applyTune();}
+window.addEventListener('resize',()=>{const w=innerWidth;if(foldResize())return;   // v0.247 키보드로 줄어든 것: 접힌 달력은 그대로
+  if(tuneAppKey()!==lastKey){lastKey=tuneAppKey();applyTune();}
   // 접고 펼 때: 그 화면(커버 · 안쪽) · 그 달에서 전에 맞춘 스티커 크기가 있으면 재지 않고 바로 씀 → 잠깐 크게 보이지 않음 (가라앉은 뒤 다시 재서 다르면만 바뀜)
   const c=stzCache[stzKey()];if(c!==undefined){stzUse=c;}
   const n=memoLines();if((n!==lastLines||w!==lastW)&&document.querySelector('.grid')){lastW=w;render();}else lastW=w;
   stzUse=undefined;
   // 접고 펼 때는 화면 크기가 몇 번에 나눠 바뀜 → 가라앉은 뒤(0.25초 · 1초)에 스티커 크기 · 줄 수를 다시 맞춤 (안 그러면 안쪽 크기에서 멈춘 채 남음)
   clearTimeout(window.__rzT);clearTimeout(window.__rzT2);
-  window.__rzT=setTimeout(()=>stzCheck(true),250);window.__rzT2=setTimeout(()=>stzCheck(false),1000);});
+  foldRefit();window.__rzT=setTimeout(()=>{stzCheck(true);foldRefit();},250);window.__rzT2=setTimeout(()=>stzCheck(false),1000);});
 // 스티커 크기를 다시 재야 하는지 보고 다시 그림. force: 무조건 / 아니면 마지막으로 잰 뒤 화면 폭 · 화면 종류가 바뀌었거나 못 잰 적이 있을 때만
 // 설정 같은 다른 화면이 열려 있거나 앱이 뒤에 있으면(폭을 0 으로 읽음) 지금은 안 재고 표시만 → 달력으로 돌아올 때 · 앱으로 돌아올 때 다시
 function stzCheck(force){
@@ -62,9 +63,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(stzDirty
 window.__fold=()=>stzCheck(false);   // 안드로이드: 접고 펼 때(화면 설정이 바뀔 때) 조금 뒤에 불러 줌   // 접고 펼 때(커버↔안쪽) 앱 달력 값(스티커·주야)도 그 화면 값으로 먼저 바꿈
 let renderRev=-1,renderWaitT=0,shellArriveT=-1e9;
 // v0.207 뒤에서 하는 일(가족 새로 받기 · 켤 때 위젯 자료)은 날짜 창이 열리는 중 · 열린 직후 1.2초 동안 미룸 (폰 기록: 도착 직후 가족 새로 받기 render 103ms 로 첫 화면이 늦게 뜸)
-function uiQuiet(){if(document.querySelector('.dshell:not(.cls)'))return 200;const d=performance.now()-shellArriveT;return d<1200?Math.ceil(1200-d):0;}
+function uiQuiet(){const d=performance.now()-shellArriveT;return d<1200?Math.ceil(1200-d):0;}
 function render(){
-  {const sh=document.querySelector('.dshell:not(.cls)');if(sh&&performance.now()-(sh._t0||0)<1500){clearTimeout(renderWaitT);renderWaitT=setTimeout(()=>render(),120);return;}}   // v0.206 껍데기가 움직이는 동안엔 다시 그리기를 미룸 (폰 기록: 켠 직후 위젯 자료 읽기 → render 97ms 가 열리는 도중 끼어듦)
+  if(foldMoving()&&tab==='cal'&&!pageMode&&$('#track')&&fd.mk===cur.y*12+cur.m){clearTimeout(renderWaitT);renderWaitT=setTimeout(()=>render(),120);return;}   // v0.206 접히는 동안(0.4초)엔 다시 그리기를 미룸 (움직이는 도중 끼어들면 멈춤)
   clearTimeout(renderWaitT);renderRev=dataRev;
   coachSoon();persSync();expireOnceAlarms();actAuto();
   applyTdc();   // (자정이 지나면 그날 근무 색으로 · 보이는 달력 따라)
@@ -75,6 +76,8 @@ function render(){
   top.className=(tab==='cal'||tab==='colleague')?'cal-top':'';
   $('#app').classList.toggle('paint-on',!!paint&&tab==='cal');
   v.className=tab==='cal'?'calv':'';
+  // v0.247 바탕색은 표시(class)로 — body:has(…) 규칙은 화면이 조금만 바뀌어도 앱 전체 모양을 다시 계산하게 해서 느렸음 (머리 높이가 달라지므로 달력 칸을 재기 전에)
+  {const b=document.body.classList;b.toggle('g-set',tab==='set');b.toggle('g-fam',tab==='fam');b.toggle('g-al',tab==='alarm');b.toggle('g-al0',tab==='alarm'&&!S.alarms.length);}
   const mk=cur.y*12+cur.m;
   // "오늘" 버튼은 다른 달을 볼 때만
   const tn=new Date(),todayBtn=cur.y===tn.getFullYear()&&cur.m===tn.getMonth()?'':'<button class="today-btn" data-act="today">오늘</button>';

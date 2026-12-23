@@ -29,7 +29,7 @@ const KST=(y,mo,d,h,mi=0)=>Date.UTC(y,mo-1,d,h-9,mi);const p2=n=>String(n).padSt
   T('날짜 창 날씨: 등원 → 하원 · "하원길에 비 와요"',/등원/.test(d.wx)&&/하원/.test(d.wx)&&/하원길에 비 와요/.test(d.wx),d.wx);
   await tap(p,'#sheet [data-act="man-fold"]');await p.waitForTimeout(600);   // v0.198 내 날짜 창처럼 알약 · 카드가 접힘
   T('▴ 접기 → 칩 숨김',await p.evaluate(()=>!document.querySelector('#sheet .shsec.open')));
-  await tap(p,'#sheet [data-act="man-go"][aria-label="다음날"]');await p.waitForTimeout(400);
+  await tap(p,'#vcsl .cell[data-k="2026-10-15"]');await p.waitForTimeout(400);
   T('다른 날로 가도 접힌 채',await p.evaluate(()=>!document.querySelector('#sheet .shsec.open')&&/10월 15일/.test(document.querySelector('#sheet .dft').innerText)));
   await tap(p,'#sheet [data-act="man-fold"]');await p.waitForTimeout(300);
   // 종류 더하기 (길게 누르기 → 고치기 · ＋ 는 가족 ✏️)

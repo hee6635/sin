@@ -195,7 +195,7 @@ let gAskAfter=false;
 // 방장인데 구글 미연결: 앱 켤 때 한 번 경고 (닫으면 7일 뒤 다시 · 다른 창이 열려 있으면 다음에)
 function gWarnPop(){
   if(!googleOn()||S.gAcct||!S.link||S.link.role!=='host'||gAskAfter||Date.now()<(S.gWarnAt||0))return;
-  if($('#pop').classList.contains('open')||document.querySelector('.dshell,#sheet.open,#page.open'))return;
+  if($('#pop').classList.contains('open')||document.querySelector('#sheet.open,#page.open'))return;
   gWarnShow();
 }
 function gWarnShow(){   // v0.223 가족방을 만든 뒤 안내와 앱 켤 때 경고를 하나로 (보여 주면 7일 쉼)
@@ -895,7 +895,6 @@ function vcDayHtml(k){
   const want=rqD.k===k&&rqD.u===p.uid?rqD.want:((p.sch.types||[]).find(x=>x.rest)||{k:'휴'}).k;
   const mine=reqUniq(S.requests.filter(r=>r.srv&&r.dir==='out'&&r.peer===p.uid&&r.date===k).sort((a,b)=>b.t-a.t));
   const open=mine.some(r=>r.st==='pending'||r.st==='accepted');
-  const strip=dsOffs().filter(i=>{const x=addDays(d,i),mm=x.getFullYear()*12+x.getMonth();return i===0||(mm>=MIN_M&&mm<=MAX_M);}).map(i=>{const x=addDays(d,i);return `<button class="dsi ${i===0?'on':''}${fmt(x)===dsTK()?' td':''}" data-act="vc-go" data-k="${fmt(x)}"><small>${x.getDate()}일</small>${schBadge(p.sch,schShift(p.sch,x),'sm')}</button>`;}).join('');
   const tag=open?'요청 중':past?'':'요청하기',canRq=!past||mine.length,isOpen=canRq&&(vcRqOpen||open);   // v0.168 새 모양 (시안 design/request): 내 날짜 창과 같은 짜임 · 요청 중이면 상태 카드가 바로 보임
   const tn=x=>esc(schType(p.sch,x).name||x),ro=x=>josa(schType(p.sch,x).name||x,'으로','로');
   const RS={pending:['clock','답 기다리는 중','#f08a00'],accepted:['check','수락됐어요','#1fa971'],applied:['check','근무표에 들어갔어요','#1fa971'],rejected:['x','거절됐어요','#e5484d'],cancelled:['x','취소했어요','#8b95a1']};
@@ -907,13 +906,10 @@ function vcDayHtml(k){
         <button class="paint-btn" data-act="vc-multi-from" data-k="${k}">${npi('calendar-days',18)}<b>여러 날 고르기</b><i>›</i></button>
         <button class="btn vrsend" data-act="vc-send">요청 보내기<small> · ${famBx.vip?'무제한':famRemN()+'건 남음'}</small></button>`;
   const card=!isOpen?'':`<div class="sh-card vrcard">${mine.map(stCard).join('')}${form}</div>`;
-  return `<div class="dtop"><button data-act="close">${BK}${esc(p.name)} 달력</button></div>
-    <div class="dfh"><button class="ib" data-act="vc-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
-      <div class="dft"${dsTgo(k,'vc-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${esc(p.name)} · ${esc(ty.name)}${hol?` · <span class="hl">${esc(hol)}</span>`:''}${dsTdy(k)}</small>${dsHint(k)}</div>
-      <button class="ib" data-act="vc-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>
-    <div class="dstrip" id="dstrip">${strip}</div>
+  const pill=`<button class="sh-pill" ${canRq?'data-act="vc-rq"':''}>${schBadge(p.sch,sh,'sm')}${esc(ty.name)}${tag?`<small class="vct">· ${tag}</small>`:''}${canRq?SHC:''}</button>`;
+  return `${dayHead(k,'vc-go',[],pill)}
     <div class="dsbody vrbody">
-    <div class="sec shsec vcrq ${isOpen?'open':''}"><div class="sh-hd"><span>${isOpen&&form?'근무 바꿔 달라고 하기':'근무'}</span><button class="sh-pill" ${canRq?'data-act="vc-rq"':''}>${schBadge(p.sch,sh,'sm')}${esc(ty.name)}${tag?`<small class="vct">· ${tag}</small>`:''}${canRq?'<i class="shc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i>':''}</button></div>${card}</div>
+    <div class="sec shsec vcrq ${isOpen?'open':''}">${isOpen&&form?'<div class="sh-hd"><span>근무 바꿔 달라고 하기</span></div>':''}${card}</div>
     ${vcDayWx(p,k)}
     <div class="sec vcm memsec">${vcMemoHtml(k)}</div></div>`;
 }
@@ -930,7 +926,8 @@ function vcAskLine(chips){
 // 화면 배치는 한 번만 바꾸고 움직이는 동안엔 겉모습(clip · transform · opacity)만 → 폰에서도 부드럽게 · apply() = 실제로 열고 닫기(새 sec 를 돌려줘도 됨)
 function shMorph(sec,open,apply){
   const run=()=>{const r=apply?apply():null;return r&&r.nodeType?r:sec;};
-  const pill0=sec&&sec.querySelector('.sh-pill');
+  const pillOf=x=>{const h=x&&x.closest('.dsbody');return h&&h.parentElement.querySelector('.fhd .sh-pill');};   // v0.247 알약은 날짜 판 머리 줄에
+  const pill0=pillOf(sec);
   if(!sec||!pill0||!sec.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){run();return;}
   const tops=x=>{const a=[];let e=x.nextElementSibling;while(e){a.push(e.getBoundingClientRect().top);e=e.nextElementSibling;}return a;};
   const sibs=x=>{const a=[];let e=x.nextElementSibling;while(e){a.push(e);e=e.nextElementSibling;}return a;};
@@ -940,7 +937,7 @@ function shMorph(sec,open,apply){
     const g=document.createElement('div');g.className='shghost';Object.assign(g.style,{left:(b.left-sr.left)+'px',top:(b.top-sr.top)+'px',width:(b.right-b.left)+'px',height:(b.bottom-b.top)+'px'});sc.appendChild(g);return {g,b};};
   if(open){
     const b0=tops(sec),p=pill0.getBoundingClientRect();
-    sec.classList.add('mrph');const s2=run();s2.classList.add('mrph');const card=s2.querySelector('.sh-card'),pill=s2.querySelector('.sh-pill');if(!card||!pill){s2.classList.remove('mrph');return;}
+    sec.classList.add('mrph');const s2=run();s2.classList.add('mrph');const card=s2.querySelector('.sh-card'),pill=pillOf(s2);if(!card||!pill){s2.classList.remove('mrph');return;}
     const c=card.getBoundingClientRect(),pr=pill.getBoundingClientRect(),b1=tops(s2),{g,b}=ghost(s2,pr,c);
     const an=g.animate([{clipPath:insetOf(pr,b,pr.height/2)},{clipPath:insetOf(c,b,22)}],{duration:420,easing:EO});
     sibs(s2).forEach((e,i)=>{if(b0[i]!=null&&b0[i]!==b1[i])e.animate([{transform:`translateY(${b0[i]-b1[i]}px)`},{transform:'none'}],{duration:420,easing:EO});});
@@ -963,7 +960,7 @@ function openVcDay(k){
   if(rqD.k!==k||rqD.u!==p.uid)rqD={k,u:p.uid,want:((p.sch.types||[]).find(x=>x.rest)||{k:'휴'}).k};
   sheetMode='vcday';
   const sc=$('#sheet').classList.contains('open')&&sheetMode==='vcday'?$('#sheet').scrollTop:0;
-  openSheet(vcDayHtml(k),true);dstripCenter(x=>vcGo(x,true),()=>rqD.k);
+  openSheet(vcDayHtml(k),true);
 }
 // v0.245 보기만 폰에서 날짜로 갈 때: 숨어 있는 내 날짜 창 대신 보고 있는 가족의 날짜 창
 function vcOpenDay(k){

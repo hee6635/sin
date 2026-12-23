@@ -43,9 +43,8 @@ await Promise.all([
   await go(p,'feed-req');let m=await box(p,'#sheet');
   T('가족 소식은 떠 있는 창 (옆 · 아래 8px) · ✕ 없음',Math.abs(m.x-8)<1&&Math.abs(m.b-8)<1&&!/✕/.test(await p.$eval('#sheet .sh-head',e=>e.textContent)),m);
   await drag(p,190,m.y+20,m.h*.6);T('끌어내려 닫힘',!(await isOpen(p,'#sheet')));
-  await cell(p,K);await p.waitForTimeout(1100);m=await box(p,'#sheet');T('날짜 창은 전체 화면 그대로',m.x===0&&m.b===0,m);
-  await drag(p,190,120,300);T('날짜 창은 안 끌림',await isOpen(p,'#sheet'));
-  await p.click('#sheet .dtop button');await p.waitForTimeout(500);
+  await cell(p,K);await p.waitForTimeout(1100);m=await box(p,'#sheet');T('날짜 창은 달력 한 줄 아래 · 탭 위 (v0.247)',m.x===0&&m.y>120&&m.y<260&&m.b>=0&&m.b<90,m);
+  await drag(p,120,m.y+40,320);await p.waitForTimeout(400);T('날짜 창을 끌어내리면 달력이 펼쳐짐',!(await isOpen(p,'#sheet'))&&!(await p.$('#app.fold')));
   await go(p,'more-look',{},100);T('넘기는 중엔 뒤 화면을 덮는 그늘',await p.$$eval('.pgdim',l=>l.length)===1);
   await p.waitForTimeout(700);T('넘긴 뒤 남는 것 없음',await p.$$eval('.pgdim,.pgghost',l=>l.length)===0);
   await p.evaluate(()=>{document.querySelector('#page .pg-b').scrollTop=60;});
@@ -60,7 +59,7 @@ await Promise.all([
   T('눌러서 고치기',JSON.stringify((await st(p)).family.find(x=>x.id==='f2').notes[K])==='["고친 메모","우산"]');
   await p.click('#sheet [data-act="mn-tap"] >> nth=1');await p.waitForTimeout(300);await p.click('#sheet [data-act="mn-del"]');await p.waitForTimeout(400);
   T('지우기',JSON.stringify((await st(p)).family.find(x=>x.id==='f2').notes[K])==='["고친 메모"]');
-  await p.click('#sheet .dtop button');await p.waitForTimeout(500);
+  await p.click('#sheet .fhd .fgr');await p.waitForTimeout(500);
   await p.click('#sheet,#page .pg-h .bk',{timeout:3000}).catch(()=>{});await p.waitForTimeout(600);
   T('오류 없음(창)',!p.errs.length,p.errs);await p.close();
 })(),

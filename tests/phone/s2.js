@@ -2,14 +2,14 @@ const {chromium,boot,mkT,base}=require('./lib.js');
 (async()=>{const b=await chromium.launch();const T=mkT();
  const p=await boot(b,base,{touch:true});
  await p.evaluate(()=>document.querySelector('.track .panel:nth-child(2) .cell[data-k="2026-10-14"]').click());
- await p.waitForTimeout(400);
- T('전체 화면',await p.evaluate(()=>{const s=document.querySelector('#sheet');return s.classList.contains('full')&&s.getBoundingClientRect().height>=window.innerHeight-2}));
+ await p.waitForTimeout(700);
+ T('달력 한 줄 아래로 채움 (v0.247)',await p.evaluate(()=>{const s=document.querySelector('#sheet'),r=s.getBoundingClientRect();return s.classList.contains('fold')&&r.top<260&&r.bottom>=document.querySelector('#nav').getBoundingClientRect().top-2}));
  await p.screenshot({path:'b1.png'});
  // 띠 눌러 이동
- await p.click('.dsi[data-k="2026-10-16"]');await p.waitForTimeout(300);
+ await p.click('.track .panel:nth-child(2) .cell[data-k="2026-10-16"]');await p.waitForTimeout(300);
  T('16일로 이동',await p.evaluate(()=>document.querySelector('.dft b').textContent.includes('16일')));
  // 다음 달로 넘기기
- for(let i=0;i<16;i++){await p.click('.dfh .ib:last-child');await p.waitForTimeout(60);}
+ await p.evaluate(()=>{const x=document.createElement('button');x.dataset.act='day-go';x.dataset.k='2026-11-01';document.body.appendChild(x);x.click();x.remove();});await p.waitForTimeout(700);
  T('11월로 월 이동',await p.evaluate(()=>document.querySelector('.dft b').textContent.includes('11월')&&/2026\.11/.test(document.body.innerText)));
  // 메모 자세히
  await p.click('[data-act="memo-detail"]');await p.waitForTimeout(300);
@@ -27,7 +27,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  T('체크 완료',await p.evaluate(()=>!!document.querySelector('.mcard.done')));
  await p.screenshot({path:'b3.png'});
  // 뒤로 → 선택 유지
- await p.click('.dtop button');await p.waitForTimeout(400);
+ await p.click('.fhd .fgr');await p.waitForTimeout(700);
  T('뒤로 가면 칸이 평소대로',await p.evaluate(()=>!document.querySelector('.cell.sel')));
  // 근무타입 순서
  await p.evaluate(()=>{/*설정 근무패턴*/});

@@ -188,7 +188,7 @@ document.addEventListener('click',e=>{
     case 'fam-add':{const n=(S.family||[]).length;famDraft={id:uid(),name:'',color:FAM_COL[n%6],kind:'office',days:[1,2,3,4,5],start:'09:00',end:'18:00',holOff:true,vac:[],team:S.myTeam};pageBack=pageMode==='famset'?openFamSetPage:null;openFamEdit();break;}
     case 'fam-mancal':{manId=t.dataset.id;const n=new Date();vcY=n.getFullYear();vcM=n.getMonth();renderManCalPage();break;}
     case 'man-ov':{const m=manMember();if(!m)break;const k=t.dataset.k,v=t.dataset.v;if(v)manSetOv(m,k,v);else if(m.ov){delete m.ov[k];if(!Object.keys(m.ov).length)delete m.ov;}save();renderManCalPage();openManDay(k);break;}
-    case 'man-fold':{manFold=!manFoldOpen();const sec=t.closest('.shsec');if(sec){const o=manFold;shMorph(sec,o,()=>sec.classList.toggle('open',o));}else if(manDayK)openManDay(manDayK);break;}   // v0.198 내 날짜 창처럼 알약이 카드로 커짐
+    case 'man-fold':{manFold=!manFoldOpen();const sec=secOf(t);if(sec){const o=manFold;shMorph(sec,o,()=>sec.classList.toggle('open',o));}else if(manDayK)openManDay(manDayK);break;}   // v0.198 내 날짜 창처럼 알약이 카드로 커짐
     case 'man-wx':{const m=manMember();if(m)famWxPop(m,t.dataset.k);break;}
     case 'man-paint':{const m=manMember();if(!m)break;manPaint={v:m.kind==='shift'?restKey():famRestType(famEra(m,manDayK?parse(manDayK):new Date())).k};closeSheet();renderManCalPage();break;}
     case 'man-paint-off':manPaint=null;renderManCalPage();break;
@@ -333,7 +333,7 @@ document.addEventListener('click',e=>{
       const fm=visibleMemos(sheetKey).filter(m=>m.shared&&m.by!=='host');
       if(fm.length&&!confirm(`♥ 가족 메모: "${firstLine(fm[0].text)}"\n\n정말 근무를 바꿀까요?`))return;
       applyShift(t.dataset.s);break;}
-    case 'shift-tog':{shiftOpen=!shiftOpenNow();const secs=[...document.querySelectorAll('.shsec')],me=t.closest('.shsec');   // v0.194 누른 창은 모션 (옆 날짜 창은 바로)
+    case 'shift-tog':{shiftOpen=!shiftOpenNow();const secs=[...document.querySelectorAll('.shsec')],me=secOf(t);   // v0.194 누른 창은 모션 (옆 날짜 창은 바로)
       secs.forEach(e=>{if(e!==me)e.classList.toggle('open',shiftOpen);});
       if(me)shMorph(me,shiftOpen,()=>me.classList.toggle('open',shiftOpen));
       break;}
@@ -931,6 +931,7 @@ document.addEventListener('click',e=>{
   }
 });
 /* 작은 창 바깥을 누르거나 뒤로가기: 사진 맞추기 → 아이콘 고르기로, 아이콘 고르기 → 그 전 창으로 */
+const secOf=t=>{const h=t.closest('.fhd');return t.closest('.shsec')||(h&&h.parentElement.querySelector('.shsec'));};   // 머리 줄 알약 → 그 판의 근무 칸
 function popBack(){
   const sm=$('#pop .sdmh');
   if($('#pop').classList.contains('wxfull'))wxDustClose();
@@ -1101,7 +1102,7 @@ document.addEventListener('focusin',e=>{
 let kbTop=null,kbT=0;
 document.addEventListener('focusin',e=>{const t=e.target,sh=$('#sheet');if(t&&t.matches&&t.matches('input[type=text],textarea')&&sh&&sh.classList.contains('open')&&sh.contains(t)){kbTop=sh.scrollTop;kbT=performance.now();}},true);
 function kbSmooth(){const sh=$('#sheet');if(kbTop==null||!sh||performance.now()-kbT>1500)return;const d=sh.scrollTop-kbTop;if(Math.abs(d)<24)return;kbTop=null;if(RMq())return;
-  [...sh.children].forEach(x=>{if(x.offsetParent===null)return;x.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1)'});});}
+  [...sh.children].forEach(x=>{if(x.offsetParent===null||x.classList.contains('fhd'))return;x.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1)'});});}
 const RMq=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='sheet'&&kbTop!=null&&performance.now()-kbT<1500)kbSmooth();},true);
 window.addEventListener('resize',()=>{

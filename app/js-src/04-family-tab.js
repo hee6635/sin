@@ -471,19 +471,17 @@ function manChipIco(m,v,d,z){
 let dsTKc='',dsTKt=0;function dsTK(){const n=Date.now();if(n-dsTKt>1000){dsTKc=fmt(new Date(n));dsTKt=n;}return dsTKc;}   // 그리는 동안 한 번만 계산
 function dsTgo(k,act){const t=dsTK();return k===t?'':` data-act="${act}" data-k="${t}" role="button"`;}
 function dsTdy(k){return k===dsTK()?'<span class="tdy">오늘</span>':'';}
-function dsHint(k){return '';}   // v0.155 설명 글 없음 (날짜를 누르면 오늘로 가는 건 그대로)
+// v0.247 날짜 판 머리: 손잡이(누르면 펼침) · 날짜(다른 날이면 눌러 오늘로) · 근무 알약
+const SHC='<i class="shc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i>';
+const dayHead=(k,act,sub,pill)=>{const d=parse(k),hol=holName(k)||(act==='day-go'?compHol(k):''),s=[hol?`<span class="hl">${esc(hol)}</span>`:'',...sub].filter(Boolean).join(' · ');
+  return `<div class="fhd"><button class="fgr" data-act="close" aria-label="달력 펼치기"></button><div class="dft"${dsTgo(k,act)}><div><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b>${dsTdy(k)}</div>${s?`<small>${s}</small>`:''}</div>${pill||''}</div>`;};
 function manDayHtml(k){
   const m=manMember();if(!m)return '';
   const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=manNotes(m,k),cur=(m.ov&&m.ov[k])||manBase(m,d),defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
-  const strip=dsOffs().filter(i=>{const x=addDays(d,i),mm=x.getFullYear()*12+x.getMonth();return i===0||(mm>=MIN_M&&mm<=MAX_M);}).map(i=>{const x=addDays(d,i);return `<button class="dsi ${i===0?'on':''}${fmt(x)===dsTK()?' td':''}" data-act="man-go" data-k="${fmt(x)}"><small>${x.getDate()}일</small>${manBadge(m,x,'','sm')}</button>`;}).join('');
-  return `<div class="dtop"><button data-act="close">${BK}${esc(m.name)} 달력</button></div>
-    <div class="dfh"><button class="ib" data-act="man-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
-      <div class="dft"${dsTgo(k,'man-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${esc(m.name)} · ${esc(manLabel(m,d))}${hol?` · <span class="hl">${esc(hol)}</span>`:''}${dsTdy(k)}</small>${dsHint(k)}</div>
-      <button class="ib" data-act="man-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>
-    <div class="dstrip" id="dstrip">${strip}</div>
+  const pill=`<button class="sh-pill" data-act="man-fold" aria-label="${m.kind==='shift'?'근무':'일정'} 접기 · 펼치기">${manChipIco(m,cur,d,'sm')}${esc((manChoices(m,d).find(c=>c[0]===cur)||[,,manLabel(m,d)])[2])}${SHC}</button>`;
+  return `${dayHead(k,'man-go',[],pill)}
     <div class="dsbody">
-    <div class="sec shsec ${manFoldOpen()?'open':''}"><div class="sh-hd"><span>${m.kind==='shift'?'근무':'일정'}</span><button class="sh-pill" data-act="man-fold" aria-label="접기 · 펼치기">${manChipIco(m,cur,d,'sm')}${esc((manChoices(m,d).find(c=>c[0]===cur)||[,,manLabel(m,d)])[2])}<i class="shc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i></button></div>
-      <div class="sh-body"><div class="sh-card"><div class="tchips ${tgc(manChoices(m,d).length)}">${manChoices(m,d).map(c=>`<button class="tchip ${cur===c[0]?'on':''}" data-act="man-ov" data-k="${k}" data-v="${esc(c[0])}"${famUsesTypes(m)?` data-hold="mtype" data-hk="${esc(c[0])}" data-hd="${k}"`:''}>${manChipIco(m,c[0],d)}<small>${esc(c[2])}</small></button>`).join('')}</div>
+    <div class="sec shsec ${manFoldOpen()?'open':''}"><div class="sh-body"><div class="sh-card"><div class="tchips ${tgc(manChoices(m,d).length)}">${manChoices(m,d).map(c=>`<button class="tchip ${cur===c[0]?'on':''}" data-act="man-ov" data-k="${k}" data-v="${esc(c[0])}"${famUsesTypes(m)?` data-hold="mtype" data-hk="${esc(c[0])}" data-hd="${k}"`:''}>${manChipIco(m,c[0],d)}<small>${esc(c[2])}</small></button>`).join('')}</div>
         <button class="paint-btn" data-act="man-paint">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>${famUsesTypes(m)?`<button class="paint-btn" data-act="man-pat" style="margin-top:8px">${npi('settings',18)}<b>일정 패턴</b><i>›</i></button>`:''}</div></div></div>
     ${famDayWxHtml(m,k)}
     <div class="sec mansec"><div class="sec-t">스티커<button class="mdet2" data-act="mstk-page">설정</button></div>
@@ -495,7 +493,7 @@ function manDayHtml(k){
 function openManDay(k){
   const m=manMember();if(!m)return;
   if(manDayK!==k)manNoteI=-1;manDayK=k;sheetMode='mandy';
-  openSheet(manDayHtml(k),true);dstripCenter(x=>manGo(x,true),()=>manDayK);
+  openSheet(manDayHtml(k),true);
 }
 // 다른 날로: 달력 쪽 달도 같이 맞춤
 function manGo(k,quiet){

@@ -14,7 +14,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
     T('쉬는 날은 "휴"',await p.evaluate(()=>document.querySelector('#vcsl [data-k="2026-10-17"] .bwrap .badge.r').textContent==='휴'));
     // 날짜 창
     await p.evaluate(()=>document.querySelector('#vcsl [data-k="2026-10-14"]').click());await p.waitForTimeout(500);
-    const d=await p.evaluate(()=>({t:document.querySelector('#sheet .dft').innerText,strip:!!document.querySelector('#sheet #dstrip .dsi.on'),chips:[...document.querySelectorAll('#sheet .tchips .tchip')].map(x=>x.className.includes('on')),st:document.querySelectorAll('#sheet .mstk button').length,n:__wx.S.family[0].sdefs.length,on:document.querySelectorAll('#sheet .mstk button.on').length}));
+    const d=await p.evaluate(()=>({t:document.querySelector('#sheet .dft').innerText,strip:!!document.querySelector('#app.fold #vcsl'),chips:[...document.querySelectorAll('#sheet .tchips .tchip')].map(x=>x.className.includes('on')),st:document.querySelectorAll('#sheet .mstk button').length,n:__wx.S.family[0].sdefs.length,on:document.querySelectorAll('#sheet .mstk button.on').length}));
     T('날짜 창: 제목 · 날짜 띠 · 학교 칩 켜짐 · 스티커판(그날 붙인 2개 + ＋ 붙이기)',/10월 14일/.test(d.t)&&d.strip&&d.chips[0]===true&&d.chips[1]===false&&d.st===3&&d.on===2,JSON.stringify(d));
     // 스티커 붙이기
     // v0.126 내 방식: ＋ → 붙일 스티커 창 → 고르면 창이 닫히고 옵션(이날만) → 등록하면 반투명으로 깔림 → 누르면 완료
@@ -53,8 +53,8 @@ const {chromium,boot,mkT,base}=require('./lib.js');
     // 옆으로 밀면 다음날
     await p.evaluate(()=>{document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));const b=document.getElementById('sheet').getBoundingClientRect();const x=b.left+b.width/2,y=b.top+60,t=document.elementFromPoint(x,y);const ev=(ty,xx)=>t.dispatchEvent(new PointerEvent(ty,{bubbles:true,clientX:xx,clientY:y,pointerId:3}));ev('pointerdown',x);for(let i=1;i<=6;i++)ev('pointermove',x-130*i/6);ev('pointerup',x-130);});await p.waitForTimeout(800);
     T('날짜 창 옆으로 밀면 다음날 (15일)',await p.evaluate(()=>/10월 15일/.test(document.querySelector('#sheet .dft').innerText)),await p.evaluate(()=>document.querySelector('#sheet .dft').innerText));
-    await p.evaluate(()=>{const o=document.querySelector('#sheet [data-act="man-go"][aria-label="다음날"]');o.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));o.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));o.click();});await p.waitForTimeout(400);
-    T('› 누르면 다음날 (16일)',await p.evaluate(()=>/10월 16일/.test(document.querySelector('#sheet .dft').innerText)));
+    await p.evaluate(()=>{const o=document.querySelector('#vcsl .cell[data-k="2026-10-16"]');o.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));o.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));o.click();});await p.waitForTimeout(400);
+    T('접힌 줄에서 다음날 누르면 그날 (16일)',await p.evaluate(()=>/10월 16일/.test(document.querySelector('#sheet .dft').innerText)));
     T('오류 없음 (가족 달력)',p.errs.length===0,p.errs.join('|'));await p.close();
   }
   { // 가는 곳 이름 바꾸기

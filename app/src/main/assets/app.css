@@ -413,16 +413,16 @@ textarea{resize:none;min-height:84px}
 .sec-t span{font-weight:400;font-size:12px}
 .tchips{display:flex;flex-wrap:wrap;gap:10px 8px}
 /* 근무타입 접기: 평소엔 알약 하나(지금 근무 ▾) → 누르면 칩 줄. 앱을 쓰는 동안은 열린 채, 앱을 나가고 5분 지나면 다시 접힘 */
-.shsec .sh-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 13px 6px 7px;border-radius:18px;background:var(--surface);font-size:14.5px;font-weight:800;color:var(--fg)}
-.shsec .sh-pill .badge{opacity:1}.shsec .sh-pill,.npv,.pv,.tbtn,.mval{white-space:nowrap}
-.shsec .sh-pill i{font-style:normal;font-size:11px;color:var(--muted);margin-left:1px}
-.shsec .sh-pill i.shc{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bg);color:var(--fg);margin-left:2px}.shsec .sh-pill i.shc svg{transition:transform .32s cubic-bezier(.3,1.3,.5,1)}.shsec.open .sh-pill i.shc svg{transform:rotate(180deg)}   /* v0.212 ⌄ 화살표가 펼치면 180° 돌아 ⌃ */
-.shsec .sh-pill em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted)}
+.fhd .sh-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 13px 6px 7px;border-radius:18px;background:var(--surface);font-size:14.5px;font-weight:800;color:var(--fg)}
+.fhd .sh-pill .badge{opacity:1}.fhd .sh-pill,.npv,.pv,.tbtn,.mval{white-space:nowrap}
+.fhd .sh-pill i{font-style:normal;font-size:11px;color:var(--muted);margin-left:1px}
+.fhd .sh-pill i.shc{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bg);color:var(--fg);margin-left:2px}.fhd .sh-pill i.shc svg{transition:transform .32s cubic-bezier(.3,1.3,.5,1)}.fhd:has(+.dsbody>.shsec.open) .sh-pill i.shc svg{transform:rotate(180deg)}   /* v0.212 ⌄ 화살표가 펼치면 180° 돌아 ⌃ */
+.fhd .sh-pill em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted)}
 .shsec .sh-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .22s ease}
 .shsec .sh-body>div{min-height:0;overflow:hidden;padding:8px 6px 4px;margin:-8px -6px -4px}
 .shsec.open .sh-body{grid-template-rows:1fr}.shsec.mrph .sh-body{transition:none}.shsec{position:relative}.shsec .sh-hd{position:relative;z-index:2}.shsec .sh-body{position:relative;z-index:1}.shghost{position:absolute;z-index:0;background:var(--bg);box-shadow:0 2px 12px rgba(15,23,42,.035);pointer-events:none;will-change:clip-path}.shsec.mrph .sh-card{background:transparent!important;box-shadow:none!important}.shsec.mrph-m .sh-body{display:none}
 .shsec:not(.open) .sh-body>div{padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0;visibility:hidden}   /* 접혔을 때 칩 윗부분이 비치지 않게 */
-.shsec.open .sh-pill,.shsec:not(.open) .sec-t{display:none}
+.shsec:not(.open) .sec-t{display:none}
 .shsec .sh-fold{float:right;font-size:13px;color:var(--muted);padding:0 2px 0 10px}
 @media (prefers-reduced-motion:reduce){.shsec .sh-body{transition:none}}
 .tchip{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:48px;-webkit-touch-callout:none}
@@ -461,24 +461,10 @@ textarea{resize:none;min-height:84px}
   padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease;z-index:11;box-shadow:none}
 #sheet.open{transform:translateY(0);box-shadow:0 -10px 30px rgba(0,0,0,.2)}
 #scrim.top{z-index:16}#sheet.top{z-index:17}
-#sheet.full{top:0;max-height:none;height:100%;border-radius:0;padding-top:calc(8px + env(safe-area-inset-top,0px))}
-.dtop{margin:0 0 2px}.dtop button{font-size:14px;font-weight:700;color:var(--muted);padding:6px 4px}
-.dfh{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.dfh .ib{width:44px;height:44px;font-size:26px;color:var(--fg)}
-.dft{text-align:center;flex:1}.dft b{font-size:20px}.dft b.hl,.dft small .hl{color:var(--sun)}   /* 공휴일 · 명절은 붉은색 */.dft small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
-.dstrip{display:flex;margin:10px -16px 0;padding:8px 0;background:var(--ground);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
-.dstrip::-webkit-scrollbar{display:none}
-.dsi{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 calc(100%/7);min-width:0;padding:2px 0;border-radius:14px;scroll-snap-align:center}
+.dft{flex:1;min-width:0}.dft b{font-size:20px}.dft b.hl,.dft small .hl{color:var(--sun)}   /* 공휴일 · 명절은 붉은색 */.dft small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
 
 .dnum{height:26px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted)}
-.dsi small{font-size:11px;color:var(--muted);font-weight:700}
-.dsi.td small{color:#fff!important;background:var(--tdc,var(--today));border-radius:8px;padding:0 6px}.dft .tdy{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:#fff;background:var(--tdc,var(--today));border-radius:8px;padding:1px 7px;vertical-align:1px}.dft[data-act]{cursor:pointer}.dft .tgo{display:block;font-size:11px;color:var(--muted);margin-top:2px}   /* v0.144 오늘 표시 */
-.dsi .badge{transform:scale(.9)}
-.dsi.on small{color:var(--fg)}.dsi.on .badge{position:relative;overflow:visible}
-.dsi.on .badge::after{content:'';position:absolute;inset:-5px;border:2px solid var(--accent);border-radius:8px;pointer-events:none}
-.dsi[class*="rq-"] .badge{border-radius:50%}
-.dsi.rq-ask .badge{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #f08a00}.dsi.rq-hold .badge{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #0e9bb0}.dsi.rq-ok .badge{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #1fa971}.dsi.rq-no .badge{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #e0455c}
-.dsi.on[class*="rq-"] .badge::after{inset:-9px}
+.dft .tdy{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:#fff;background:var(--tdc,var(--today));border-radius:8px;padding:1px 7px;vertical-align:1px}.dft[data-act]{cursor:pointer}   /* v0.144 오늘 표시 */
 .mdtx{width:100%;min-height:150px;border-radius:14px;padding:14px;font-size:16px;line-height:1.5;color:#2a2418;resize:none}
 .mdcol{display:flex;gap:10px;padding:4px 16px 8px}
 .mdcol button{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)}
@@ -1558,7 +1544,7 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 .now.fams:has(.fc2){align-items:stretch}.nc.fc2{position:relative}
 .nc.fc2{display:flex;flex-direction:column}.nc.fc2 .mwx{margin-top:auto}.nc.fc2 .bar+.mwx,.nc.fc2 .st2+.mwx{margin-top:auto}.nc.fc2>.bar{margin-bottom:8px}.nc.w.fc2 .mwx{background:rgba(127,127,127,.09)}   /* v0.174 내 카드 · 가족 카드 같은 모양: 날씨 회색 상자 · 아래 맞춤 */
 .mwx.mwx-off{font-size:12.5px;font-weight:800;color:var(--accent);text-align:center;padding:10px 6px;cursor:pointer}
-.shsec.vcrq .sh-pill small.vct{font-size:12.5px;color:var(--muted);font-weight:700;margin-left:6px}.shsec.vcrq .sec-t{margin-bottom:6px}.sec.vcm .mempty{padding:6px 0}
+.fhd .sh-pill small.vct{font-size:12.5px;color:var(--muted);font-weight:700;margin-left:6px}.shsec.vcrq .sec-t{margin-bottom:6px}.sec.vcm .mempty{padding:6px 0}
 .nc.fc2 .ctop{display:flex;align-items:center;gap:8px;min-width:0;padding-right:16px;min-height:42px}.nc.fc2 .ctop>i{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff;font-weight:800;overflow:hidden}.nc.fc2 .ctop>i img{width:100%;height:100%;object-fit:cover;display:block}
 .nc.fc2 .cst{min-width:0;flex:1}.nc.fc2 .cst small{display:block;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.2}.nc.fc2 .cst .st{margin:0;padding-left:0;font-size:17px;line-height:1.25;display:flex;align-items:center;gap:5px;min-width:0}.nc.fc2 .cst .st .badge{flex:none;width:24px;height:24px;font-size:12.5px;margin:0}.nc.fc2 .sm{margin-top:4px;height:15px;line-height:15px}.nc.fc2 .bar{margin-top:6px}.nc.fc2:not(.w) .bar{background:rgba(127,127,127,.18)}
 .mwx{margin-top:8px;border-radius:12px;padding:5px 4px;background:rgba(127,127,127,.09)}.nc.w .mwx{background:rgba(255,255,255,.55)}
@@ -1569,7 +1555,7 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 .mwx .mc.past{opacity:.45}.mwx .mc.hot em{color:#2563eb}
 .mwx .mk{display:flex;align-items:center;gap:4px;margin:4px 2px 0;font-size:11.5px;font-weight:800;min-width:0}.mwx .mk img{width:18px;height:18px;flex:none}.mwx .mk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mwx .mk.wet{color:#2563eb}.mwx .mk.bad{color:#c2410c}.mwx .mk.al1,.mwx .mk.al2{color:#dc2626}.nc.me2 .wxcard.wet{background:#e7effb}.nc.me2 .wxcard.bad{background:#fdeedd}
-#sheet,#pop .wlp,#pop .wlp .bd,#pop .wlp textarea,#pop .menu.sdpop,#pop .menu.wxdpop,#pop .menu.wxdpop .wxp{touch-action:pan-y}#sheet .dstrip,#sheet .tchips,#pop .wxhs{touch-action:pan-x pan-y}
+#sheet,#pop .wlp,#pop .wlp .bd,#pop .wlp textarea,#pop .menu.sdpop,#pop .menu.wxdpop,#pop .menu.wxdpop .wxp{touch-action:pan-y}#sheet .tchips,#pop .wxhs{touch-action:pan-x pan-y}
 .swc{will-change:transform}.swn{background:var(--bg)}
 .tltimes{margin-top:10px;border-top:1px solid var(--line)}.tltimes .pl2{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:700}.tltimes .prow{padding:10px 6px}.tltimes .tlt{font-size:15px;font-weight:800;color:var(--fg);white-space:nowrap}.tltimes .tlt.rest{color:var(--muted);font-weight:700}.tltimes .tlt.unset{color:var(--accent)}
 .tdtm{display:flex;align-items:center;gap:8px;margin-top:6px}.tdtm .tbtn{flex:1;font-size:17px;font-weight:800;padding:12px 0;justify-content:center;text-align:center}.tdtm em{font-style:normal;color:var(--muted);font-weight:800}.tdtm small{color:var(--muted);font-size:12px;font-weight:700}.tdtm .tbtn.nx span::before{content:'다음날 ';font-size:12px;font-weight:700;color:var(--muted)}/* v0.127 넘어갈 때만 퇴근 칸 안에 작게 */.tdtot{text-align:center;margin-top:6px;color:var(--muted);font-size:13px;font-weight:700}.tdtot b{color:var(--text,inherit);font-size:15px}
@@ -1750,16 +1736,16 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 .tips.np .tgo{display:block;width:100%;margin:14px 0 16px;height:48px;border-radius:14px;background:var(--acc-soft);color:var(--accent);font-weight:700}
 
 /* v0.157 설정 · 가족 · 알람 탭: 맨 위(제목 줄)도 같은 회색 바탕 → 흰 띠가 끊겨 보이지 않게 · 검색 칸 위아래 여유 */
-body:has(.mset),body:has(.famv),body:has(.alw),body:has(.alempty){background:var(--ground)}
-body:has(.alempty) #top{background:var(--ground)}
-#view:has(.alempty){background:var(--ground)}
+body.g-set,body.g-fam,body.g-al,body.g-al0{background:var(--ground)}
+body.g-al0 #top{background:var(--ground)}
+body.g-al0 #view{background:var(--ground)}
 .alempty{margin:8px 16px;border-radius:22px;background:var(--bg)!important;box-shadow:0 2px 12px rgba(15,23,42,.035)}
-#view:has(.mset),#view:has(.alw),#view:has(.mset) *:has(>.mset){background:var(--ground)}
-body:has(.mset) #top{padding-top:18px;padding-bottom:6px}
-body:has(.mset) #top,body:has(.famv) #top,body:has(.alw) #top{background:var(--ground);box-shadow:none;border-bottom:0}
+body.g-set #view,body.g-al #view{background:var(--ground)}
+body.g-set #top{padding-top:18px;padding-bottom:6px}
+body.g-set #top,body.g-fam #top,body.g-al #top{background:var(--ground);box-shadow:none;border-bottom:0}
 .mset .srch-entry{margin:10px 16px 6px!important}
 /* v0.157 가족 탭 다듬기: 회색 바탕 · 흰 카드 · 카드 모양 통일 · 시간표 이름 열은 동그라미만 · 가족 추가 = 흰 알약 · 같이 쉬는 날 = 흰 알약 + 노란 점 */
-#view:has(.famv){background:var(--ground)}
+body.g-fam #view{background:var(--ground)}
 .famv{background:var(--ground)}
 .famv .fsec{font-size:13px;font-weight:700;margin:18px 6px 8px}
 .famv .nc,.famv .nc.w{background:var(--bg)!important;box-shadow:0 2px 12px rgba(15,23,42,.045)!important;border:0!important;border-radius:22px}
@@ -1785,15 +1771,11 @@ body:has(.mset) #top,body:has(.famv) #top,body:has(.alw) #top{background:var(--g
 .mtips{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px 0;padding:16px 18px;border-radius:20px;background:var(--bg);text-align:left;box-shadow:0 2px 12px rgba(15,23,42,.035)}
 .mtips b{font-size:16px}.mtips small{margin-left:auto;font-size:13px;color:var(--muted)}.mtips span{display:flex;color:color-mix(in srgb,var(--fg) 80%,var(--bg))}
 /* v0.155 날짜 창 새 모양: 위(날짜 · 날짜 띠)는 흰 바탕 · 아래는 회색 바탕 + 흰 카드 · 근무 알약 하나로 접기 · 펼치기 · 오늘 = 테두리 */
-.dsi.td small{background:none!important;color:var(--tdc,var(--today))!important;font-weight:800;padding:0}
-.dsi.td{box-shadow:inset 0 0 0 2px var(--tdc,var(--today))}
-.dsi.on{background:color-mix(in srgb,var(--accent) 8%,var(--bg))}.dsi.on .badge::after{display:none}
 .dsbody{background:var(--ground);margin:8px -16px 0;padding:2px 16px 0;min-height:60vh}
 .dsbody .sec{border-top:0;margin:12px 0 0;padding:0;background:transparent}
 .dsbody .sec-t{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--muted);padding:6px 6px 8px;margin:0}
 .shsec .sh-hd{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 8px;font-size:13px;font-weight:700;color:var(--muted)}
-.shsec .sh-hd .sh-pill{background:var(--bg);box-shadow:0 1px 3px rgba(15,23,42,.06)}
-.shsec.open .sh-pill{display:inline-flex}
+.fhd .sh-pill{background:var(--bg);box-shadow:0 1px 3px rgba(15,23,42,.06)}
 .shsec .sh-card{background:var(--bg);border-radius:22px;padding:14px 10px 12px!important;margin:0!important;box-shadow:0 2px 12px rgba(15,23,42,.035)}
 .shsec:not(.open) .sh-card{padding:0!important}
 .paint-btn{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--accent) 8%,var(--bg));color:var(--accent);text-align:left}
@@ -1988,8 +1970,6 @@ html[data-theme="dark"] .tglow .g-hb{stroke:#fff;opacity:.07}
 #nav button.on .nvi{transform:translateY(-2px)}
 #nav .nsh{position:absolute;left:5px;right:5px;bottom:-5px;height:4px;border-radius:50%;background:rgba(15,23,42,.18);filter:blur(1.5px);opacity:0;transform:scaleX(0)}
 #nav button.on .nsh{opacity:1;transform:none}
-.dsghost{position:fixed;left:0;top:0;z-index:80;border:2px solid var(--accent);border-radius:8px;pointer-events:none}
-.dsmv.on .badge::after{opacity:0}
 #toast{transform-origin:50% 0;border-radius:999px;padding:11px 20px;font-size:14px;font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,.18);transform:translate(-50%,0) perspective(600px) rotateX(-90deg);transition:transform .3s ease-in,opacity .25s}
 #toast.show{transform:translate(-50%,0) perspective(600px) rotateX(0deg)}
 .tghost{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top,0px));background:#25282e;color:#fff;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:600;z-index:59;width:max-content;max-width:90%;text-align:center;pointer-events:none;transform-origin:50% 0}.tghost .tu{color:#9fd3ff;margin-left:6px}
@@ -2019,8 +1999,6 @@ input:not(:placeholder-shown)~.flab{opacity:1;transform:translateY(-21px) scale(
 .memsec .sec-t .mdet2.mplus{width:34px;height:34px;margin:-6px -6px -6px auto;display:grid;place-items:center;color:var(--muted);border-radius:50%}
 .memsec .sec-t .mdet2.mplus svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round}
 @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
-.wxph{border-radius:22px;background:var(--bg);opacity:.6;margin-bottom:12px}
-.dshell{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:70;transform-origin:0 0;will-change:transform;pointer-events:none;border-radius:20px}
 /* v0.198 화면 점검 정리 */
 .shbk{width:auto!important;min-width:36px;font-size:24px!important;color:var(--fg)!important;padding:0 6px!important;text-align:left}
 .dsbody .mansec{background:var(--bg);border-radius:22px;padding:2px 12px 12px!important;box-shadow:0 2px 12px rgba(15,23,42,.035);margin-top:12px}.dsbody .mansec>.sec-t{padding:12px 4px 8px;display:flex;justify-content:space-between;align-items:center}
@@ -2204,9 +2182,9 @@ html:not([data-cal="fill"]) .cell[class*="rq-"]:not(.pers) .bwrap{height:calc(mi
 .np .npbtn.stick{position:sticky;bottom:0;z-index:2;background:linear-gradient(transparent,var(--ground) 16px);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 
 /* ===== v0.246 아래 창: 모두 떠 있는 창 (옆 · 아래 8px · 26px · 손잡이) · 날짜 창 같은 전체 화면은 그대로 ===== */
-#sheet:not(.full){left:8px;width:calc(100% - 16px);bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 40px - env(safe-area-inset-top,0px));border-radius:26px;padding:10px 20px 20px;transform:translateY(calc(100% + 40px));transition:transform .36s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
-#sheet:not(.full).open{transform:none;box-shadow:0 10px 40px rgba(0,0,0,.22)}
-#sheet:not(.full)::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+#sheet:not(.fold){left:8px;width:calc(100% - 16px);bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 40px - env(safe-area-inset-top,0px));border-radius:26px;padding:10px 20px 20px;transform:translateY(calc(100% + 40px));transition:transform .36s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
+#sheet:not(.fold).open{transform:none;box-shadow:0 10px 40px rgba(0,0,0,.22)}
+#sheet:not(.fold)::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 #pop .menu,#pop .wlp{overscroll-behavior:contain}
 #sheet .sh-head{min-height:36px}#sheet .sh-head b{font-weight:700}
 .mtabs button.on{background:var(--bg);color:var(--acc-ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -2231,15 +2209,34 @@ html:not([data-cal="fill"]) .cell[class*="rq-"]:not(.pers) .bwrap{height:calc(mi
 #page.open{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.32,.72,0,1),visibility 0s;box-shadow:-10px 0 40px rgba(0,0,0,.12)}
 .pgghost{position:absolute;inset:0;z-index:14;background:var(--ground);display:flex;flex-direction:column;pointer-events:none;overflow:hidden}.pgghost.up{z-index:16}
 .pgdim{position:absolute;inset:0;z-index:14;background:#000;opacity:0;pointer-events:none}
-.pg-h .bk{display:flex;align-items:center;padding-left:4px}.pg-h .bk svg,.dtop svg{display:block;flex:none}
-.dtop button{display:inline-flex;align-items:center;gap:2px;font-size:15px;color:var(--fg);font-weight:600;margin-left:-6px;min-height:36px}.dtop svg{width:24px;height:24px}
-#sheet.full{padding-bottom:0;background:linear-gradient(var(--bg) 0 50%,var(--ground) 50%)}.dsbody{margin-top:0;padding-top:10px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.pg-h .bk{display:flex;align-items:center;padding-left:4px}.pg-h .bk svg{display:block;flex:none}
+.dsbody{margin-top:0;padding-top:10px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .pg-h.vcnav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0;padding:6px 8px 4px;background:var(--bg);border-bottom:0;font-size:inherit}
 .pg-h.vcnav .vcn-m{text-align:center}.pg-h.vcnav .vcn-m>div{display:flex;align-items:center;gap:6px}.pg-h.vcnav b{flex:none;font-size:22px;font-weight:700;letter-spacing:-.3px}.pg-h.vcnav small{display:block;font-size:12.5px;color:var(--muted);margin-top:-6px;line-height:1.3}
 .pg-h.vcnav .vcn-r{padding-right:6px}
 #nav button:active .nvi{opacity:.5}.nc:active,.alcard:active{transform:scale(.98)}.nc,.alcard{transition:transform .12s}
-.all-off:active,.fempty:active,.rdall:active,.mdet2:active,.dtop button:active,.pg-h .bk:active,.today-btn:active{opacity:.45}
+.all-off:active,.fempty:active,.rdall:active,.mdet2:active,.pg-h .bk:active,.today-btn:active{opacity:.45}
 .nc .mced{color:var(--muted);line-height:0;padding:8px;top:2px;right:2px}
 .pi:has(.pdt) .chips{padding-right:34px}
 #sheet .rdall{margin-right:-8px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hrt,:root:not([data-theme="light"]) .pl.fam:not(.pvl)::before{background:#a58bff}}:root[data-theme="dark"] .hrt,:root[data-theme="dark"] .pl.fam:not(.pvl)::before{background:#a58bff}
+/* v0.247 접히는 달력 (움직임 · 자리는 04-day-fold.js 가 #foldst 규칙으로) */
+/* 늘 켜 두는 것: 여는 순간 달력 칸 자리를 다시 계산하지 않게 (자리를 바꾸는 규칙은 .fold 에 넣지 않음) */
+.calwrap,.dow{position:relative}.dow{z-index:3}
+#app.fold .calwrap .grid{transition:transform .42s cubic-bezier(.32,.72,0,1);will-change:transform}
+#app.fold .panel:nth-child(2) .calwrap::after,#app.fold #vcsl .calwrap::after{content:'';position:absolute;left:0;top:0;z-index:2;box-sizing:border-box;border:2.5px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,transparent);pointer-events:none;transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .2s}
+#app.fold .panel:nth-child(2) .calwrap::before,#app.fold #vcsl .calwrap::before{content:'';position:absolute;left:0;right:0;top:1px;height:28px;z-index:2;background:var(--bg);pointer-events:none;transition:transform .42s cubic-bezier(.32,.72,0,1)}   /* 판 둥근 모서리 뒤로 다음 주 칸이 비치지 않게 */
+#app.fold .cell.sel{transform:none;box-shadow:none}#app.fold .cell.today{outline-offset:-3px;box-shadow:none}   /* 오늘 테두리가 옆 줄로 삐져나오지 않게 안쪽으로 */
+#app.fkb #view{overflow:hidden}
+#nav{position:relative}#app.fold #nav{z-index:12}#app.fkb #nav{display:none}
+#app #sheet.fold{left:0;right:0;width:auto;height:auto;max-height:none;bottom:var(--navh,62px);padding:0 16px;border-radius:24px 24px 0 0;background:var(--ground);box-shadow:none;transform:translateY(calc(100% + var(--navh,62px) + 24px));transition:transform .42s cubic-bezier(.32,.72,0,1);will-change:transform;scrollbar-width:none}
+#app #sheet.fold::-webkit-scrollbar{display:none}
+#app #sheet.fold.open{transform:none;box-shadow:0 -4px 22px rgba(20,25,35,.13)}#app #sheet.fold:not(.open){pointer-events:none}
+#app #sheet.fold.top,#app.fkb #sheet.fold{bottom:0}#app #sheet.fold.ffree{top:12%}
+#app #sheet.fold::before{content:'';display:block;position:sticky;top:8px;z-index:7;width:40px;height:5px;border-radius:3px;background:var(--track);margin:0 auto -5px;pointer-events:none}
+#app.fdrag #sheet.fold,#app.fdrag .calwrap .grid,#app.fdrag .calwrap::before,#app.fdrag .calwrap::after,#app.fnotr .calwrap .grid,#app.fnotr .calwrap::before,#app.fnotr .calwrap::after{transition:none!important}
+.fhd{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px;margin:0 -16px;padding:18px 22px 4px;background:var(--ground);touch-action:none}
+.fhd .fgr{position:absolute;left:50%;top:0;width:140px;height:24px;margin-left:-70px}
+.fhd .dft b{font-weight:800;letter-spacing:-.02em}.fhd .sh-pill{flex:none;max-width:58%;min-height:38px;overflow:hidden}
+#sheet.fold .dsbody{min-height:0;padding-top:2px}#sheet.fold .shsec{margin-top:0}#sheet.fold .shsec.open{margin-bottom:12px}
+@media (prefers-reduced-motion:reduce){#app #sheet.fold,#app.fold .calwrap .grid,#app.fold .calwrap::before,#app.fold .calwrap::after{transition:none!important}}

@@ -486,7 +486,7 @@ window.__onBack=()=>{
   if($('#sheet').classList.contains('open')){
     // v0.212 날짜 창 위에 자세히 같은 페이지가 떠 있으면 위에 있는 페이지부터 닫음 (아래 날짜 창이 먼저 꺼지던 것)
     let top=null;try{const e=document.elementFromPoint(innerWidth/2,innerHeight/2);top=e&&e.closest&&e.closest('#page,#sheet');}catch(x){}
-    if(!(pageMode&&top&&top.id==='page')){closeSheet();return true;}
+    if(!(pageMode&&top&&top.id==='page')||(foldOn()&&foldHost()&&/^#page/.test(fd.sel))){closeSheet();return true;}
     if(pageMode==='memodetail'){mdDraft=null;closePage();return true;}
   }
   if(pageMode==='stampadd'&&stDraft){srBack();return true;}

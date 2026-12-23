@@ -23,11 +23,11 @@ const ONLY=process.env.ONLY||'';
   if(want('fold')){
     const p=await boot(b,{...base},{touch:true,fold:true});
     const openDay=k=>p.evaluate(k=>{const c=document.querySelector(`#track .panel:nth-child(2) .cell[data-k="${k}"]`);c.click();},k);
-    const st=()=>p.evaluate(()=>{const s=document.querySelector('.shsec');return s?{open:s.classList.contains('open'),pill:(s.querySelector('.sh-pill')||{}).textContent,chipsH:s.querySelector('.sh-body').getBoundingClientRect().height}:null;});
+    const st=()=>p.evaluate(()=>{const s=document.querySelector('.shsec');return s?{open:s.classList.contains('open'),pill:(document.querySelector('#sheet .fhd .sh-pill')||{}).textContent,chipsH:s.querySelector('.sh-body').getBoundingClientRect().height}:null;});
     await openDay('2026-10-12');await p.waitForTimeout(600);
     let r=await st();
     T('처음엔 접힘: 알약 "휴무 ▾" 하나 · 칩 줄은 높이 0',r&&!r.open&&/휴무/.test(r.pill)&&r.chipsH<2,JSON.stringify(r));
-    await p.evaluate(()=>document.querySelector('.shsec .sh-pill').click());await p.waitForTimeout(400);
+    await p.evaluate(()=>document.querySelector('.fhd .sh-pill').click());await p.waitForTimeout(400);
     r=await st();T('알약을 누르면 칩 줄이 열림',r.open&&r.chipsH>30,JSON.stringify(r));
     await p.evaluate(()=>document.querySelector('.tchip[data-s="주"]').click());await p.waitForTimeout(500);
     r=await st();T('근무를 골라도 열린 채(앱을 쓰는 동안 유지)',r.open,JSON.stringify(r));
@@ -43,9 +43,9 @@ const ONLY=process.env.ONLY||'';
     await away(6*60e3);await p.evaluate(()=>{document.querySelector('#sheet [data-act="close"]').click();});await p.waitForTimeout(300);
     await openDay('2026-10-15');await p.waitForTimeout(600);
     r=await st();T('6분 만에 돌아오면 다시 접힘',r&&!r.open,JSON.stringify(r));
-    await p.evaluate(()=>document.querySelector('.shsec .sh-pill').click());await p.waitForTimeout(700);
+    await p.evaluate(()=>document.querySelector('.fhd .sh-pill').click());await p.waitForTimeout(700);
     T('다시 열기',await p.evaluate(()=>document.querySelector('.shsec').classList.contains('open')));
-    await p.evaluate(()=>document.querySelector('.shsec .sh-pill').click());await p.waitForTimeout(700);   // (v0.210 이후 다시 그릴 때 높이 모션이 끝날 때까지)
+    await p.evaluate(()=>document.querySelector('.fhd .sh-pill').click());await p.waitForTimeout(700);   // (v0.210 이후 다시 그릴 때 높이 모션이 끝날 때까지)
     r=await st();T('같은 알약 버튼으로 다시 접기 (v0.155)',r&&!r.open,JSON.stringify(r));
     T('오류 없음',p.errs.length===0,p.errs.join('|'));await p.close();
     // 불규칙 근무표는 날마다 근무를 넣으니 처음부터 펼침

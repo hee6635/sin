@@ -748,22 +748,10 @@ function openDay(k){
   if(sheetKey&&sheetKey!==k){tidyMemos(sheetKey);memoEdit=null;memoText='';}
   sheetKey=k;sheetMode='day';markSel(k);
   openSheet(dayHtml(k),true);
-  dstripCenter();coachSoon();
+  coachSoon();wxPreSoon();
 }
 // 날짜 창 내용 (옆으로 밀 때 옆 날짜를 미리 그리는 데도 씀 — 상태는 안 바꿈)
-// v0.202 날짜 창을 가볍게 열기: 껍데기가 움직이는 동안엔 날짜 띠 7칸 · 날씨 카드는 같은 높이 빈 자리 → 도착하면 채움(dsFill)
-let dsLite=false;   // v0.208 가볍게 열기 = 날짜 띠 7칸만 (날씨 카드는 처음부터 넣음 — 빈 자리였다가 나중에 뜨면 늦고 번쩍여 보였음)
-const dsOffs=()=>dsLite?[-3,-2,-1,0,1,2,3]:Array.from({length:61},(_,j)=>j-30);
-function dsFill(){
-  const sh=$('#sheet');if(!sh||!sh.classList.contains('open'))return;
-  const html=sheetMode==='day'&&sheetKey?dayHtml(sheetKey):sheetMode==='vcday'&&rqD.k?vcDayHtml(rqD.k):sheetMode==='mandy'&&manDayK?manDayHtml(manDayK):'';if(!html)return;
-  const tp=document.createElement('template');tp.innerHTML=html;
-  const st=sh.querySelector('#dstrip'),nst=tp.content.querySelector('#dstrip');
-  if(st&&nst&&st.children.length<nst.children.length){st.innerHTML=nst.innerHTML;const on=st.querySelector('.dsi.on');if(on)st.scrollLeft=dsiX(st,on)+on.offsetWidth/2-st.clientWidth/2;}
-  const ph=sh.querySelector('#wxDay.wxph'),nw=tp.content.querySelector('#wxDay')||tp.content.querySelector('.wxcard');
-  if(ph){if(nw)ph.replaceWith(nw);else ph.remove();}
-  setTimeout(()=>{try{if(sheetMode==='day'&&sheetKey&&wxOn()&&!wxPopFam){const k=sheetKey,h=wxDayPopHtml(k);if(h)wxPre={k,h,t:Date.now()};}}catch(e){}},250);   // 다음에 누를 큰 날씨 창은 미리 만들어 둠
-}
+function wxPreSoon(){setTimeout(()=>{try{if(sheetMode==='day'&&sheetKey&&wxOn()&&!wxPopFam){const k=sheetKey,h=wxDayPopHtml(k);if(h)wxPre={k,h,t:Date.now()};}}catch(e){}},FMS+250);}   // 다음에 누를 큰 날씨 창은 (다 접힌 뒤) 미리 만들어 둠
 let wxPre=null;
 function dayHtml(k){
   const d=parse(k),base=baseShift(d),c=shiftOf(d),hol=holName(k)||compHol(k),ov=S.overrides[k];
@@ -772,13 +760,8 @@ function dayHtml(k){
   const openReqs=dayReqs.filter(r=>r.st==='pending'||r.st==='hold');   // 날짜 창엔 답 안 한 요청만 (답한 건 요청함에)
   const reqHtml=openReqs.map(r=>reqCard(r)).join('');
   const dd=ddayHits(k);
-  const strip=dsOffs().filter(i=>{const x=addDays(d,i),mm=x.getFullYear()*12+x.getMonth();return i===0||(mm>=MIN_M&&mm<=MAX_M);}).map(i=>{const x=addDays(d,i);const rq=rqRing(S.requests.filter(r=>r.date===fmt(x)&&(!r.srv||r.dir==='in')).map(r=>r.st==='applied'?{...r,st:'accepted'}:r));return `<button class="dsi ${i===0?'on':''}${fmt(x)===dsTK()?' td':''} ${rq}" data-act="day-go" data-k="${fmt(x)}"><small>${x.getDate()}일</small>${S.personal?`<span class="dnum">${DOW[x.getDay()]}</span>`:badge(shiftOf(x),'sm')}</button>`;}).join('');
-  const head=`
-      <div class="dtop"><button data-act="close">${BK}달력</button></div>
-      <div class="dfh"><button class="ib" data-act="day-go" data-k="${fmt(addDays(d,-1))}" aria-label="전날">‹</button>
-        <div class="dft"${dsTgo(k,'day-go')}><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b><small>${persOn(k)?(hol?`<span class="hl">${esc(hol)}</span>`:''):esc(shiftLabel(c))}${hol&&!persOn(k)?` · <span class="hl">${esc(hol)}</span>`:''}${dd.map(x=>` · ${ico(x.emoji||'⭐')} ${esc(x.name)}`).join('')}${dsTdy(k)}</small>${dsHint(k)}</div>
-        <button class="ib" data-act="day-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>
-      <div class="dstrip" id="dstrip">${strip}</div>`;
+  const pill=isGuest||persOn(k)?'':`<button class="sh-pill" data-act="shift-tog" aria-label="근무 접기 · 펼치기">${badge(c,'sm','')}<span class="shl">${esc(shiftLabel(c))}</span>${ov?'<em>· 바뀜</em>':''}${otNote(k,c)}${SHC}</button>`;
+  const head=dayHead(k,'day-go',dd.map(x=>`${ico(x.emoji||'⭐')} ${esc(x.name)}`),pill);
   let topPart='';
   if(isGuest){
     const canAsk=!dayReqs.some(r=>r.st==='pending'||r.st==='accepted');
@@ -802,7 +785,6 @@ function dayHtml(k){
         ${badge(x.k,'tc')}<small>${esc(x.name)}</small>${ov&&x.k===base?'<i class="orig">원래</i>':''}</button>`).join('');
     topPart=persOn(k)?'':`
       <div class="sec shsec${shiftOpenNow()?' open':''}">
-        <div class="sh-hd"><span>근무</span><button class="sh-pill" data-act="shift-tog" aria-label="근무 접기 · 펼치기">${badge(c,'sm','')}<span class="shl">${esc(shiftLabel(c))}</span>${ov?'<em>· 바뀜</em>':''}${otNote(k,c)}<i class="shc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i></button></div>
         <div class="sh-body"><div class="sh-card">
         ${(()=>{const ot=otChip(k,c),mo=S.types.length>quick.length,n=quick.length+(ot?1:0)+(mo?1:0);return `<div class="tchips ${tgc(n)}">${shiftBtns}${ot}${mo?`<button class="tchip add" data-act="type-more"><span class="badge tc add">${npi('plus',20)}</span><small>더보기</small></button>`:''}</div>`;})()}
         ${ov?`<div class="hint" style="margin:6px 0 0">원래 근무: ${esc(shiftLabel(base))} · <a data-act="resetshift">되돌리기</a></div>`:''}
@@ -869,7 +851,7 @@ function goDay(k,quiet){
 // 사진 넘기듯 — 창 틀은 그대로, 안 내용과 옆 날짜 내용이 붙은 채로 손가락을 따라 움직이고, 놓으면 스프링으로 자리 잡음
 // (touch-action: pan-y 로 폰이 옆 동작을 가져가지 않게 · 옆으로 밀어 보는 곳 · 쓰는 중인 글 칸은 빼고)
 let dsw=null;
-const SW_SKIP='.dstrip,.tchips,input,select,[contenteditable],.wxhs,.stk-row,.noswipe';
+const SW_SKIP='.tchips,input,select,[contenteditable],.wxhs,.stk-row,.noswipe';
 const swReduce=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 function swTarget(t){
   if(!t.closest||t.closest(SW_SKIP))return null;
@@ -912,7 +894,7 @@ function swGo(w,dir){
 }
 // 끌기 시작: 안 내용을 판(.swc) 하나로 감싸고, 옆 날짜 판을 바로 옆에 붙임
 let swQuiet=0;   // 판을 옮기는 동안(+조금) 날짜 띠 scroll 은 사용자가 민 게 아님
-const swKeepX=el=>{const a=[...el.querySelectorAll('.dstrip,.tchips,.wxhs')].map(x=>[x,x.scrollLeft]);return ()=>a.forEach(([x,v])=>{if(x.scrollLeft!==v)x.scrollLeft=v;});};
+const swKeepX=el=>{const a=[...el.querySelectorAll('.tchips,.wxhs')].map(x=>[x,x.scrollLeft]);return ()=>a.forEach(([x,v])=>{if(x.scrollLeft!==v)x.scrollLeft=v;});};
 function swWrap(st){
   swQuiet=performance.now();const keep=swKeepX(st.el);
   const el=st.el,cs=getComputedStyle(el),flex=cs.display==='flex';
@@ -938,7 +920,6 @@ function swSide(st,dir){   // dir: 1 = 다음날(오른쪽에 붙음) · -1 = �
   st.el.appendChild(nb);st.nb=nb;
   nb.querySelectorAll('.wlta').forEach(x=>{x.readOnly=true;x.tabIndex=-1;wlGrow(x);});
   if(st.w==='wx')wxHrScroll(nb);   // v0.132 시간별 줄을 미리 제자리로 (넘긴 뒤 툭 바뀌지 않게)   // 업무 메모 칸 높이도 미리 맞춤 (넘어간 뒤 칸이 늘어나는 것 막기)
-  const ds=nb.querySelector('.dstrip'),on=ds&&ds.querySelector('.dsi.on');if(on)ds.scrollLeft=dsiX(ds,on)+on.offsetWidth/2-ds.clientWidth/2;   // 옆 날짜의 날짜 띠도 가운데 맞춤 (도착해서 툭 안 바뀌게)
   // v0.121 창 높이도 미리: 옆 날짜 판의 높이를 재서, 미는 만큼 창 높이를 그쪽으로 (도착한 뒤 높이가 툭 바뀌지 않게)
   st.h0=st.h0||st.el.getBoundingClientRect().height;st.h1=null;
   if(!st.flex&&!st.el.classList.contains('full')){const pb=parseFloat(cs.paddingBottom)||0,bt=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0),mx=parseFloat(cs.maxHeight);
@@ -995,9 +976,11 @@ const swEnd=e=>{
   // 넘김: 지금 판은 밀던 쪽으로 빠지고, 옆 날짜 판이 스프링으로 자리 → 다 오면 진짜 그 날짜로 다시 그림(같은 모양이라 티 안 남)
   st.cur.style.transition=SPRING;st.cur.style.transform=`translateX(${-st.dir*st.W}px)`;
   st.nb.style.transition=SPRING;st.nb.style.transform='translateX(0)';
+  if(st.w==='day'||st.w==='man'||st.w==='vc'){const nk=swNext(st.w,st.dir);if(foldOn()&&nk&&foldGeo(nk))foldTo(nk);}   // 위 달력 줄의 고른 칸도 같이 미끄러짐
   if(st.h1!=null){st.el.style.transition='height .26s ease';st.el.style.height=st.h1+'px';}
   swLater(()=>{if(st.w==='wx'&&swAdoptWx(st))return;if(st.w==='day'&&swAdoptDay(st))return;if((st.w==='man'||st.w==='vc')&&swAdoptFam(st))return;swUnwrap(st);if(swGo(st.w,st.dir)&&(st.w==='day'||st.w==='vc')){const sh=$('#sheet');if(sh)sh.scrollTop=0;}},300);
 };
+const sheetRk=k=>{$('#sheet').dataset.rk=sheetMode+'|'+k;};   // 지금 그려진 날짜 (다시 그릴 때 같은 날인지 비교)
 // v0.136 날짜 창도 날씨 팝업처럼: 넘긴 뒤 창 전체를 다시 그리지 않고, 밀면서 그려 둔 옆 날짜 판을 그대로 씀 (깜빡임 · 다시 그리는 시간 없음)
 function swAdoptDay(st){
   try{
@@ -1011,7 +994,7 @@ function swAdoptDay(st){
     sheetKey=k;
     const mk=cur.y*12+cur.m,changed=dataRev!==r0;
     if(v!==mk){if(changed||!(Math.abs(v-mk)===1&&calShiftFast(v-mk)))cur={y:Math.floor(v/12),m:v%12};render();}else if(changed)render();
-    markSel(k);el.scrollTop=0;dstripCenter();coachSoon();
+    sheetRk(k);foldTo(k);markSel(k);el.scrollTop=0;coachSoon();wxPreSoon();
     return true;
   }catch(e){return false;}
 }
@@ -1027,8 +1010,7 @@ function swAdoptFam(st){
     nb.querySelectorAll('[data-swid]').forEach(x=>{x.id=x.dataset.swid;delete x.dataset.swid;});
     if(w==='man')manDayK=k;else if(rqD.k!==k||rqD.u!==p.uid)rqD={k,u:p.uid,want:((p.sch.types||[]).find(x=>x.rest)||{k:'휴'}).k};
     if(d.getFullYear()!==vcY||d.getMonth()!==vcM){vcY=d.getFullYear();vcM=d.getMonth();if(w==='man')renderManCalPage();else vcRerender();}
-    el.scrollTop=0;
-    if(w==='man')dstripCenter(x=>manGo(x,true),()=>manDayK);else dstripCenter(x=>vcGo(x,true),()=>rqD.k);
+    sheetRk(k);foldTo(k);el.scrollTop=0;
     return true;
   }catch(e){return false;}
 }
@@ -1050,25 +1032,6 @@ document.addEventListener('pointerup',swEnd);
 document.addEventListener('pointercancel',swEnd);
 // v0.205 옆으로 넘기는 동안엔 폰 브라우저의 끌기(스크롤 · 튕김)를 막음 — 안 막으면 넘긴 뒤 첫 탭을 '튕김 멈추기'로 먹어서 한 번 더 눌러야 했음
 document.addEventListener('touchmove',e=>{if(dsw&&dsw.on&&e.cancelable)e.preventDefault();},{passive:false,capture:true});
-// 3일 띠: 가운데에 오늘 고른 날 · 옆으로 밀면 따라 움직이고, 멈췄을 때 가운데에 온 날로 이동
-const dsiX=(el,on)=>on.offsetParent===el.offsetParent?on.offsetLeft-el.offsetLeft:on.offsetLeft;   // v0.136 날짜 띠 안에서의 자리 (넘긴 뒤 판(.swc)이 기준이 되어도 같게)
-function dstripCenter(goFn,curK){   // goFn: 가운데 온 날로 이동 (기본 = 내 날짜 창) · curK: 지금 날짜
-  goFn=goFn||goDay;curK=curK||(()=>sheetKey);
-  const el=document.getElementById('dstrip');if(!el)return;
-  const go=()=>{const on=el.querySelector('.dsi.on');if(on)el.scrollLeft=dsiX(el,on)+on.offsetWidth/2-el.clientWidth/2;};
-  go();requestAnimationFrame(go);
-  let tm=null;
-  el.addEventListener('scroll',()=>{
-    clearTimeout(tm);
-    tm=setTimeout(()=>{
-      const kids=el.children,w=kids[0]?kids[0].offsetWidth:el.clientWidth/7;
-      const i=Math.max(0,Math.min(kids.length-1,Math.round((el.scrollLeft+el.clientWidth/2)/w-.5))),k=kids[i]&&kids[i].dataset.k;
-      if(dsw||performance.now()-swQuiet<600)return;   // 옆으로 밀어 넘기는 중 생긴 scroll 은 무시
-      if(!el.isConnected||!el.closest('#sheet.open,#page.open'))return;   // v0.138 닫힌 창 안의 날짜 띠가 화면 폭이 바뀌며 움직인 건 무시 (닫자마자 다시 열리던 것)
-      if(k&&k!==curK()){held=true;setTimeout(()=>{held=false;},50);goFn(k);}
-    },140);
-  },{passive:true});
-}
 function openTypeMore(){
   openPop(`<div class="mh">근무 종류<b>어떤 근무로 할까요?</b></div>
     <div class="mi"><div class="tchips">${S.types.map(x=>`<button class="tchip ${shiftOf(parse(sheetKey))===x.k?'on':''}" data-act="setshift" data-s="${esc(x.k)}">${badge(x.k,'tc')}<small>${esc(x.name)}</small></button>`).join('')}</div></div>

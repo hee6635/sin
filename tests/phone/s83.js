@@ -22,10 +22,10 @@ const KST=(y,mo,d,h,mi=0)=>Date.UTC(y,mo-1,d,h-9,mi);const p2=n=>String(n).padSt
     T('가족 탭: 아빠 카드에 작은 날씨 줄 (출근 · 퇴근) · 결론 "퇴근길에 비"',!!c&&c.wx&&/출근/.test(c.t)&&/퇴근/.test(c.t)&&/비/.test(c.t),JSON.stringify(c));
     await p.click('#nav [data-tab="cal"]');await p.waitForTimeout(600);
     await p.evaluate(()=>document.querySelector('#vcsl .cell[data-k="2026-10-14"]').click());await p.waitForTimeout(600);
-    const d0=await p.evaluate(()=>{const s=document.getElementById('sheet');const y=q=>{const e=s.querySelector(q);return e?Math.round(e.getBoundingClientRect().top):-1;};return {full:s.classList.contains('full'),strip:!!s.querySelector('#dstrip .dsi.on'),pill:(s.querySelector('.vcrq .sh-pill')||{}).innerText||'',rq:!!document.getElementById('rqm2'),yp:y('.vcrq'),yw:y('.wxcard'),ym:y('.vcm'),memo:/9시 지게차 교육/.test(s.innerText),bar:!!document.getElementById('vcmemo'),t:(s.querySelector('.dft')||{}).innerText};});
-    T('날짜 창: 전체 화면 · 날짜 띠 · "야간 · 요청하기 ▾" (접힘 · 요청 칸 숨김) (v0.168)',d0.full&&d0.strip&&/야간/.test(d0.pill)&&/요청하기/.test(d0.pill)&&!d0.rq,JSON.stringify(d0));
+    const d0=await p.evaluate(()=>{const s=document.getElementById('sheet');const y=q=>{const e=s.querySelector(q);return e?Math.round(e.getBoundingClientRect().top):-1;};return {full:s.classList.contains('fold'),strip:!!document.querySelector('#app.fold #vcsl'),pill:(s.querySelector('.fhd .sh-pill')||{}).innerText||'',rq:!!document.getElementById('rqm2'),yp:y('.vcrq'),yw:y('.wxcard'),ym:y('.vcm'),memo:/9시 지게차 교육/.test(s.innerText),bar:!!document.getElementById('vcmemo'),t:(s.querySelector('.dft')||{}).innerText};});
+    T('날짜 창: 접힌 달력 · 고른 칸 · "야간 · 요청하기 ▾" (접힘 · 요청 칸 숨김) (v0.168)',d0.full&&d0.strip&&/야간/.test(d0.pill)&&/요청하기/.test(d0.pill)&&!d0.rq,JSON.stringify(d0));
     T('순서: 근무 칩 → 날씨 카드 → 가족 메모 (메모 · 쓰는 칸)',d0.yp>0&&d0.yw>d0.yp&&d0.ym>d0.yw&&d0.memo&&d0.bar,JSON.stringify(d0));
-    T('제목 아래: 아빠 · 야간 ("보기만" 뺌 · v0.168)',/아빠 · 야간/.test(d0.t)&&!/보기만/.test(d0.t),d0.t);
+    T('제목: 날짜만 (누구 달력인지는 위 머리에 있음)',/10월 14일/.test(d0.t)&&!/보기만/.test(d0.t),d0.t);
     await tap(p,'#sheet [data-act="vc-rq"]');await p.waitForTimeout(400);
     const d1=await p.evaluate(()=>({rq:!!document.getElementById('rqm2'),chips:document.querySelectorAll('#sheet .vcrq .tchip').length,send:!!document.querySelector('#sheet [data-act="vc-send"]'),multi:!!document.querySelector('#sheet [data-act="vc-multi-from"]'),t:document.querySelector('#sheet .vcrq').innerText.replace(/\s+/g,' ')}));
     T('칩 누르면 펼침: 근무 바꿔 달라고 하기 · 근무 동그라미 3개 · "야간 → 휴무" · 여러 날 · 보내기 · 8건 남음 (v0.168)',d1.rq&&d1.chips===3&&d1.send&&d1.multi&&/근무 바꿔 달라고 하기/.test(d1.t)&&/야간 → 휴무/.test(d1.t)&&/8건 남음/.test(d1.t),JSON.stringify(d1));
@@ -44,10 +44,10 @@ const KST=(y,mo,d,h,mi=0)=>Date.UTC(y,mo-1,d,h-9,mi);const p2=n=>String(n).padSt
     // 옆으로 밀기 → 다음날
     await p.evaluate(()=>{document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));const bx=document.getElementById('sheet').getBoundingClientRect();const x=bx.left+bx.width/2,y=bx.top+60,t=document.elementFromPoint(x,y);const ev=(ty,xx)=>t.dispatchEvent(new PointerEvent(ty,{bubbles:true,clientX:xx,clientY:y,pointerId:3}));ev('pointerdown',x);for(let i=1;i<=6;i++)ev('pointermove',x-130*i/6);ev('pointerup',x-130);});await p.waitForTimeout(800);
     T('옆으로 밀면 다음날 (15일)',await p.evaluate(()=>/10월 15일/.test(document.querySelector('#sheet .dft').innerText)),await p.evaluate(()=>document.querySelector('#sheet .dft').innerText));
-    await tap(p,'#sheet #dstrip [data-k="2026-10-13"]');await p.waitForTimeout(500);
-    const d2=await p.evaluate(()=>({t:document.querySelector('#sheet .dft').innerText,pill:(document.querySelector('#sheet .vcrq .sh-pill')||{}).innerText||''}));
-    T('날짜 띠로 지난 날(13일): 칩엔 근무만 (요청 없음 · ▾ 없음)',/10월 13일/.test(d2.t)&&!/근무 요청/.test(d2.pill)&&!/▾/.test(d2.pill),JSON.stringify(d2));
-    await tap(p,'#sheet #dstrip [data-k="2026-10-14"]');await p.waitForTimeout(500);
+    await tap(p,'#vcsl .cell[data-k="2026-10-13"]');await p.waitForTimeout(500);
+    const d2=await p.evaluate(()=>({t:document.querySelector('#sheet .dft').innerText,pill:(document.querySelector('#sheet .fhd .sh-pill')||{}).innerText||''}));
+    T('접힌 줄에서 지난 날(13일): 칩엔 근무만 (요청 없음 · ▾ 없음)',/10월 13일/.test(d2.t)&&!/근무 요청/.test(d2.pill)&&!/▾/.test(d2.pill),JSON.stringify(d2));
+    await tap(p,'#vcsl .cell[data-k="2026-10-14"]');await p.waitForTimeout(500);
     await p.evaluate(()=>document.querySelector('#sheet .wxcard[data-act="vc-wx"]').click());await p.waitForTimeout(400);
     T('날씨 카드 누르면 아빠 그날 날씨 팝업',await p.evaluate(()=>/아빠 · 10월 14일/.test(document.querySelector('#pop').innerText)));
     {const er=p.errs.filter(e=>!/Failed to load resource/.test(e));T('오류 없음',er.length===0,er.join('|'));};await p.close();

@@ -18,8 +18,8 @@ const fs=require('fs');
     await p.click('#sheet [data-act="feed-tab"][data-v="log"]');await p.waitForTimeout(300);
     const t=await p.evaluate(()=>(document.querySelector('#sheet .chlog')||{}).innerText||'');
     T('소식 › 근무 기록 탭: 내 변경 + 가족 요청 수락',/나 · 10\/15/.test(t)&&/휴무/.test(t)&&/수락/.test(t),t.replace(/\s+/g,' '));
-    await p.click('#sheet .chlog .ev');await p.waitForTimeout(400);
-    T('기록을 누르면 그 날짜 창',await p.evaluate(()=>/15일/.test((document.querySelector('#sheet.open')||{}).innerText||'')));
+    const ek=await p.$eval('#sheet .chlog .ev',e=>e.dataset.k);await p.click('#sheet .chlog .ev');await p.waitForTimeout(700);
+    T('기록을 누르면 그 날짜 창',await p.evaluate(k=>((document.querySelector('#sheet.open .dft b')||{}).textContent||'').startsWith(`${+k.slice(5,7)}월 ${+k.slice(8)}일`),ek));
     T('오류 없음 (근무 기록)',p.errs.length===0,p.errs.join('|'));await p.close();
   }
   { // 2) 처음 안내: 달력 3단계 · 건너뛰기 저장 · 다시 보기
