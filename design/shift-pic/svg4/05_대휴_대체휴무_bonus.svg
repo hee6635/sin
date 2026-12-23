@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="대휴">
+  <rect fill="#10B981" x="7.5" y="11.5" width="33" height="29" rx="5.5"/>
+  <rect fill="#059669" x="14.5" y="6.5" width="4.2" height="9" rx="2.1"/>
+  <rect fill="#059669" x="29.3" y="6.5" width="4.2" height="9" rx="2.1"/>
+  <rect fill="#FFFFFF" x="11.5" y="19.5" width="25" height="17" rx="3"/>
+  <path fill="#10B981" d="M24 21.8l1.9 3.8 4.2.6-3 3 .7 4.2-3.8-2-3.8 2 .7-4.2-3-3 4.2-.6z"/>
+</svg>
