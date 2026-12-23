@@ -10,7 +10,7 @@ const openVc=async p=>{await p.waitForTimeout(1200);await p.evaluate(()=>{__wx.c
 (async()=>{const T=mkT();const b=await chromium.launch();
   {const p=await boot(b,st(),{w:390});await openVc(p);
    const r=await p.evaluate(()=>['14','19','20'].map(d=>{const c=document.querySelector('#page .cell[data-k="2026-10-'+d+'"]');return [...c.querySelectorAll('.pill-wrap>.pvl:not(.pve)')].map(e=>e.className.replace('pl ','')+'|'+e.textContent.trim());}));
-   T('가족 달력: 내 가족 메모 띠 · 받은 가족 메모 띠 · 겹치면 두 줄',/♥ 대수리/.test(r[0][0])&&r[1].length===2&&/♥ 친정/.test(r[1][1])&&r[2].length===2,JSON.stringify(r));
+   T('가족 달력: 내 가족 메모 띠 · 받은 가족 메모 띠 · 겹치면 두 줄',/대수리/.test(r[0][0])&&r[1].length===2&&/친정/.test(r[1][1])&&r[2].length===2,JSON.stringify(r));
    await p.evaluate(()=>document.querySelector('#page .cell[data-k="2026-10-25"]').click());await p.waitForTimeout(800);
    await p.fill('#vcmemo','친정 가기');await p.click('#sheet [data-act="vc-memo-more"]');await p.waitForTimeout(700);
    const a=await p.evaluate(()=>({txt:(document.querySelector('#mdText')||{}).value,seg:!!document.querySelector('#page .mdshare')}));

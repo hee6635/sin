@@ -22,7 +22,6 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  await p.evaluate(()=>document.querySelector('#page .cell[data-k="2026-10-14"]').click());await p.waitForTimeout(400);
  await p.evaluate(()=>{const i=document.getElementById('manNote');i.value='병원 가는 날';document.querySelector('[data-act="man-note"]').click();});await p.waitForTimeout(400);
  T('메모가 칸에 보임',await p.evaluate(()=>document.querySelector('#page .cell[data-k="2026-10-14"]').innerText.includes('병원')));
- await p.evaluate(()=>document.querySelector('#page .cell[data-k="2026-10-14"]').click());await p.waitForTimeout(400);
  const hasDef=await p.evaluate(()=>!!document.querySelector('[data-act="man-stk"]'));
  if(hasDef){await p.evaluate(()=>document.querySelector('[data-act="man-stk"]').click());await p.waitForTimeout(300);
   T('스티커가 칸에 붙음',await p.evaluate(()=>!!document.querySelector('#page .cell[data-k="2026-10-14"] .stp .se')));

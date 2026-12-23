@@ -12,7 +12,7 @@ const fam2=memos=>({members,scheds:{},memos,reqIn:{},reqOut:{},me:{sent:0,bonus:
   const tops=await p.evaluate(()=>[...new Set([...document.querySelectorAll('.cell')].filter(x=>{const l=x.getBoundingClientRect().left;return l>=0&&l<innerWidth}).map(c=>c.querySelector('.pill-wrap').getBoundingClientRect().top.toFixed(1)))].length);
   T('한 줄의 메모 자리 높이가 모두 같음 (토요일 칸 포함 · 띠 계단 없음)',tops===6,String(tops));
   const fb=await p.evaluate(new Function(`const c=${cellOf('2026-10-06')},v=c.querySelector('.pvl');return {t:v.textContent,pc:v.style.getPropertyValue('--pc'),fam:c.querySelectorAll('.pl.fam').length};`));
-  T('가족 메모 띠: ♥ 이름 · 고른 띠 색 · 같은 메모가 가족 줄로 또 나오지 않음',fb.t==='♥ 여행'&&fb.pc==='#5b97ec'&&fb.fam===0,JSON.stringify(fb));
+  T('가족 메모 띠: ♥ 이름 · 고른 띠 색 · 같은 메모가 가족 줄로 또 나오지 않음',fb.t==='여행'&&fb.pc==='#5b97ec'&&fb.fam===0,JSON.stringify(fb));
   // 위젯 데이터
   const j=await p.evaluate(()=>{let o='';window.AndroidBridge.setWidgetData=x=>{o=x;};__wx.pushWidgetNow();return JSON.parse(o);});
   const w14=j.days.find(x=>x.k==='2026-10-14'),w15=j.days.find(x=>x.k==='2026-10-15'),w21=j.days.find(x=>x.k==='2026-10-21');
@@ -47,9 +47,9 @@ const fam2=memos=>({members,scheds:{},memos,reqIn:{},reqOut:{},me:{sent:0,bonus:
     fam2:fam2({mom_x1:{by:'mom',byName:'엄마',date:'2026-10-26',text:'친정',till:'2026-10-28',pc:'#ffd9e4',to:['dad','mom'],t:1},mom_x2:{by:'mom',byName:'엄마',date:'2026-10-27',text:'나쁜값',till:'2026-10-20',to:['dad','mom'],t:1}})};
   p=await boot(b,fst,{w:390});
   const rv=await p.evaluate(new Function(`const a=${cellOf('2026-10-26')}.querySelector('.pvl'),m=${cellOf('2026-10-27')};return {t:a&&a.textContent,pc:a&&a.style.getPropertyValue('--pc'),mid:!!m.querySelector('.pvl'),bad:m.innerText.includes('나쁜값')};`));
-  T('받은 가족 메모: ♥ 띠 · 보낸 색 · 끝이 앞서는 값은 띠 없이 보통 메모',rv.t==='♥ 친정'&&rv.pc==='#ee7d9f'&&rv.mid&&rv.bad,JSON.stringify(rv));
+  T('받은 가족 메모: ♥ 띠 · 보낸 색 · 끝이 앞서는 값은 띠 없이 보통 메모',rv.t==='친정'&&rv.pc==='#ee7d9f'&&rv.mid&&rv.bad,JSON.stringify(rv));
   await p.evaluate(()=>__wx.openDay('2026-10-27'));await p.waitForTimeout(500);
-  const per=await p.evaluate(()=>{const e=document.querySelector('#sheet .mcard.per');return e&&[e.innerText.replace(/\s+/g,' '),e.dataset.srv];});
+  const per=await p.evaluate(()=>{const e=document.querySelector('#sheet [data-act="per-open"]');return e&&[e.innerText.replace(/\s+/g,' '),e.dataset.srv];});
   T('날짜 창 가운데 날: 받은 기간 줄 (누르면 시작 날로)',per&&/친정/.test(per[0])&&per[1]==='1',JSON.stringify(per));
   T('오류 없음 (가족)',p.errs.length===0,p.errs.join('|'));await p.close();
   // 날짜 옮기기: 끝 날도 같이

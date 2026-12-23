@@ -597,7 +597,7 @@ function manStampSave(){
   }
 }
 let manHidSnap=null;
-function manStampBack(d){stDraft=null;closePage();if(d.back==='mandy'){renderManCalPage();openManDay(d.k);}else if(d.back==='manstk'){renderManCalPage();openManStkPage();}else renderManCalPage();}
+function manStampBack(d){stDraft=null;pageBack0=true;closePage();pgBackNav=true;if(d.back==='manstk')openManStkPage();else renderManCalPage();pgBackNav=false;if(d.back==='mandy')openManDay(d.k);}
 function manStampRule(m,x){
   const r=x.rep||'none',N=x.times>1?`하루 ${x.times}번 · `:'';
   if(r==='daily')return N+'매일';if(r==='dow')return N+([1,2,3,4,5,6,0].filter(w=>(x.days||[]).includes(w)).map(w=>DOW[w]).join('·')||'요일 없음');

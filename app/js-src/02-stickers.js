@@ -265,7 +265,7 @@ function openStampReg(k,id,back,ret){
   const isNew=id==='__new'||id==='__newpill';
   const s=isNew||!id?null:S.stamps.defs.find(x=>x.id===id);   // 달력에서 열면 "새 스티커"부터 (옛 스티커가 미리 골라져 있으면 "이날만"이 그 스티커의 매일 규칙과 섞여 보임)
   const just=!!(s&&stJust&&stJust.id===id&&stJust.k===k);   // 방금 붙인 줄의 "반복 · 알림"
-  stDraft=stDraftOf(s,k,!!(s&&back&&id),back);stDraft.ret=ret||'';if(just){stDraft.just=1;stDraft.times=stDayN(s,k);}
+  stDraft=stDraftOf(s,k,!!(s&&back&&id),back);stDraft.ret=ret||'';if(just){stDraft.just=1;stDraft.times=stDayN(s,k);if(s.to&&s.to<k)Object.assign(stDraft,{rep:'none',from:k,to:''});}   // 끝난 반복은 새로 고름 (지난 날은 그대로)
   if(id==='__newpill'){stDraft.kind='pill';stDraft.name='약';stDraft.fam=false;}
   if(back==='stamps'&&!stDraft.edit)stDraft.rep='daily';
   renderStampReg();

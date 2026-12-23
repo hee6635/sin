@@ -217,7 +217,7 @@ document.addEventListener('click',e=>{
       m.stk[k]=n>=N?a.filter(y=>y!==id):[...a,id];if(!m.stk[k].length)delete m.stk[k];
       save();renderManCalPage();openManDay(k);break;}
     case 'man-note':case 'mn-save':{const m=manMember();if(!m)break;const k=t.dataset.k||manDayK,ed=a==='mn-save',v=($(ed?'#manNoteE':'#manNote')||{value:''}).value.trim().slice(0,60),L=manNotes(m,k);
-      if(ed){if(v)L[manNoteI]=v;else L.splice(manNoteI,1);manNoteI=-1;}else{if(!v)break;if(L.length>=10){toast('메모는 하루 10개까지예요');break;}L.push(v);}
+      if(ed){if(manNoteI<0)break;if(v)L[manNoteI]=v;else L.splice(manNoteI,1);manNoteI=-1;}else{if(!v)break;if(L.length>=10){toast('메모는 하루 10개까지예요');break;}L.push(v);}
       manNoteSet(m,k,L);save();renderManCalPage();openManDay(k);break;}
     case 'mn-tap':manNoteI=+t.dataset.i;openManDay(manDayK);{const e=$('#manNoteE');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}}break;
     case 'mn-no':manNoteI=-1;openManDay(manDayK);break;
