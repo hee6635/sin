@@ -22,8 +22,8 @@ const stzPx=()=>Math.min(20,innerWidth/7*.255);   // 스티커 크기 = 칸 폭�
 function memoLines(){
   const tab=innerWidth>=600,g=document.querySelector('#view .grid');   // (모양 조정 미리보기 같은 다른 화면의 달력 말고 메인 달력만 잼)
   const ch=g&&g.clientHeight?g.clientHeight/6:((fd?fd.ih:innerHeight)-230)/6;
-  const dnH=(document.querySelector('.track .cell .dn')||{}).offsetHeight||Math.max(20,stzPx()+6);
-  const bw=(document.querySelector('.track .cell .bwrap')||{}).offsetHeight||(S.personal?50:32);
+  const dnH=(document.querySelector('#view .cell:not([class*="rq-"]) .dn')||{}).offsetHeight||Math.max(20,stzPx()+6);
+  const bw=(document.querySelector('#view .cell:not([class*="rq-"]) .bwrap')||{}).offsetHeight||(S.personal?50:32);
   const shift=S.personal?0:Math.max(6,Math.min(12,stzPx()-4));
   const avail=ch-dnH-bw-shift;
   const want=3;   // 메모는 어디서든(폰 · 태블릿 · 개인 캘린더) 최대 3줄 — 칸이 낮으면 들어가는 만큼만
@@ -33,6 +33,9 @@ function memoLines(){
   const per=(avail-(n-1))/n,lh=Math.max(n>1&&per<minLh?11:minLh,Math.min(capLh,Math.floor(per)));
   const TN=tuneApp(),fs=Math.min(capFs,Math.max(9,Math.round(lh*0.6*2)/2))*TN.memo;
   const r=document.documentElement.style;r.setProperty('--plh',lh+'px');const ph=Math.max(lh,Math.min(Math.round(lh*1.15),Math.floor(per)))*TN.pill;r.setProperty('--plhf',ph+'px');r.setProperty('--plf',fs+'px');r.setProperty('--plmax',(ph+1)+'px');
+  // 동그라미를 키우거나 내려 둔 만큼(--plb) 메모도 내려서 안 겹치게 · 남는 자리(--plsp)까지만 (칸 채우기는 동그라미가 없어서 그대로)
+  const over=S.calLook==='fill'||S.personal?0:Math.max(0,(bw-2)*(TN.ink-1)/2),gap=Math.max(0,1+(TN.memoG||0)*3);
+  r.setProperty('--plb',over.toFixed(1)+'px');r.setProperty('--plsp',(S.calLook==='fill'||S.personal?0:Math.max(0,avail-n*(ph+1)-(n-1)*gap)).toFixed(1)+'px');
   return n;
 }
 let lastLines=0,renderAgain=false;
@@ -659,7 +662,7 @@ function myStatus(now){
 /* 시간 · 날짜 고르기 버튼: 폰 기본 선택창 대신 앱 안의 고르기 창을 띄움 (폰에 따라 기본 창이 안 뜨는 일이 있어서)
  * 값은 같은 id 의 숨은 입력칸에 넣고 'change' 를 보내서, 값을 받는 원래 코드는 그대로 씀 */
 const tfmt=v=>{if(!v)return '--:--';const [h,m]=v.split(':').map(Number);return `${h<12?'오전':'오후'} ${h%12===0?12:h%12}:${pad(m)}`;};
-const dfmt=v=>v?`${+v.slice(5,7)}/${+v.slice(8)}`:'날짜';
+const dfmt=v=>v?`${+v.slice(0,4)!==new Date().getFullYear()?`${+v.slice(0,4)}. `:''}${+v.slice(5,7)}/${+v.slice(8)}`:'날짜';   // 올해가 아니면 연도도 (2027. 3/2)
 function tpick(id,v,cls,type){type=type||'time';return `<button type="button" class="tbtn ${cls||''}" data-act="tpk" data-id="${id}" data-type="${type}"><span>${type==='date'?dfmt(v):tfmt(v)}</span></button><input type="hidden" id="${id}" value="${esc(v||'')}">`;}
 let tpk=null;
 function openTpk(id,type){

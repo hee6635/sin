@@ -828,8 +828,8 @@ function openPrivacyPage(){
       <h4>10. 안전하게 지키기</h4>서버 전송은 암호화(HTTPS)되고, 서버 접근은 보안 규칙으로 가족방 사람에게만 열려 있어요. 앱 화면은 외부 스크립트를 막는 보안 설정(CSP)을 켜 두었어요.
       <h4>11. 문의 · 개인정보 보호책임자</h4>언제쉬어 운영팀 · ${SUPPORT_MAIL}<br>설정 › 도움 · 정보 › 문의하기에서도 보낼 수 있어요.
       <h4>12. 방침이 바뀔 때</h4>내용이 바뀌면 앱 업데이트와 이 화면 · 웹 주소에 먼저 알려요. 나중에 광고나 결제를 넣게 되면 그 전에 이 글을 먼저 고쳐요.
-      <div style="margin-top:14px"><a class="btn ghost" data-act="lnk-go" data-u="${PRIVACY_URL}" style="display:block;text-align:center">웹에서 전체 보기</a></div>
-      <div style="margin-top:8px"><a class="btn ghost" data-act="lnk-go" data-u="${DELETE_URL}" style="display:block;text-align:center">계정 · 데이터 삭제 안내 (웹)</a></div>
+      <div style="margin-top:14px"><a class="btn ghost" data-act="lnk-go" data-u="${PRIVACY_URL}" style="display:flex;align-items:center;justify-content:center">웹에서 전체 보기</a></div>
+      <div style="margin-top:8px"><a class="btn ghost" data-act="lnk-go" data-u="${DELETE_URL}" style="display:flex;align-items:center;justify-content:center">계정 · 데이터 삭제 안내 (웹)</a></div>
     </div></div>`,'privacy');
 }
 /* 내 데이터 모두 지우기: 확인 두 번 → 서버(가족방 · 알림 주소 · 로그인 계정)를 먼저 지움 → 다 되면 이 폰을 비움.

@@ -456,8 +456,8 @@ textarea{resize:none;min-height:84px}
 .pk-i small{color:var(--muted);font-size:13px}
 .pk-i.new{color:var(--accent);font-weight:700;border-bottom:0;margin-top:6px}
 .badge.big{width:64px;height:64px;font-size:24px;font-weight:600}
-.pal{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;justify-items:center}
-.pal button{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.pal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px clamp(4px,2.6vw,10px);justify-items:center}
+.pal button{width:min(36px,100%);height:auto;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .pal button.on{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px var(--fg)}
 .pal .sw0{background:var(--surface);color:var(--rest);font-weight:700;font-size:13px}
 /* sheet */
@@ -543,7 +543,7 @@ textarea{resize:none;min-height:84px}
    점은 글자가 아니라 그림이라 최소 글자 크기와 상관없음. 자르기는 plFit() 가 실제로 재서 (원래 글은 data-full 에 두고 다시 맞출 때 되돌림) */
 .pl{position:relative}
 .pl .ell2{display:inline-block;width:calc(var(--plf,9px)*.56);height:calc(var(--plf,9px)*.2);margin-left:.5px;vertical-align:baseline;background:radial-gradient(circle closest-side,currentColor 72%,transparent 100%) left center/33.4% 100% repeat-x;opacity:.8}
-.pl{width:calc(100% - 4px);font-size:var(--plf,9px);line-height:var(--plh,13px);flex:1 1 0;min-height:0;max-height:var(--plmax,14px);border-radius:3px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl{width:calc(100% - 4px);font-size:var(--plf,9px);line-height:var(--plmax,14px);flex:1 1 0;min-height:0;max-height:var(--plmax,14px);border-radius:3px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl{border-left:2px solid var(--c,var(--my));border-radius:2px;font-weight:600;padding-left:3px;box-sizing:border-box;background:color-mix(in srgb,var(--c,var(--my)) 15%,var(--bg));color:var(--fg)}
 .pl.fam{--c:var(--fam)}
 /* 업무 일지 (부가 기능 "업무 메모") — 칸 색: 인수 하늘 · 인계 초록 · 지시 분홍 · 특이 노랑 */
@@ -1361,7 +1361,7 @@ button.tbtn{cursor:pointer}
 
 /* 달력 모양 · 모양 조정(숨은 화면): 칸 채우기 (설정 › 화면 › 달력 모양) — 칸 전체를 근무 색으로, 동그라미 없이 글자만, 오늘은 날짜 도장, 요청은 글자 주위 링 */
 .dn .stp>*+*,.s2>*+*{margin-left:-1.5px}.hnb~.s2>*+*{margin-left:calc(var(--stz)*-.55)}   /* 살짝 겹침 · 이름이 아래에 있는 날의 둘째 줄은 스티커끼리 더 겹쳐 이름을 비킴 */
-.cell .pill-wrap{gap:max(0px,calc(1px + var(--tmg,0)*3px))}   /* 메모 줄 사이 간격 (앱 달력은 메모 위치 조정 없음: 3줄이 칸 바닥까지 채우므로 내리면 잘림 · 위치는 위젯만) */
+.cell .pill-wrap{gap:max(0px,calc(1px + var(--tmg,0)*3px));margin-top:min(var(--plsp,0px),max(0px,calc(var(--plb,0px) + var(--tinky,0)*6cqh)))}   /* 메모 줄 사이 간격 (앱 달력은 메모 위치 조정 없음: 3줄이 칸 바닥까지 채우므로 내리면 잘림 · 위치는 위젯만) */
 .bwrap .badge{scale:var(--tink,1);translate:0 calc(var(--tinky,0)*6cqh)}
 html[data-cal="fill"] .grid{gap:2px;padding:2px;border-top:0}
 html[data-cal="fill"] .cell{border:0;border-radius:9px;background:transparent}
@@ -1529,7 +1529,7 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 .wxcard .wb{display:flex;align-items:center;gap:6px;margin-top:8px;padding:5px 10px;border-radius:14px;background:rgba(255,255,255,.55);font-size:13px;font-weight:800}
 .wxcard .wb .wc{display:flex;align-items:center;gap:3px;position:relative;padding-top:13px}.wxcard .wb .wcl{position:absolute;left:0;right:0;top:0;font-style:normal;font-size:11px;line-height:13px;white-space:nowrap;text-align:center;opacity:.85}   /* v0.115 칸 이름 한 줄 (세로로 꺾이지 않게) */.wxcard .wb img{width:34px;height:34px;object-fit:contain}.wxcard .wb em{font-style:normal;font-family:Jua,sans-serif;font-weight:400;font-size:21px;color:var(--fg)}.wxcard .wb .ar{opacity:.5}.wxcard .wb img.f{margin-left:auto;width:38px;height:38px}
 .wxl.al2{background:#fde3e3;color:#8a1c1c}.wxl.al1{background:#fff3c9;color:#6e5200}
-.nc.me2 .mtop{display:flex;align-items:center;gap:10px}.nc.me2 .mav{flex:none;display:inline-flex;width:38px;height:38px;border-radius:50%;background:#1d2330;color:#fff;font-style:normal;font-weight:800;align-items:center;justify-content:center;font-size:16px}
+.nc.me2 .mtop{display:flex;align-items:center;gap:10px}.nc.me2 .mav{flex:none;display:inline-flex;width:38px;height:38px;border-radius:50%;background:var(--mec);color:#fff;font-style:normal;font-weight:800;align-items:center;justify-content:center;font-size:16px}
 .nc.me2 .mst{flex:1;min-width:0;font-size:14px;font-weight:800}.nc.me2 .mst small{font-size:12.5px;font-weight:700;color:var(--muted)}.nc.me2 .mst .bar{margin-top:5px}
 .nc.me2.big .mst-t{font-size:24px}.nc.me2.big .sm{margin-top:8px;font-size:13.5px}.nc.me2.big .bar{height:8px;margin-top:8px}
 .nc.me2 .wxcard{margin:12px 0 0;background:rgba(255,255,255,.6)}
@@ -1638,7 +1638,7 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 .np .danger-row:not(:has(.npi)){color:#f04452;font-weight:600}
 .np .sw{margin-left:auto}
 .np .chips button{height:34px;border-radius:12px;font-weight:600}
-.np .danger-row{color:#f04452;font-weight:600}.np .danger-row .pl2{color:#f04452}.np .danger-row .npi{background:#fff0f1;color:#f04452}
+.np .danger-row{color:#f04452;font-weight:600}.np .danger-row .pl2{color:#f04452}.np .danger-row .npi{background:var(--dngbg);color:#f04452}
 .np .npseg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface);padding:4px;border-radius:16px}
 .np .npseg button{padding:9px 0;border-radius:12px;font-size:14px;font-weight:600;color:var(--muted);height:auto}
 .np .npseg button.on{background:var(--bg);color:var(--fg);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -1842,7 +1842,8 @@ body.g-fam #view{background:var(--ground)}
 .np .npseg button{flex:1;height:40px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14.5px;background:color-mix(in srgb,var(--fg) 5%,transparent);color:color-mix(in srgb,var(--fg) 55%,var(--bg));box-shadow:none}
 .np .npseg button.on{background:var(--bg);color:var(--acc-ink);font-weight:700;box-shadow:0 0 0 1.5px var(--accent),0 4px 12px color-mix(in srgb,var(--accent) 18%,transparent)}
 .np .nphero .npseg button{background:color-mix(in srgb,var(--bg) 55%,transparent)}.np .nphero .npseg button.on{background:var(--bg)}
-.np .npseg.sm{display:inline-flex;gap:6px;margin-left:auto}.np .npseg.sm button{flex:none;height:34px;padding:0 13px;font-size:13.5px}
+.np .npseg.sm{display:inline-flex;flex:none;gap:6px;margin-left:auto}.np .npseg.sm button{flex:none;height:34px;padding:0 clamp(8px,calc(20vw - 63px),13px);font-size:13.5px;white-space:nowrap}
+.np .prow.segr{flex-wrap:wrap}.np .prow.segr>.pl2{flex:1 1 auto;width:auto;white-space:nowrap}   /* v0.251 좁은 폰 · 글자 크게: 고르기가 옆에 안 들어가면 잘리지 않고 아랫줄로 */
 .ac2 .cp.once{background:color-mix(in srgb,#ff8a00 14%,var(--bg));color:#c25e00}.ac2 .cp.once svg{color:#c25e00}
 
 /* v0.158 가족 추가 · 고치기 (시안 design/fam-add) */
@@ -2251,3 +2252,7 @@ html[data-theme="dark"] .bpi{filter:brightness(1.18)}
 .picrow .bpi{width:32px;height:32px}.picrow b{height:32px;display:grid;place-items:center;font-size:16px;font-weight:700}
 .picrow small{font-size:11.5px;color:var(--muted);line-height:1.2}
 .picrow button.on{background:var(--bg);box-shadow:inset 0 0 0 2px var(--accent)}.picrow button.on small{color:var(--accent);font-weight:700}
+/* v0.251 "나" 동그라미 · 지우기 줄 아이콘 칸: 어두운 화면에서도 보이는 색 */
+:root{--mec:#1d2330;--dngbg:#fff0f1}
+:root[data-theme="dark"]{--mec:#5a6579;--dngbg:color-mix(in srgb,#f04452 18%,#1d2027)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--mec:#5a6579;--dngbg:color-mix(in srgb,#f04452 18%,#1d2027)}}
