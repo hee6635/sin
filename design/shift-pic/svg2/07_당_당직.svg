@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="당직">
+  <path d="M24 7l14 5.5v10.8c0 8.6-5.9 15.8-14 18.2-8.1-2.4-14-9.6-14-18.2V12.5L24 7z" fill="#E11D48"/>
+  <rect x="21" y="15.5" width="6" height="16" rx="1.6" fill="#FFFFFF"/>
+  <rect x="16" y="20.5" width="16" height="6" rx="1.6" fill="#FFFFFF"/>
+</svg>
