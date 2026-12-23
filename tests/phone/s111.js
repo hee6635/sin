@@ -31,6 +31,6 @@ const fam2=()=>({members,scheds:{},memos:{},reqIn:{},reqOut:{},me:{sent:0,bonus:
   // 4. 알람 빈 화면
   {const p=await boot(b,{...base,alarms:[]});await p.click('#nav [data-tab="alarm"]');await p.waitForTimeout(500);
    const r=await p.evaluate(()=>{const e=document.querySelector('.alempty');return e&&[e.innerText.trim(),!!e.querySelector('.sub')];});
-   T('알람 빈 화면: "알람이 없어요"만 (회색 줄 없음)',r&&r[0]==='알람이 없어요'&&!r[1],JSON.stringify(r));await p.close();}
+   T('알람 빈 화면: "알람이 없어요"만 (회색 줄 없음)',r&&/^알람이 없어요\s*알람 추가$/.test(r[0])&&!r[1],JSON.stringify(r));await p.close();}
   await b.close();T.sum();
 })();

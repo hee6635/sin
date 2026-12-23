@@ -21,7 +21,7 @@ const ONLY=process.env.ONLY||'';
     await p.evaluate(()=>{window.__wg=[];window.AndroidBridge.setWidgetData=j=>window.__wg.push(j);window.__refresh();});await p.waitForTimeout(1100);
     T('위젯에도 bg:vivid',await p.evaluate(()=>JSON.parse(window.__wg[window.__wg.length-1]).bg)==='vivid');
     await p.evaluate(()=>document.querySelector('#page [data-act="page-close"]').click());await p.waitForTimeout(300);
-    T('v0.146 알림 칸 없음 (가족 알림 = 가족 연결 · 알림 소리 = 스티커)',await p.evaluate(()=>!document.querySelector('#view [data-act="more-notif"]')));
+    T('v0.245 알림 칸 있음 (앱 묶음)',await p.evaluate(()=>!!document.querySelector('#view [data-act="more-notif"]')));
     await p.evaluate(()=>document.querySelector('[data-act="more-info"]').click());await p.waitForTimeout(300);
     T('도움 · 정보 페이지: 문의 · 개인정보 · 지우기',await p.evaluate(()=>['more-mail','more-privacy','more-wipe'].every(a=>document.querySelector(`#page [data-act="${a}"]`))));
     T('오류 없음',p.errs.length===0,p.errs.join('|'));await p.close();
