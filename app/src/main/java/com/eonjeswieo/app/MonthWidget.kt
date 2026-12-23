@@ -851,7 +851,7 @@ object MonthRenderer {
             m
         }
         val tn = Tune.from(data, if (profileWDp > 0f) profileWDp else w / u)
-        val plan = WidgetLayout.solveMonth(rowMemos, cw, rowH, u, hasCircle, 3, tn.stk, tn.pill)
+        val plan = WidgetLayout.solveMonth(rowMemos, cw, rowH, u, hasCircle, 3, tn.pill)
         val icons = data?.optJSONObject("ic")
         val fill = data?.optString("look", "fill") != "circle"   // 칸 채우기(기본) · 동그라미(예전 모양) — 앱 설정 › 홈 화면 위젯
         val alphaF = 1f   // v0.193 진하기는 위젯 바탕에만 · 칸 색 · 글자 · 메모는 늘 그대로
@@ -1100,7 +1100,41 @@ object MonthRenderer {
         val d = f.day
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
         val pad = plan.padX
-        val holDay = (d?.optString("hol", "") ?: "").isNotEmpty()
+        // 날짜 숫자 · 공휴일 글자 · 스티커 (자리는 숫자 · 글자 폭을 재서 WidgetLayout.monthTop 이 정함)
+        val hol = d?.optString("hol", "") ?: ""
+        val dateColor = if (hol.isNotEmpty() || f.dow == 0) pal.sun else if (f.dow == 6) pal.sat else pal.fg
+        val num = f.num.toString()
+        paint.typeface = WFont.bold
+        paint.textAlign = Paint.Align.LEFT
+        paint.textSize = plan.dateSize
+        val numW = paint.measureText(num)
+        var h2 = ""
+        var h1 = ""
+        var h3 = ""
+        var holW2 = 0f
+        var holW1 = 0f
+        var holW3 = 0f
+        if (hol.isNotEmpty() && d != null) {
+            h2 = d.optString("h2", "")
+            if (h2.isEmpty()) h2 = hol.take(2)
+            h1 = d.optString("h1", "")
+            if (h1.isEmpty()) h1 = hol.take(1)
+            val hp = TextPaint(Paint.ANTI_ALIAS_FLAG)
+            hp.textSize = plan.holSize
+            holW2 = hp.measureText(h2)
+            holW1 = hp.measureText(h1)
+            // 전체 이름: 앱과 같은 짧은 이름 규칙(대체공휴일 · 선거 · 연휴 같은 긴 이름은 두 글자 그대로)
+            val full = hol.split('·')[0]
+            if (full.length in 3..5 && !full.startsWith("대체") && !full.contains("선거") && !full.contains("(") && full != "임시공휴일") { h3 = if (full == "부처님오신날") "부처님" else full; holW3 = hp.measureText(h3) }
+        }
+        // 숫자 아래에 이름이 쓸 수 있는 폭: 근무 표시와 위아래로 안 겹치면 칸 끝까지 · 겹치면 근무 표시 왼쪽까지만
+        val nameBottom = plan.dateBase + plan.holSize * 1.4f
+        val inkR = if (fill) plan.circleD * 0.32f * tn.ink else Math.min(plan.circleD / 2f * tn.ink, plan.circleD / 2f * 1.25f)   // 칸 채우기는 동그라미 없이 글자만 (글자 폭 ≈ 동그라미의 0.6)
+        val inkTop = plan.circleCy[r] + tn.inkY * rowH * 0.1f - inkR
+        val belowW = if (f.memos.isNotEmpty() && plan.dateBase + plan.holSize * 1.35f > plan.memoTop(plan.lines[r])) 0f   // 메모와 겹치는 낮은 칸 → 숫자 옆 한 글자
+            else if (plan.circleD <= 0f || f.shift.isEmpty() || nameBottom <= inkTop - 0.5f * u) cw - 2f * pad else cw / 2f - inkR - pad - 1f * u
+        val top = WidgetLayout.monthTop(plan, cw, u, numW, f.stk.size, holW2, holW1, holW3, belowW)
+        val holBelow = hol.isNotEmpty() && !top.holBeside
         if (fill) {   // 칸 채우기: 일하는 날은 근무 색을 연하게 칸 전체에 · 쉬는 날은 비움 (명절은 칸 전체가 아니라 윗줄 띠 — 아래)
             val tint = if (f.shift.isNotEmpty() && f.circle) mixRgb(f.bg, pal.bg, if (vivid) (if (night) 0.62f else 0.58f) else if (night) 0.30f else 0.40f) else 0   // v0.161 기본 0.24 → 0.40 (앱 달력과 같이 진하게)
             if (tint != 0) {
@@ -1112,9 +1146,9 @@ object MonthRenderer {
             }
         }
 
-        if (fill && holDay) {   // 명절: 앱 달력처럼 날짜 줄에 연분홍 띠 (위 모서리만 둥글게)
+        if (fill && hol.isNotEmpty()) {   // 명절: 앱 달력처럼 날짜 줄에 연분홍 띠 (이름이 아래면 이름까지 · 낮은 칸이라 근무 글자 옆에 붙은 이름이면 날짜 줄만)
             val gap = 1.2f * u
-            val bh = Math.min(rowH - 2f * gap, plan.dateBase + plan.dateSize * 0.34f)
+            val bh = Math.min(rowH - 2f * gap, if (holBelow && belowW > cw * 0.6f) plan.dateBase + plan.holSize * 1.5f else plan.dateBase + plan.dateSize * 0.34f)
             val rr = 7f * u
             val path = Path()
             path.addRoundRect(RectF(x0 + gap, y0 + gap, x0 + cw - gap, y0 + bh), floatArrayOf(rr, rr, rr, rr, 0f, 0f, 0f, 0f), Path.Direction.CW)
@@ -1182,71 +1216,29 @@ object MonthRenderer {
             }
         }
 
-        // 날짜 숫자 · 공휴일 글자 · 스티커 (자리는 숫자 · 글자 폭을 재서 WidgetLayout.monthTop 이 정함)
-        val hol = d?.optString("hol", "") ?: ""
-        val dateColor = if (hol.isNotEmpty() || f.dow == 0) pal.sun else if (f.dow == 6) pal.sat else pal.fg
-        val num = f.num.toString()
-        paint.typeface = WFont.bold
-        paint.textAlign = Paint.Align.LEFT
-        paint.textSize = plan.dateSize
-        val numW = paint.measureText(num)
-        var h2 = ""
-        var h1 = ""
-        var h3 = ""
-        var holW2 = 0f
-        var holW1 = 0f
-        var holW3 = 0f
-        if (hol.isNotEmpty() && d != null) {
-            h2 = d.optString("h2", "")
-            if (h2.isEmpty()) h2 = hol.take(2)
-            h1 = d.optString("h1", "")
-            if (h1.isEmpty()) h1 = hol.take(1)
-            val hp = TextPaint(Paint.ANTI_ALIAS_FLAG)
-            hp.textSize = plan.holSize
-            holW2 = hp.measureText(h2)
-            holW1 = hp.measureText(h1)
-            // 전체 이름: 앱과 같은 짧은 이름 규칙(대체공휴일 · 선거 · 연휴 같은 긴 이름은 두 글자 그대로)
-            val full = hol.split('·')[0]
-            if (full.length in 3..5 && !full.startsWith("대체") && !full.contains("선거") && !full.contains("(") && full != "임시공휴일") { h3 = if (full == "부처님오신날") "부처님" else full; holW3 = hp.measureText(h3) }
-        }
-        // 숫자 아래로 내린 이름이 주야 글자와 안 겹칠 때만 내림 (위젯 칸은 낮아서 자리가 없으면 지금처럼 숫자 옆)
-        val nameBottom = plan.dateBase + plan.holSize * 1.15f + plan.holSize * 0.25f
-        val inkTop = plan.circleCy[r] + tn.inkY * rowH * 0.1f - Math.min(plan.circleD / 2f * tn.ink, plan.circleD / 2f * 1.25f)
-        val vertBelow = plan.circleD <= 0f || nameBottom <= inkTop - 1f * u
-        // v0.99.2 가로로도 봄: 이름은 칸 왼쪽 · 주/야는 가운데 → 위아래로 겹쳐도 가로로 안 닿으면 아래로 내림 (S23 성탄절: 옆에 붙으면 스티커가 밀림)
-        val inkHalf = if (fill) plan.circleD * 0.32f * tn.ink else Math.min(plan.circleD / 2f * tn.ink, plan.circleD / 2f * 1.25f)   // 칸 채우기는 동그라미 없이 글자만 (글자 폭 ≈ 동그라미의 0.6)
-        val horiz1 = pad + holW1 + 2f * u <= cw / 2f - inkHalf
-        val horiz2 = pad + holW2 + 2f * u <= cw / 2f - inkHalf
-        val roomBelow = vertBelow || horiz1
-        val top = WidgetLayout.monthTop(plan, cw, u, numW, f.stk.size, holW2, holW1, holW3, roomBelow)
+        // 날짜 숫자 · 스티커 · 공휴일 이름 (자리는 맨 위에서 재 둠)
         statStkHid += Math.max(0, f.stk.size - top.row1 - top.row2)
-        for (k in 0 until top.row1) {   // 스티커 첫 줄: 숫자 옆 (오른쪽 끝)
-            val sx = x0 + cw - pad - (top.row1 - k) * plan.stkSize - (top.row1 - k - 1) * plan.stkGap - (top.row1 - k - 1) * tn.stkGX * plan.stkSize * 0.25f + tn.stkX * cw * 0.12f
-            WidgetRenderer.drawSticker(cv, f.stk[k], sx, y0 + plan.stkTop + tn.stkY * rowH * 0.08f, plan.stkSize, TextPaint(Paint.ANTI_ALIAS_FLAG), icons)
+        for (k in 0 until top.row1) {   // 스티커 첫 줄: 숫자 옆 (오른쪽 끝 · 살짝 겹침 — 앱 달력과 같음)
+            val sx = x0 + cw - pad * 0.7f - (top.row1 - k) * plan.stkSize - (top.row1 - k - 1) * plan.stkGap
+            WidgetRenderer.drawSticker(cv, f.stk[k], sx, y0 + plan.stkTop, plan.stkSize, TextPaint(Paint.ANTI_ALIAS_FLAG), icons)
         }
-        for (j in 0 until top.row2) {   // 3 · 4번째: 바로 아래 줄 오른쪽 끝 (근무 동그라미 오른쪽 위에 살짝 걸쳐도 스티커가 위에 보임 — 앱 달력 · 7일 위젯과 같음)
-            val sx = x0 + cw - pad - (top.row2 - j) * plan.stkSize - (top.row2 - j - 1) * plan.stkGap - (top.row2 - j - 1) * tn.stkGX * plan.stkSize * 0.25f + tn.stkX * cw * 0.12f
-            WidgetRenderer.drawSticker(cv, f.stk[top.row1 + j], sx, y0 + plan.stk2Top + tn.stkGY * plan.stkSize * 0.35f + tn.stkY * rowH * 0.08f, plan.stkSize, TextPaint(Paint.ANTI_ALIAS_FLAG), icons)
+        val g2 = WidgetLayout.row2Gap(plan, holBelow)
+        for (j in 0 until top.row2) {   // 3 · 4번째: 바로 아래 줄 오른쪽 끝 (근무 동그라미 오른쪽 위에 살짝 걸쳐도 스티커가 위에 보임)
+            val sx = x0 + cw - pad * 0.7f - (top.row2 - j) * plan.stkSize - (top.row2 - j - 1) * g2
+            WidgetRenderer.drawSticker(cv, f.stk[top.row1 + j], sx, y0 + plan.stk2Top, plan.stkSize, TextPaint(Paint.ANTI_ALIAS_FLAG), icons)
         }
         paint.typeface = WFont.bold
         paint.textAlign = Paint.Align.LEFT
         paint.color = dateColor
         paint.textSize = plan.dateSize
         cv.drawText(num, x0 + pad, y0 + plan.dateBase, paint)
-        if (hol.isNotEmpty()) {   // 공휴일: 숫자 옆에 빨간 글자 (스티커가 0~1개면 두 글자 · 2개 이상이면 한 글자 — 앱 달력과 같음) · 칸 채우기는 띠 위에 장미빛 굵은 글자
+        if (hol.isNotEmpty()) {   // 공휴일: 스티커가 없으면 숫자 옆 · 있으면 숫자 아래 · 칸 채우기는 띠 위에 장미빛 굵은 글자
             paint.typeface = if (fill) WFont.bold else WFont.reg
             if (fill) paint.color = if (night) 0xFFE49AAA.toInt() else 0xFFC8627A.toInt()
             paint.textSize = plan.holSize
-            if (top.holBeside) cv.drawText(if (top.holChars == 3) h3 else if (top.holChars == 2) h2 else h1, x0 + pad + numW + 2.5f * u, y0 + plan.dateBase, paint)
-            else {   // 숫자 아래: 커버 크기에서 스티커 2개 이상(두 글자 · 아래 줄 스티커와 부딪히면 한 글자) · 아주 좁은 칸(한 글자)
-                var lab = if (top.holChars >= 2) h2 else h1
-                if (lab == h2 && !vertBelow && !horiz2) lab = h1   // 주/야 글자 옆이라 두 글자 자리가 없으면 한 글자
-                if (lab == h2 && top.row2 > 0) {
-                    val s2x = x0 + cw - pad - top.row2 * plan.stkSize - (top.row2 - 1) * plan.stkGap + tn.stkX * cw * 0.12f
-                    if (x0 + pad + holW2 > s2x - 1f * u) lab = h1
-                }
-                cv.drawText(lab, x0 + pad, y0 + plan.dateBase + plan.holSize * 1.15f, paint)
-            }
+            val lab = if (top.holChars == 3) h3 else if (top.holChars == 2) h2 else h1
+            if (top.holBeside) cv.drawText(lab, x0 + pad + numW + 2.5f * u, y0 + plan.dateBase, paint)
+            else cv.drawText(lab, x0 + pad, y0 + plan.dateBase + plan.holSize * 1.15f, paint)
         }
 
         // 메모: 줄 수만큼 (맨 아래부터 쌓음) · 더 있으면 마지막 줄 끝에 "+n" 칩 · 가족 달력의 메모는 연보라 칸

@@ -1,5 +1,6 @@
 // v0.247 접히는 달력: 날짜를 누르면 그 주 한 줄만 남고 아래에서 그날 판 · 끌기 · 옆으로 밀기 · 달 넘기기 · 키보드 · 가족 달력 · 아래 창은 내용이 보이는 채로 올라옴
 const {chromium,boot,rich}=require('./x_common.js');
+const rich0=()=>{const s=rich();s.link=Object.assign(s.link||{},{stkAsked:1});return s;};   // (가족에게 스티커를 보일지 묻는 창이 시험 중간에 뜨지 않게)
 (async()=>{const b=await chromium.launch();let ok=0,bad=0;const T=(n,c,x)=>{if(c)ok++;else{bad++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x));}};
 const W=(p,t)=>p.waitForTimeout(t);
 const touch=async(p,pts,ms=16,hold=0)=>{const c=await p.context().newCDPSession(p),s=(t,q)=>c.send('Input.dispatchTouchEvent',{type:t,touchPoints:q?[{x:q[0],y:q[1]}]:[]});await s('touchStart',pts[0]);
@@ -16,7 +17,7 @@ const good=(v,k)=>v.fold&&v.open&&v.k===k&&Math.abs(v.row)<=3&&v.gap>=0&&v.gap<=
 const tap=(p,k,sel=S,q='')=>p.evaluate(([k,sel,q])=>document.querySelector(`${sel} .cell[data-k="${k}"]${q}`).click(),[k,sel,q]);
 await Promise.all([
 ...[[390,844],[360,640],[412,915]].map(async([w,h])=>{const N=x=>`${w}: ${x}`;
-  const p=await boot(b,rich(),{w,h,wait:700,fold:true});
+  const p=await boot(b,rich0(),{w,h,wait:700,fold:true});
   const h0=await p.evaluate(()=>document.querySelector('.track .panel:nth-child(2) .grid').offsetHeight);
   // 여는 동안: 첫 화면부터 내용이 있고 · 달력과 판이 같이 움직임 (중간 값이 있음)
   const fr=await p.evaluate(()=>new Promise(res=>{const L=[],t0=performance.now();document.querySelector('.track .panel:nth-child(2) .cell[data-k="2026-10-14"]').click();
@@ -70,7 +71,7 @@ await Promise.all([
   T(N('오류 없음'),!p.errs.length,p.errs);await p.close();
 }),
 (async()=>{ // 유찬 달력 · 달마다 줄 수가 다름 · 접고 펴는 폰 · 날짜 창에서 다른 창 → 돌아오기
-  const Q='#page #vcsl',p=await boot(b,rich(),{w:390,wait:700,fold:true});
+  const Q='#page #vcsl',p=await boot(b,rich0(),{w:390,wait:700,fold:true});
   await p.evaluate(()=>{const x=document.createElement('button');x.dataset.act='fam-mancal';x.dataset.id='f2';document.body.appendChild(x);x.click();x.remove();});await W(p,900);
   await tap(p,'2026-10-14',Q);await W(p,600);let v=await V(p,Q);T('유찬 달력도 접힘 · 판은 화면 아래까지',good(v,'2026-10-14')&&v.sb===v.ih,v);
   await tap(p,'2026-10-15',Q);await W(p,450);T('유찬: 다른 날',good(await V(p,Q),'2026-10-15'));
@@ -84,7 +85,7 @@ await Promise.all([
   T('오류 없음(유찬 · 폴드)',!p.errs.length,p.errs);await p.close();
 })(),
 (async()=>{ // 아래 창: 처음부터 내용이 보이는 채로 아래에서
-  const p=await boot(b,rich(),{w:390,wait:700});
+  const p=await boot(b,rich0(),{w:390,wait:700});
   const fr=await p.evaluate(()=>new Promise(res=>{const L=[],t0=performance.now();document.querySelector('.track .panel:nth-child(2) .cell[data-k="2026-10-14"] .stz').click();
     const f=()=>{const m=document.querySelector('#pop .menu');if(m){const c=m.children[1]||m.firstElementChild,r=m.getBoundingClientRect();L.push([Math.round(r.top),Math.round(r.width),+getComputedStyle(m).opacity,+getComputedStyle(c).opacity]);}if(performance.now()-t0<600)requestAnimationFrame(f);else res(L);};requestAnimationFrame(f);}));
   T('폭은 그대로 · 위로만 올라옴',fr.every(x=>x[1]===fr[0][1])&&fr[0][0]>fr[fr.length-1][0]+100&&fr.every((x,i)=>!i||x[0]<=fr[i-1][0]+1),fr.slice(0,5));

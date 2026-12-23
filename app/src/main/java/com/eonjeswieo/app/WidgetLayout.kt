@@ -219,7 +219,7 @@ object WidgetLayout {
      * @param hasCircle 이 달에 근무 동그라미가 하나라도 있는지
      * @param memoMax 칸에 보일 메모 줄 수 최대 (위젯 설정)
      */
-    fun solveMonth(rowMemos: IntArray, cw: Float, rowH: Float, u: Float, hasCircle: Boolean, memoMax: Int, stkK: Float = 1f, pillK: Float = 1f): MonthPlan {
+    fun solveMonth(rowMemos: IntArray, cw: Float, rowH: Float, u: Float, hasCircle: Boolean, memoMax: Int, pillK: Float = 1f): MonthPlan {
         // 칸이 폰 크기(약 58x72dp)보다 커지면 날짜 숫자 · 스티커 · 공휴일 글자 · 메모 줄을 같이 키움 (칸이 커진 비율의 절반쯤 — 동그라미 자리를 지키려고). 폰 크기 이하는 ks = 1 (예전과 같음)
         val ks = 1f + (clamp(Math.min(cw / (58f * u), rowH / (72f * u)), 1f, 1.6f) - 1f) * 0.55f
         val padX = clamp(cw * 0.07f, 2f * u, 4f * u * ks)
@@ -229,7 +229,7 @@ object WidgetLayout {
         val dateSize = Math.min(clamp(cw * 0.26f, 9f * u, 13f * u * ks), rowH * 0.24f)
         val dateBase = topPad + dateSize * 0.95f
         val dateBottom = topPad + dateSize * 1.35f
-        val ss = Math.min(dateSize * 0.9f * stkK, cw * 0.34f)   // 모양 조정(스티커 크기 배율) · 기본 1
+        val ss = Math.min(Math.min(cw * 0.255f, 20f * u), dateSize * 1.15f)   // v0.249 앱 달력과 같이 칸 폭의 25.5% (낮은 칸은 숫자 높이에 맞춤)
         val holSize = dateSize * 0.78f   // 명절 글자 키움
         val pillFull = Math.min(clamp(rowH * 0.19f, 9f * u, 12f * u * ks) * pillK, rowH * 0.34f)   // 모양 조정(메모 칸 높이 배율) · 기본 1
         var pillH = pillFull   // (3줄이면 줄 하나를 조금 낮춰서 동그라미 자리를 지킴)
@@ -268,52 +268,45 @@ object WidgetLayout {
         }
         var stk2 = Math.max(topPad + ss + 1f * u, (if (narrow) dateBase + holSize * 1.35f else dateBase + holSize * 0.2f + 0.5f * u))   // 첫 줄(숫자 · 명절 글자) 바로 아래
         val row2Ok = bottom - blk(lines) - pg >= stk2 + ss && !(hasCircle && cy.isNotEmpty() && stk2 + ss > cy[0] + 0.01f)   // 아주 작은 칸에서 둘째 줄이 메모 · 동그라미와 겹치면 둘째 줄 스티커는 안 그림
-        return MonthPlan(padX, dateSize, dateBase, dateBottom, ss, 1f * u, topPad, holSize, pillH, pg, bottom, Math.max(0f, d), rowLines, cy, stk2, row2Ok, narrow)
+        return MonthPlan(padX, dateSize, dateBase, dateBottom, ss, -1.5f * u, topPad - Math.max(0f, ss - dateSize) * 0.4f, holSize, pillH, pg, bottom, Math.max(0f, d), rowLines, cy, stk2, row2Ok, narrow)
     }
 
-    /** 한 칸의 윗줄(날짜 숫자 · 스티커 · 공휴일 글자) 자리: 숫자 오른쪽 끝에 들어가는 첫 줄 스티커 수(row1) · 3 · 4번째가 들어가는 둘째 줄 수(row2) · 공휴일 두 글자를 숫자 옆에 놓을 수 있는지 (못 놓으면 한 글자를 숫자 아래에) */
+    /** 한 칸의 윗줄 자리: 첫 줄 스티커 수(row1) · 3 · 4번째가 들어가는 둘째 줄 수(row2) · 공휴일 이름이 숫자 옆인지(아니면 숫자 아래) · 몇 글자로(3 = 전부 · 2 · 1) */
     class MonthTop(val row1: Int, val row2: Int, val holBeside: Boolean, val holChars: Int = 2)
 
+    /** 둘째 줄 스티커 사이: 이름이 숫자 아래에 있는 날은 더 겹쳐서 이름을 비킴 (앱 달력과 같음) */
+    fun row2Gap(plan: MonthPlan, holBelow: Boolean): Float = if (holBelow) -plan.stkSize * 0.55f else plan.stkGap
+
     /**
-     * 명절 글자는 앱 달력처럼 늘 숫자 옆: 스티커가 0~1개면 두 글자 · 2개 이상이면 한 글자(자리를 스티커에 양보). 스티커는 숫자 옆(첫 줄)에 들어가는 만큼, 나머지는 둘째 줄(오른쪽 끝).
-     * @param numW 날짜 숫자 글자 폭 · holW2 공휴일 두 글자 폭 · holW1 한 글자 폭 (공휴일이 없으면 0) — 글자 폭은 그리는 쪽이 재서 넘겨 줌
-     * @param want 그날 스티커 수 (하루 최대 4개 · 둘째 줄은 오른쪽 끝 · 근무 동그라미 오른쪽 위에 살짝 걸쳐도 스티커가 위에 보임)
+     * v0.249 앱 달력과 같은 규칙: 공휴일 이름은 스티커가 없으면 숫자 옆 · 하나라도 있으면 숫자 아래.
+     * 위젯 칸은 낮아서 숫자 아래에 근무 표시가 있으면(belowW = 이름이 쓸 수 있는 폭) 들어가는 만큼 글자를 줄이고, 한 글자도 안 되면 숫자 옆 한 글자로.
+     * @param numW 날짜 숫자 폭 · holW1/2/3 이름 한 글자 · 두 글자 · 전부의 폭 (없으면 0) · want 그날 스티커 수(최대 4)
      */
-    fun monthTop(plan: MonthPlan, cw: Float, u: Float, numW: Float, want: Int, holW2: Float, holW1: Float = 0f, holW3: Float = 0f, below2: Boolean = false): MonthTop {
+    fun monthTop(plan: MonthPlan, cw: Float, u: Float, numW: Float, want: Int, holW2: Float, holW1: Float = 0f, holW3: Float = 0f, belowW: Float = 0f): MonthTop {
         val ss = plan.stkSize
-        val gap = plan.stkGap
         val pad = plan.padX
-        fun wid(k: Int): Float = if (k <= 0) 0f else k * ss + (k - 1) * gap
+        fun wid(k: Int, g: Float): Float = if (k <= 0) 0f else k * ss + (k - 1) * g
         val total = Math.min(Math.max(0, want), 4)
-        val cap2 = Math.max(2, Math.floor(((cw - 2f * pad + gap) / (ss + gap)).toDouble()).toInt())
-        val hasHol = holW2 > 0f
-        // 명절 글자: 자리가 되면 전부(3) → 두 글자(2) → 한 글자(1). 스티커를 첫 줄에서 밀어내는 이름은 한 단계씩 줄임 (한 글자 폭이 없으면 두 글자의 절반쯤)
         fun nameW(c: Int): Float = if (c == 3) holW3 else if (c == 2) holW2 else if (holW1 > 0f) holW1 else holW2 * 0.55f
         fun fit1(c: Int): Int {
             val nw = if (c > 0) nameW(c) + 2.5f * u else 0f
             var n = Math.min(total, 2)
-            while (n > 0 && pad + numW + 1f * u + nw + wid(n) > cw - pad) n--
+            while (n > 0 && pad + numW + 0.5f * u + nw + wid(n, plan.stkGap) > cw - pad) n--
             return n
         }
-        // 커버 크기(below2): 스티커 2개 이상인 명절은 이름을 숫자 아래로(두 글자) → 첫 줄은 숫자 + 스티커
-        // v0.99.2: 칸이 넓어 이름(한 글자)을 옆에 둬도 스티커 2개가 첫 줄에 들어가면 옆 · 아니면 아래 (앱 달력과 같은 규칙)
-        if (below2 && hasHol && !plan.narrow && total >= 2 && fit1(1) < Math.min(total, 2)) {
-            val r1 = fit1(0)
-            return MonthTop(r1, if (plan.row2Ok) Math.min(total - r1, cap2) else 0, false, 2)
+        val n0 = fit1(0)
+        val r2 = if (plan.row2Ok) Math.min(total - n0, 2) else 0
+        if (holW2 <= 0f) return MonthTop(n0, r2, false, 0)
+        if (total > 0 || plan.narrow) {
+            val room = Math.min(belowW, if (r2 > 0) cw - 2f * pad - wid(r2, row2Gap(plan, true)) + 1f * u else cw - 2f * pad)
+            for (c in intArrayOf(3, 2, 1)) if (nameW(c) > 0f && nameW(c) <= room + 0.01f) return MonthTop(n0, r2, false, c)
+            if (plan.narrow) return MonthTop(n0, r2, false, 1)
         }
-        var chars = if (!hasHol || plan.narrow) 0 else 1
-        if (chars > 0) {
-            val best = fit1(1)
-            val nameOk = { c: Int -> pad + numW + 2.5f * u + nameW(c) <= cw - pad + 0.01f }
-            for (c in intArrayOf(3, 2)) {
-                if (c == 3 && holW3 <= holW2 + 0.5f) continue
-                if (fit1(c) >= best && nameOk(c)) { chars = c; break }
-            }
+        for (c in intArrayOf(3, 2, 1)) if (nameW(c) > 0f && pad + numW + 2.5f * u + nameW(c) <= cw - pad * 0.5f && fit1(c) >= fit1(1)) {
+            val n1 = fit1(c)
+            return MonthTop(n1, if (plan.row2Ok) Math.min(total - n1, 2) else 0, true, c)
         }
-        val n1 = fit1(chars)
-        val n2 = if (plan.row2Ok) Math.min(total - n1, cap2) else 0
-        val fits = hasHol && !plan.narrow && pad + numW + 2.5f * u + nameW(Math.max(1, chars)) <= cw - pad + 0.01f
-        return MonthTop(if (hasHol && !fits) Math.min(total, fit1(0)) else n1, if (hasHol && !fits) (if (plan.row2Ok) Math.min(total - Math.min(total, fit1(0)), cap2) else 0) else n2, fits, chars)
+        return MonthTop(n0, r2, false, 1)
     }
 
     /** 한 달 위젯 맨 윗줄 누르는 자리의 폭(dp) — widget_month_view.xml 의 mz_chip · mz_title 폭과 같아야 함 */

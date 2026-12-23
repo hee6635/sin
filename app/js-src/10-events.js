@@ -3,21 +3,21 @@
 const monthDirOf=(k,y,m)=>{const d=parse(k);return (d.getFullYear()*12+d.getMonth())>(y*12+m)?1:-1;};
 // v0.136 달 넘김을 "페이지 넘기기"처럼: 옆 판은 이미 그려져 있으니 판을 옮기기만 하고, 새로 필요한 맨 끝 판 하나만 만든다
 // (전에는 넘길 때마다 세 판을 다 다시 그리고 새 달 스티커 크기를 그때 재서 느린 폰에서 1초 가까이 멈춤 → 그 사이 손가락이 씹힘)
-var calKeep=false,calFarT=0,calPreT=0;
+var calKeep=false,calFarT=0;
 const CAL_R=12;   // v0.138 앞뒤 몇 달을 판으로 둘지 (연달아 밀어도 끝에 안 닿게 · 먼 판은 다가올 때 채움)
 const calFar=mk=>{const a=[];for(let i=2;i<=CAL_R;i++)a.push(mk-i,mk+i);return a;};
 function calShiftFast(n,keepView){
-  if(tab!=='cal'||Math.abs(n)>CAL_R||S.stzMode==='3'||paint||(famView()&&famPeers().length))return false;
+  if(tab!=='cal'||Math.abs(n)>CAL_R||paint||(famView()&&famPeers().length))return false;
   return calReorder(cur.y*12+cur.m+n,keepView);
 }
 function calFitMark(v){const mk=cur.y*12+cur.m;v.querySelectorAll('.track .panel').forEach(p=>{if(p.firstElementChild&&+p.dataset.mk===mk)p.dataset.fit=1;});}   // 보이는 달만 (옆 달은 calFillLater 가 스티커 크기까지 맞춤)
-function calFill(p){const v=+p.dataset.mk;if(v<MIN_M||v>MAX_M){p.innerHTML='';return;}const ll=lastLines;p.style.removeProperty('--stz');p.innerHTML=calPanel(Math.floor(v/12),v%12);lastLines=ll;}
+function calFill(p){const v=+p.dataset.mk;if(v<MIN_M||v>MAX_M){p.innerHTML='';return;}const ll=lastLines;p.innerHTML=calPanel(Math.floor(v/12),v%12);lastLines=ll;}
 function calFillLater(ms){clearTimeout(calFarT);calFarT=setTimeout(()=>{try{   // 한 번에 판 하나씩 (가까운 것부터) → 손가락이 와도 바로 받음
   const tr=$('#track');if(!tr||tab!=='cal')return;if(calTouch||busy||performance.now()-calLastS<120){calFillLater(150);return;}   // 손가락 · 움직이는 중엔 미룸
   if(uiQuiet()||$('#sheet.open')||$('#pop.open')){calFillLater(400);return;}   // v0.203 날짜 창 · 작은 창이 열리는 중 · 열려 있는 동안엔 옆 달 그리기를 미룸 (폰 기록: 열리는 도중 옆 달 맞추기 111ms 가 끼어들어 멈춤)
   const vi=Math.round(tr.scrollLeft/calW(tr)),P=[...tr.children].sort((a,b)=>Math.abs(+a.style.order-vi)-Math.abs(+b.style.order-vi)).filter(x=>Math.abs(+x.style.order-vi)<=2);   // 보이는 판 앞뒤 2달까지 (더 먼 판은 다가올 때)
   const p=P.find(x=>{const v=+x.dataset.mk;return (v>=MIN_M&&v<=MAX_M)&&(!x.firstElementChild||!x.dataset.fit);});if(!p)return;
-  const v=+p.dataset.mk;if(!p.firstElementChild)calFill(p);p.dataset.fit=1;stzPanel(p,v);fitDn(p,true);memoShift(p);calFillLater(60);
+  const v=+p.dataset.mk;if(!p.firstElementChild)calFill(p);p.dataset.fit=1;fitDn(p);memoShift(p);calFillLater(60);
 }catch(e){}},ms==null?80:ms);}
 // v0.138 지금 달을 nm 으로: 이미 있는 판은 그대로 두고 자리(order)만 바꿈 · 빠진 판만 새로 · keepView = 손으로 밀어 온 자리 그대로
 function calReorder(nm,keepView){
@@ -26,21 +26,13 @@ function calReorder(nm,keepView){
   const P=[...tr.children],by={};P.forEach(p=>{by[+p.dataset.mk]=p;});
   const want=[nm-1,nm,nm+1,...calFar(nm)],free=P.filter(p=>!want.includes(+p.dataset.mk));
   const W=calW(tr),x0=tr.scrollLeft;
-  const nodes=want.map(v=>{let p=by[v];if(!p){p=free.shift();p.dataset.mk=v;delete p.dataset.fit;p.innerHTML='';p.style.removeProperty('--stz');}p.style.order=CAL_R+v-nm;return p;});
+  const nodes=want.map(v=>{let p=by[v];if(!p){p=free.shift();p.dataset.mk=v;delete p.dataset.fit;p.innerHTML='';}p.style.order=CAL_R+v-nm;return p;});
   if(!nodes[1].firstElementChild)calFill(nodes[1]);
   [nodes[0],nodes[2]].forEach(p=>{if(!p.firstElementChild)calFill(p);});
   nodes.forEach(p=>tr.appendChild(p));
   cur={y:Math.floor(nm/12),m:nm%12};
   calIgn=performance.now();tr.scrollLeft=keepView?x0-d*W:CAL_R*W;
   calFillLater();calKeep=true;return true;
-}
-// 쉬는 동안 앞뒤 2달 스티커 크기를 미리 재 둠 (폰에 저장 · 넘길 때 다시 안 잼)
-function calPrefetch(){
-  clearTimeout(calPreT);if(S.stzMode==='3')return;
-  const mk0=cur.y*12+cur.m,q=[mk0+1,mk0-1,mk0+2,mk0-2].filter(v=>v>=MIN_M&&v<=MAX_M);   // 한 번에 한 달씩 (손가락이 오면 바로 받게)
-  const step=()=>{calPreT=setTimeout(()=>{const go=()=>{try{if(tab!=='cal'||busy||sx!==null||document.hidden||cur.y*12+cur.m!==mk0)return;const v=q.shift();if(v==null)return;stzMonth(v);if(q.length)step();}catch(e){}};
-    if(window.requestIdleCallback)requestIdleCallback(go,{timeout:3000});else go();},q.length===4?1200:150);};
-  step();
 }
 function shiftMonth(n,keepView){
   if(calShiftFast(n,keepView)){render();if(pageMode==='stats')openStatsPage();if(todayQ)setTimeout(todayGo,0);return;}
@@ -140,8 +132,6 @@ document.addEventListener('click',e=>{
     case 'pi-purge':{if(!confirm('완전히 지울까요?'))break;const n=piFind(t.dataset.id);if(n&&n.srv)piSrvDelete(n);else{const mk=boardKey();S.board[mk]=(S.board[mk]||[]).filter(x=>x.id!==t.dataset.id);}save();openPiPast();break;}
     case 'pi-carry-go':boardCarryDo(true);break;
     /* 업무 일지 · 찾기 */
-    case 'stz-go':{const k=t.dataset.k,d=parse(k);closePage();tab='cal';setCur(d.getFullYear(),d.getMonth());render();openDay(k);break;}
-    case 'stz-mode':S.stzMode=t.dataset.v==='3'?'3':'m';save();render();openTunePage();break;
     case 'wl-open':wlOpen(t.dataset.k);break;
     case 'wl-new':{const k=t.dataset.k;if(pageMode==='memodetail'){mdPull();wlFromMd=true;}else{mdDraft=null;closePage();}if(!S.wlog.name)wlNamePrompt(k);else wlOpen(k);break;}   // v0.209 메모 자세히에서는 그 자리 위에 일지 창 (날짜 창으로 돌아가지 않음)
     case 'wl-nmchip':{const i=$('#wlNm');if(i)i.value=t.dataset.v;break;}
@@ -805,7 +795,7 @@ document.addEventListener('click',e=>{
     case 'tn-wk':tnWeek=Math.max(0,Math.min(tnRows-1,(tnWeek==null?tnBest:tnWeek)+(+t.dataset.d||0)));tunePrev();break;
     case 'shiftpic':S.shiftPic=t.dataset.v==='1';save();render();lookRefresh();break;
     case 'callook':S.calLook=t.dataset.v==='fill'?'fill':'circle';save();applyTune();if(pageMode==='tune')openTunePage();else{render();lookRefresh();}break;
-    case 'tune-open':pageBack=pageMode==='look'?openLookPage:null;openTunePage();break;
+    case 'tune-open':pageBack=pageMode==='fb'?openFirebasePage:null;openTunePage();break;
     case 'tune-reset':tuneDraft=tuneAll(null);applyTune();openTunePage();toast('처음 값으로 돌렸어요 · 저장해야 반영돼요');break;
     case 'tune-save':if(tuneDirty()){S.tuneHist=[JSON.parse(JSON.stringify(S.tune)),...(S.tuneHist||[])].slice(0,5);S.tune=JSON.parse(JSON.stringify(tuneDraft));save();applyTune();tuneBar();toast('저장했어요');}break;
     case 'tune-undo':if(!(S.tuneHist||[]).length){toast('돌아갈 저장이 없어요');break;}S.tune=S.tuneHist.shift();tuneDraft=JSON.parse(JSON.stringify(S.tune));save();applyTune();openTunePage();toast('이전 저장 값으로 돌렸어요');break;

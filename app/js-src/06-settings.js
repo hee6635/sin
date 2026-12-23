@@ -264,7 +264,6 @@ function openLookPage(){   // v0.146 새 모양
       ${npRow('type','글자 크기',seg([[100,'보통'],[120,'크게']],fs>100?120:100,'font'))}
       ${npRow('paintbrush','배경',seg([['','기본'],['vivid','또렷하게']],S.bg||'','bgmode'))}
     </div>
-    <div class="pg-sec">${npRow('sliders','모양 세부 조정',npVal(''),{tap:1,act:'tune-open'})}</div>
     </div>`,'look');
 }
 // 설정 › 알림: 흩어져 있던 알림 설정을 한 곳에
@@ -331,9 +330,9 @@ function openWidgetPage(){
 const tuneFmt=v=>(Math.round(v*100)/100).toFixed(2);
 const tuneVal=()=>tuneDraft||S.tune;
 const tuneDirty=()=>!!tuneDraft&&JSON.stringify(tuneDraft)!==JSON.stringify(S.tune);
-function tuneRows(g){   // 스티커 / 주야 / 메모 묶음으로 접기 · 지금 보는 화면(앱 달력)만 펼쳐 둠
+function tuneRows(g){   // 주야 / 메모 묶음(스티커 크기 · 자리는 v0.249 부터 늘 같음)으로 접기 · 지금 보는 화면(앱 달력)만 펼쳐 둠
   const t=tuneVal()[g],open=g===tuneAppKey();
-  return ['스티커','주야','메모'].map(gr=>`<details class="tn-d"${open?' open':''}><summary>${gr}</summary>${TUNE_KEYS.filter(k=>k[6]===gr&&(!k[7]||g.startsWith('app'))).map(([k,nm,lo,hi,st])=>`<div class="tn-row"><span>${nm}</span><input type="range" class="tn-r" data-g="${g}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${t[k]}"><b id="tnv_${g}_${k}">${tuneFmt(t[k])}</b></div>`).join('')}</details>`).join('');
+  return ['주야','메모'].map(gr=>`<details class="tn-d"${open?' open':''}><summary>${gr}</summary>${TUNE_KEYS.filter(k=>k[6]===gr&&(!k[7]||g.startsWith('app'))).map(([k,nm,lo,hi,st])=>`<div class="tn-row"><span>${nm}</span><input type="range" class="tn-r" data-g="${g}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${t[k]}"><b id="tnv_${g}_${k}">${tuneFmt(t[k])}</b></div>`).join('')}</details>`).join('');
 }
 function tuneBar(){   // 저장 · 되돌리기 줄 (미리보기 바로 아래)
   const e=$('#tnBar');if(!e)return;const d=tuneDirty(),h=(S.tuneHist||[]).length;
@@ -343,33 +342,23 @@ function tuneWarn(){   // 지금 보는 앱 달력 화면에서 한계에 닿았
   const e=$('#tnWarn'),pv=$('#tnPrev');if(!e||!pv)return;
   const w=[],cells=[...pv.querySelectorAll('.grid .cell')];
   const want=memoLines(),cap=3;
-  let cut=0,txt=0,stkHid=0,holShort=0,ovl=0,memoOvl=0;
+  let cut=0,txt=0,memoOvl=0;
   cells.forEach(c=>{
     const pl=[...c.querySelectorAll('.pill-wrap>*')];
     pl.forEach(x=>{if(x.scrollWidth>x.clientWidth+1||x.querySelector('.ell2'))txt++;if(x.clientHeight&&x.scrollHeight>x.clientHeight+1)cut++;});
     const pw=c.querySelector('.pill-wrap'),dn0=c.querySelector('.dn'),bw0=c.querySelector('.bwrap');
     if(pw&&pw.children.length&&bw0&&pw.getBoundingClientRect().top<bw0.getBoundingClientRect().bottom-1)memoOvl++;
     if(pw&&pw.children.length&&pw.getBoundingClientRect().bottom>c.getBoundingClientRect().bottom+1)cut++;
-    const hn=c.querySelector('.dn .hn'),h1=c.querySelector('.dn .h1');
-    if(hn&&hn.scrollWidth>hn.clientWidth+1)holShort++;
-    if(h1&&h1.dataset.o&&h1.textContent.length<h1.dataset.o.length)holShort++;
-    c.querySelectorAll('.stp>*,.s2>*').forEach(x=>{const r=x.getBoundingClientRect(),cr=c.getBoundingClientRect();if(r.right>cr.right+1||r.left<cr.left-1||r.bottom>cr.bottom+1)stkHid++;});
-    const stp=c.querySelector('.dn>.stp'),num=c.querySelector('.dn .num');
-    if(stp&&num&&stp.children.length){const a=stp.getBoundingClientRect(),b=num.getBoundingClientRect();if(a.left<b.right-1)ovl++;}
   });
   if(want<cap)w.push(`메모가 ${cap}줄 중 ${want}줄만 보여요`);
   if(cut)w.push('메모가 칸 밖으로 잘려요');
   if(memoOvl)w.push('메모가 근무 글자와 겹쳐요');
   if(txt)w.push('메모 글자가 칸보다 커서 끝이 잘려요');
-  if(holShort)w.push('공휴일 이름이 줄어 보여요');
-  if(stkHid)w.push('스티커가 칸 밖으로 나가요');
-  if(ovl)w.push('스티커가 날짜 숫자와 겹쳐요');
   e.innerHTML=w.length?w.map(x=>`<div>⚠ ${esc(x)}</div>`).join(''):'';
 }
 function tunePrev(){   // 미리보기는 "일주일 줄"만: 스티커 · 메모 · 요청이 가장 많은 주 (없으면 오늘이 있는 주) · 칸 높이는 실제 달력 칸과 비슷하게
   const e=$('#tnPrev');if(!e)return;
   e.innerHTML=calPanel(cur.y,cur.m);
-  try{stzWindow($('#page'));}catch(err){}   // 스티커 크기는 실제 달력과 같게(앞뒤 3달 기준) — 그 뒤에 한 주만 남김
   const g=e.querySelector('.grid');if(!g)return;
   const cells=[...g.children],rows=Math.floor(cells.length/7);let best=0,bs=-9;tnRows=rows;
   for(let r=0;r<rows;r++){let sc=0;for(let c=0;c<7;c++){const x=cells[r*7+c];sc+=x.querySelectorAll('.pl').length*2+x.querySelectorAll('.stp>*,.s2>*').length*2+(/rq-/.test(x.className)?3:0)+(x.classList.contains('today')?1:0)-(x.classList.contains('out')?3:0);}if(sc>bs){bs=sc;best=r;}}
@@ -379,7 +368,7 @@ function tunePrev(){   // 미리보기는 "일주일 줄"만: 스티커 · 메�
   {const rc=document.querySelector('#view #track>.panel:nth-child(2) .cell'),h0=rc?rc.getBoundingClientRect().height:0,ch=Math.round(h0>40?h0:tnCellH>40?tnCellH:Math.max(90,(innerHeight-230)/6)),dw=e.querySelector('.dow');   // v0.141 실제 달력 칸 높이 그대로 (전엔 칸이 틀보다 길게 늘어나 아래가 잘려 보였음)
    g.style.height=ch+'px';g.style.flex='none';e.style.height=(ch+((dw&&dw.offsetHeight)||34))+'px';}
   {const w=$('#tnWk');if(w)w.innerHTML=`<button class="ib" data-act="tn-wk" data-d="-1" aria-label="앞 주"${wk<=0?' disabled':''}>▲</button><span>${cur.m+1}월 ${wk+1}째 주</span><button class="ib" data-act="tn-wk" data-d="1" aria-label="다음 주"${wk>=rows-1?' disabled':''}>▼</button>`;}
-  try{fitDn(e,true);memoShift(e);}catch(err){}   // 실제 달력처럼 날짜 줄에 안 들어가면 공휴일 이름을 줄이고 스티커를 아래 줄로 (미리보기도 똑같이)
+  try{fitDn(e);memoShift(e);}catch(err){}
   tuneBar();tuneWarn();
 }
 const TODAY_COLORS=[['','파랑'],['#1fa971','초록'],['#e0455c','분홍'],['#8a65c9','보라'],['#f08a00','주황'],['#6b7280','회색']];
@@ -423,15 +412,13 @@ function openTunePage(){
     <div class="pg-b tn-pg">
       <div class="tn-top"><div class="tn-wk" id="tnWk"></div><div class="tn-prev" id="tnPrev"></div><div class="tn-bar" id="tnBar"></div><div class="tn-warn" id="tnWarn"></div></div>
       ${order.map(([g,n])=>`<details class="tn-g tn-grp" id="tng_${g}"${(wasOpen?wasOpen.has('tng_'+g):g===me)?' open':''}><summary>${n}${g===me?' <small>← 지금 이 화면</small>':''}</summary>${tuneRows(g)}</details>`).join('')}
-      <details class="tn-g tn-grp" id="stzDiagG" hidden${wasOpen&&wasOpen.has('stzDiagG')?' open':''}><summary>스티커 크기 (왜 작아졌나)</summary><div id="stzDiag"></div></details>
       ${dbg?`<details class="tn-g tn-grp"><summary>문제 찾기 정보</summary><div class="hint" style="padding:4px 2px 0;font-size:11.5px">놓인 한 달 위젯 마지막 그림 상태<br>${esc(dbg).replace(/\n/g,'<br>')}</div></details>`:''}
       <div class="tn-foot"><button class="btn ghost grow" data-act="tune-reset">처음 값으로</button><button class="btn ghost grow" data-act="tune-copy">값 복사</button></div>
     </div>`,'tune');
   tunePrev();
-  setTimeout(()=>{try{const h=stzDiagHtml(),e=$('#stzDiag'),g=$('#stzDiagG');if(e&&g&&h){e.innerHTML=h;g.hidden=false;}}catch(err){}},150);   // v0.128 스티커가 있을 때만 보임 · 열 때만 계산
 }
 function tuneText(){
-  const f=g=>{const t=tuneVal()[g];return `스티커 ${t.stk} · 좌우 ${t.stkX} · 높이 ${t.stkY} / 주야 ${t.ink} · 높이 ${t.inkY}${g.startsWith('app')?` · 빨간 점 ${t.dotX}`:''} / 메모 글자 ${t.memo} · 칸 ${t.pill}`;};
+  const f=g=>{const t=tuneVal()[g];return `주야 ${t.ink} · 높이 ${t.inkY}${g.startsWith('app')?` · 빨간 점 ${t.dotX}`:''} / 메모 글자 ${t.memo} · 칸 ${t.pill}`;};
   return `[모양 조정] 앱 달력 안쪽(${S.calLook==='fill'?'칸 채우기':'동그라미'}): ${f('appInner')}\n앱 달력 커버: ${f('appCover')}\n위젯 커버: ${f('cover')}\n위젯 안쪽: ${f('inner')}\n위젯 모양: ${S.widget.look==='circle'?'동그라미':'칸 채우기'}`;
 }
 

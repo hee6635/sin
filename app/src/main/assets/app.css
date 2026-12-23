@@ -151,20 +151,25 @@ button,input,textarea,select{font-family:inherit;letter-spacing:inherit}
 .dow .s{color:var(--sun)}.dow .t{color:var(--sat)}
 .grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:1fr;border-top:1px solid var(--line)}
 
-.cell{position:relative;display:flex;flex-direction:column;align-items:center;border-bottom:1.5px solid var(--line);border-right:1px solid var(--line);cursor:pointer;min-height:0;overflow:hidden;container-type:size;--b:calc(max(30px,min(76cqw,44px,calc(100cqh - 68px)))*.68);}
+.cell{position:relative;display:flex;flex-direction:column;align-items:center;border-bottom:1.5px solid var(--line);border-right:1px solid var(--line);cursor:pointer;min-height:0;overflow:hidden;container-type:size;--stz:min(20px,25.5cqw);--dnh:max(20px,calc(var(--stz) + 6px));--b:calc(max(30px,min(76cqw,44px,calc(100cqh - 68px)))*.68);}
 .cell:nth-child(7n){border-right-color:transparent}   /* v0.233 0 이 아니라 투명: 칸 안쪽 너비가 다른 날과 같아야 동그라미 · 메모 줄 높이가 같음 (기간 띠 계단 없음) */
 .cell.out{background:var(--out-bg)}
 .cell.out>*{opacity:.25}   /* 앞뒤 달: 위젯과 같은 25% */
-.dn{width:100%;height:max(20px,calc(var(--stz0,var(--stz)) + 6px));flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 5px;font-size:13px;line-height:20px;position:relative;z-index:2;}
+.dn{width:100%;height:var(--dnh);flex:none;display:flex;align-items:center;padding:0 5px;font-size:13px;line-height:20px;position:relative;z-index:2;}
 .dn.sun .num{color:var(--sun)}.dn.sat .num{color:var(--sat)}
 .dn.hol{background:linear-gradient(var(--hol-bg),var(--hol-bg)) center/100% calc(100% - 5px) no-repeat}
-.dn .hn{font-size:10px;font-weight:800;color:var(--sun);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;text-align:right;}
+/* v0.249 공휴일 이름: 스티커가 없으면 숫자 바로 옆(.hn) · 있으면 숫자 아래(.hnb · 분홍 바탕이 숫자 줄과 한 덩어리) */
+.dn .hn,.hnb{font-size:calc(10.5px*var(--hk,1));font-weight:800;font-style:normal;letter-spacing:-.5px;color:var(--sun);white-space:nowrap}
+.dn .hn.sm,.hnb.sm{font-size:calc(9.5px*var(--hk,1));letter-spacing:-.6px}
+.dn .hn{margin-left:2px;flex:none}
+.hnb{position:absolute;left:0;right:0;top:calc(var(--dnh) - 2.5px);height:13px;padding-left:5px;line-height:12px;background:var(--hol-bg);pointer-events:none}
+.dn.dns{padding-right:3px}
 .cell.today{background:var(--today-bg)}
 .cell.today::after{content:'';position:absolute;inset:0;border:3px solid var(--today);pointer-events:none;z-index:2}
 .cell.today .dn{padding-left:8px;padding-top:3px}
 html[data-tdc="1"]:not([data-cal="fill"]) .cell.today{background:color-mix(in srgb,var(--tdc) 10%,var(--bg))}html[data-tdc]:not([data-cal="fill"]) .cell.today::after{border-color:var(--tdc)}   /* v0.126 동그라미 모양도 오늘 색 */
 
-.bwrap{flex:none;width:100%;height:calc(var(--b) + 2px);position:relative;display:flex;align-items:center;justify-content:center;margin-top:clamp(6px,calc(var(--stz0,var(--stz)) - 4px),12px)}
+.bwrap{flex:none;width:100%;height:calc(var(--b) + 2px);position:relative;display:flex;align-items:center;justify-content:center;margin-top:clamp(6px,calc(var(--stz) - 4px),12px)}
 .cell.pers .bwrap{margin-top:0}
 .band{position:absolute;top:50%;transform:translateY(-50%);height:var(--b);left:50%;right:50%}
 .band{background:color-mix(in srgb,var(--tb) 32%,var(--bg))}
@@ -632,7 +637,7 @@ textarea{resize:none;min-height:84px}
 .pl.dd{background:color-mix(in srgb,var(--dd) 14%,var(--bg));color:var(--dd);font-weight:800}
 .pl,.req-pill{flex:none;text-overflow:clip}.req-pill{padding:0 2px}
 @media (min-width:600px){.cell{--b:calc(min(70cqw,54px)*.68)}}
-.dn.chol{background:linear-gradient(var(--chol),var(--chol)) center/100% calc(100% - 5px) no-repeat}.dn.chol .num,.dn.chol .hn{color:var(--chol-fg)}
+
 .legend{display:flex;gap:12px;justify-content:center;padding:5px 0 4px;font-size:10.5px;color:var(--muted);flex:none}
 .legend span{display:flex;align-items:center;gap:4px}.legend i{width:20px;height:9px;border-radius:2px;display:inline-block}
 /* 시트 공통 */
@@ -1065,7 +1070,7 @@ textarea{resize:none;min-height:84px}
 .nc[data-act]{cursor:pointer}
 
 /* 스티커 */
-.dn .stp{display:inline-flex;gap:1px;align-items:center;margin-left:auto;flex:none}
+.dn .stp{display:inline-flex;align-items:center;margin-left:auto;flex:none}
 .dn .stp .se{line-height:1}
 .dn .stp svg{display:block}
 .stamps .srow{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
@@ -1172,7 +1177,7 @@ a.lnk{cursor:pointer;-webkit-tap-highlight-color:transparent}a.lnk:active{opacit
 .ico{width:1.15em;height:1.15em;border-radius:50%;object-fit:cover;vertical-align:-.2em;display:inline-block}
 .dn .stp .ico{vertical-align:middle;display:block}
 .dn .hn .ico{vertical-align:-.25em}
-@media (max-width:599px){.dn .hn{letter-spacing:-.5px;max-width:calc(100% - 18px)}}
+@media (min-width:600px){.dn .hn,.hnb{font-size:12px}.hnb{height:15px;line-height:14px}}
 /* 날짜 화면 근무 칩: 바꾼 날만 원래 근무에 작은 표시 */
 .tchip{position:relative}
 .tchip .orig{position:absolute;top:-5px;right:-3px;font-style:normal;font-size:9.5px;font-weight:800;line-height:15px;padding:0 4px;border-radius:7px;background:var(--fg);color:var(--bg)}
@@ -1251,8 +1256,7 @@ button.tbtn{cursor:pointer}
 .stw{font-size:16px;font-weight:800}
 
 /* 스티커 크기: 폭에 비례, 달 전체가 한 크기 (폰 11~16px · 태블릿 최대 18px). 근무 표시는 스티커 크기 − 4px 만큼 아래로 (6~12px) → 둘째 줄 스티커가 동그라미에 살짝만 걸침 */
-:root{--stz:clamp(12px,3.74vw,17.6px);--stz0:clamp(12px,3.74vw,17.6px)}
-@media (min-width:600px){:root{--stz:clamp(17px,2.64vw,19.8px);--stz0:clamp(17px,2.64vw,19.8px)}}   /* --stz0: 화면 기준 스티커 크기(줄이기 전) — 날짜 줄 높이 · 주야 자리는 이걸로 정해서, 달마다 스티커를 줄여도(--stz) 주야가 안 움직임 */
+/* 스티커 크기 --stz: 칸(.cell)에서 정함 = 칸 폭의 25.5% (위는 20px) → 어느 폰 · 어느 달이든 같은 비율. 줄이거나 재는 코드 없음 (v0.249) */
 .dn .stp>svg,.s2>svg,.dn .stp .sx svg,.s2 .sx svg{width:var(--stz);height:var(--stz)}
 /* --tz: 글자 크게(폰 textZoom 120%)일 때 1.2 → 이모지 스티커는 글자처럼 커지지 않게 나눠 둠 (그림 스티커는 원래 안 커짐) */
 :root{--tz:1}
@@ -1273,11 +1277,7 @@ button.tbtn{cursor:pointer}
 .dn .stp>*:nth-child(1){transform:rotate(-7deg)}.dn .stp>*:nth-child(2){transform:rotate(6deg)}
 .cell:nth-child(3n) .dn .stp>*:nth-child(1){transform:rotate(5deg)}.cell:nth-child(3n) .dn .stp>*:nth-child(2){transform:rotate(-6deg)}
 .dn .stp>.plan,.dn .stp>svg.off{transform:none !important}
-.dn .h1{font-size:11px;font-weight:800;color:var(--sun);margin-left:2px;flex:none}   /* (숫자와 이름 사이 2px — "3개천"처럼 붙어 보이지 않게) */
-.dn.h1r{padding:0 5px 0 1px;justify-content:flex-start}.dn.h1r .stp{margin-left:auto;gap:0}   /* 이름이 숫자 옆인 명절 날: 왼쪽만 좁힘 · 오른쪽은 다른 날과 같은 5px → 스티커 자리가 같음 */
-.dn .hn.sm{font-size:9px;letter-spacing:-.4px}
 /* 커버 화면 · 스티커 2개 이상인 명절: 이름은 숫자 바로 아래(두 글자 · 아래 줄 스티커와 부딪히면 한 글자). 왼쪽은 fitDn 이 숫자 시작 위치에 맞춤 */
-.hnb{position:absolute;left:5px;top:max(20px,calc(var(--stz0,var(--stz)) + 6px));font-size:12px;font-weight:800;font-style:normal;color:var(--sun);line-height:1;z-index:3;pointer-events:none}
 .badge.nonb{background:none}
 .badge.nonb.ph{border:1.5px dashed var(--muted);border-radius:50%;color:var(--muted);font-size:10.5px;font-weight:700;opacity:.85}
 .badge.tc.nonb.ph{background:none;font-size:11.5px}
@@ -1295,7 +1295,7 @@ button.tbtn{cursor:pointer}
 .fillchips .badge.r{background:var(--surface);border-radius:50%}
 .fillgrid{margin-top:14px}.fillgrid .pc .badge{width:32px;height:32px;font-size:14px}.fillgrid .pc .badge.r{background:none}
 .ob-f .lk small{font-weight:400;font-size:12px}
-.s2{position:absolute;left:0;right:0;top:max(21px,calc(var(--stz0,var(--stz)) + 7px));height:calc(var(--stz) + 2px);display:flex;align-items:center;justify-content:flex-end;gap:1px;padding:0 3px;z-index:8;pointer-events:none}   /* 3~4번째 스티커: 근무 동그라미 오른쪽 위에 살짝 걸쳐 붙임 (동그라미 크기는 그대로) */
+.s2{position:absolute;left:0;right:0;top:calc(var(--dnh) - 1px);height:calc(var(--stz) + 2px);display:flex;align-items:center;justify-content:flex-end;padding:0 3px;z-index:8;pointer-events:none}   /* 3~4번째 스티커: 근무 동그라미 오른쪽 위에 살짝 걸쳐 붙임 (동그라미 크기는 그대로) */
 .s2>svg:not(.off),.s2>.se:not(.plan),.s2>.sx{filter:drop-shadow(0 0 1.2px var(--bg)) drop-shadow(0 1px 1.2px rgba(0,0,0,.35))}
 /* 스티커 색 고르기 */
 .cdots{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
@@ -1359,10 +1359,7 @@ button.tbtn{cursor:pointer}
 .cell.rq-no .badge{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #e0455c}
 
 /* 달력 모양 · 모양 조정(숨은 화면): 칸 채우기 (설정 › 화면 › 달력 모양) — 칸 전체를 근무 색으로, 동그라미 없이 글자만, 오늘은 날짜 도장, 요청은 글자 주위 링 */
-.cell .stp,.cell .s2{translate:calc(var(--tstkx,0)*12cqw) calc(var(--tstky,0)*8cqh);scale:var(--tstk,1);transform-origin:right center}
-.dn .stp,.s2{gap:max(0px,calc(1px + var(--tgx,0)*4px))}   /* 스티커 좌우 간격 */
-.dn.h1r .stp{gap:max(0px,calc(var(--tgx,0)*4px))}   /* (이름이 있는 날은 기본 0 — 위 규칙보다 구체적이라 따로 적어야 간격 조정이 먹음) */
-.cell .s2{translate:calc(var(--tstkx,0)*12cqw) calc(var(--tstky,0)*8cqh + var(--tgy,0)*6cqh)}   /* 스티커 상하 간격: 둘째 줄만 아래/위로 */
+.dn .stp>*+*,.s2>*+*{margin-left:-1.5px}.hnb~.s2>*+*{margin-left:calc(var(--stz)*-.55)}   /* 살짝 겹침 · 이름이 아래에 있는 날의 둘째 줄은 스티커끼리 더 겹쳐 이름을 비킴 */
 .cell .pill-wrap{gap:max(0px,calc(1px + var(--tmg,0)*3px))}   /* 메모 줄 사이 간격 (앱 달력은 메모 위치 조정 없음: 3줄이 칸 바닥까지 채우므로 내리면 잘림 · 위치는 위젯만) */
 .bwrap .badge{scale:var(--tink,1);translate:0 calc(var(--tinky,0)*6cqh)}
 html[data-cal="fill"] .grid{gap:2px;padding:2px;border-top:0}
@@ -1414,8 +1411,8 @@ html[data-bg="vivid"][data-theme="dark"][data-cal="fill"] .cell:not(.out){box-sh
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--restx:#ec8fa2}}
 @media (prefers-color-scheme:dark){html[data-cal="fill"]:not([data-theme="light"]){--hol-bg:#3a2429;--holx:#e49aaa}}
-html[data-cal="fill"] .dn.hol .hn,html[data-cal="fill"] .dn.hol .h1,html[data-cal="fill"] .hnb{color:var(--holx);font-weight:700}
-html[data-cal="fill"] .dn.hol,html[data-cal="fill"] .dn.chol{border-radius:9px 9px 0 0;background-size:100% 100%;background-position:top}/* v0.135 칸 채우기: 명절 띠가 칸 맨 위까지 (위에 칸 색이 삐져나오던 것) */
+html[data-cal="fill"] .dn.hol .hn,html[data-cal="fill"] .hnb{color:var(--holx);font-weight:700}
+html[data-cal="fill"] .hnb{top:var(--dnh);height:12px}html[data-cal="fill"] .dn.hol{border-radius:9px 9px 0 0;background-size:100% 100%;background-position:top}/* v0.135 칸 채우기: 명절 띠가 칸 맨 위까지 (위에 칸 색이 삐져나오던 것) */
 /* 칸 채우기 · 오늘 표시(모양 조정 화면에서 고름: data-today a/b/c/d). 띠는 칸의 둥근 오른쪽 선을 따라 휘어서 끝이 가늘어짐 */
 html[data-cal="fill"] .cell.today::after{content:"";display:block;position:absolute;inset:0;border:0;border-right:var(--tdw,4px) solid color-mix(in srgb,var(--tdc,var(--accent)) var(--tdp,55%),transparent);border-radius:9px;box-sizing:border-box;z-index:-1;pointer-events:none}   /* 가장 아래층: 스티커 · 메모 · 글자 어느 것과 겹쳐도 그것들이 위에 보임 */
 html[data-cal="fill"] .cell.today[style*="--cb"]::after{border-right-color:color-mix(in srgb,var(--tdc,var(--accent)) 88%,transparent)}   /* 근무 색으로 채운 칸: 띠가 묻히지 않게 진하게 */

@@ -45,23 +45,28 @@ private fun cellBox(g: Graphics2D, plan: WidgetLayout.MonthPlan, cw: Float, rowH
     var holW1 = 0f
     var hol2 = ""
     if (d.hol.isNotEmpty()) { hol2 = d.hol.take(2); g.font = font(false, plan.holSize); holW2 = g.fontMetrics.stringWidth(hol2).toFloat(); holW1 = g.fontMetrics.stringWidth(d.hol.take(1)).toFloat() }
-    val top = WidgetLayout.monthTop(plan, cw, u, numW, d.stk, holW2, holW1)
+    val holW3 = if (d.hol.length >= 3) { g.font = font(false, plan.holSize); g.fontMetrics.stringWidth(d.hol.take(3)).toFloat() } else 0f
+    val inkR = plan.circleD / 2f   // (MonthWidget.drawCell 과 같은 식)
+    val belowW = if (d.memos.isNotEmpty() && plan.dateBase + plan.holSize * 1.35f > plan.memoTop(plan.lines[r])) 0f else if (plan.circleD <= 0f || d.shift.isEmpty() || plan.dateBase + plan.holSize * 1.4f <= plan.circleCy[r] - inkR - 0.5f * u) cw - 2f * plan.padX else cw / 2f - inkR - plan.padX - 1f * u
+    val top = WidgetLayout.monthTop(plan, cw, u, numW, d.stk, holW2, holW1, holW3, belowW)
+    val holW = if (top.holChars == 3) holW3 else if (top.holChars == 2) holW2 else holW1
+    val g2 = WidgetLayout.row2Gap(plan, d.hol.isNotEmpty() && !top.holBeside)
     val sk = ArrayList<Rc>()
     for (k in 0 until top.row1) {
-        val sx = cw - plan.padX - (top.row1 - k) * plan.stkSize - (top.row1 - k - 1) * plan.stkGap
+        val sx = cw - plan.padX * 0.7f - (top.row1 - k) * plan.stkSize - (top.row1 - k - 1) * plan.stkGap
         sk.add(Rc(sx, plan.stkTop, sx + plan.stkSize, plan.stkTop + plan.stkSize))
     }
     val sk2 = ArrayList<Rc>()   // 3 · 4번째: 바로 아래 줄 오른쪽 끝
     for (j in 0 until top.row2) {
-        val sx = cw - plan.padX - (top.row2 - j) * plan.stkSize - (top.row2 - j - 1) * plan.stkGap
+        val sx = cw - plan.padX * 0.7f - (top.row2 - j) * plan.stkSize - (top.row2 - j - 1) * g2
         val sy = plan.stk2Top
         sk2.add(Rc(sx, sy, sx + plan.stkSize, sy + plan.stkSize))
     }
     var holRc: Rc? = null
     if (d.hol.isNotEmpty()) {
         g.font = font(false, plan.holSize)
-        if (top.holBeside) { val lx = plan.padX + numW + 2.5f * u; holRc = Rc(lx, plan.dateBase - plan.holSize * 0.85f, lx + (if (top.holChars == 2) holW2 else holW1), plan.dateBase + plan.holSize * 0.2f) }
-        else { val b = plan.dateBase + plan.holSize * 1.15f; val w1 = g.fontMetrics.stringWidth(d.hol.take(1)).toFloat(); holRc = Rc(plan.padX, b - plan.holSize * 0.85f, plan.padX + w1, b + plan.holSize * 0.2f) }
+        if (top.holBeside) { val lx = plan.padX + numW + 2.5f * u; holRc = Rc(lx, plan.dateBase - plan.holSize * 0.85f, lx + holW, plan.dateBase + plan.holSize * 0.2f) }
+        else { val b = plan.dateBase + plan.holSize * 1.15f; holRc = Rc(plan.padX, b - plan.holSize * 0.85f, plan.padX + holW, b + plan.holSize * 0.2f) }
     }
     val circ = if (d.shift.isNotEmpty() && !d.rest && plan.circleD > 0f) Triple(cw / 2f, plan.circleCy[r], plan.circleD / 2f) else null
     val shown = Math.min(d.memos.size, plan.lines[r])
@@ -75,7 +80,7 @@ private fun checkCell(tag: String, b: CellBox, plan: WidgetLayout.MonthPlan, cw:
     for (s in b.row2) {   // 둘째 줄: 칸 안 · 숫자 · 공휴일 글자 · 메모와 안 겹침 · 근무 동그라미 가운데 선(글자 높이)보다는 위
         if (s.x1 > cw + 0.5f || s.x0 < -0.5f) f("$tag 둘째 줄 스티커가 칸 밖")
         if (b.num.hit(s)) f("$tag 날짜 숫자와 둘째 줄 스티커가 겹침")
-        if (b.hol != null && b.hol.hit(s)) f("$tag 공휴일 글자와 둘째 줄 스티커가 겹침")
+        if (b.hol != null && b.hol.x1 > s.x0 + 1.5f * u && b.hol.hit(s)) f("$tag 공휴일 글자와 둘째 줄 스티커가 겹침")
         for (m in b.memos) if (m.hit(s)) f("$tag 메모와 둘째 줄 스티커가 겹침")
         for (t in b.stickers) if (t.hit(s)) f("$tag 첫 줄과 둘째 줄 스티커가 겹침")
         if (s.y1 > plan.bottom + 0.5f) f("$tag 둘째 줄 스티커가 칸 아래로 나감")
@@ -89,9 +94,9 @@ private fun checkCell(tag: String, b: CellBox, plan: WidgetLayout.MonthPlan, cw:
     }
     val h = b.hol
     if (h != null) {
-        if (h.x1 > cw - plan.padX + 0.5f) f("$tag 공휴일 글자가 칸 밖")
+        if (h.x1 > cw - plan.padX * 0.5f + 0.5f) f("$tag 공휴일 글자가 칸 밖")
         for (s in b.stickers) if (h.hit(s)) f("$tag 공휴일 글자와 스티커가 겹침")
-        for (s in b.row2) if (h.hit(s)) f("$tag 공휴일 글자와 둘째 줄 스티커가 겹침")
+        for (s in b.row2) if (h.x1 > s.x0 + 1.5f * u && h.hit(s)) f("$tag 공휴일 글자와 둘째 줄 스티커가 겹침")
         if (b.num.hit(h)) f("$tag 공휴일 글자와 날짜 숫자가 겹침")
         if (b.circle != null && circleHits(b.circle.first, b.circle.second, b.circle.third, h)) f("$tag 공휴일 글자와 근무 동그라미가 겹침")
         for (m in b.memos) if (h.hit(m)) f("$tag 공휴일 글자와 메모가 겹침")

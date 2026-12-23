@@ -11,14 +11,14 @@ let tuneDraft=null;   // 모양 조정 화면에서 아직 저장 안 한 값 (�
 const tuneApp=()=>((tuneDraft||(S&&S.tune))||{})[tuneAppKey()]||TUNE_NEUTRAL;
 function applyTune(){
   const de=document.documentElement,st=de.style,t=tuneApp();
-  st.setProperty('--tstk',t.stk);st.setProperty('--tstkx',t.stkX);st.setProperty('--tstky',t.stkY);st.setProperty('--tink',t.ink);st.setProperty('--tinky',t.inkY);st.setProperty('--tgx',t.stkGX);st.setProperty('--tgy',t.stkGY);st.setProperty('--tmg',t.memoG);st.setProperty('--tdot',t.dotX||0);
+  st.setProperty('--tink',t.ink);st.setProperty('--tinky',t.inkY);st.setProperty('--tmg',t.memoG);st.setProperty('--tdot',t.dotX||0);
   if(S.calLook==='fill')de.setAttribute('data-cal','fill');else de.removeAttribute('data-cal');
   de.setAttribute('data-today','b');   // v0.145 앱 달력 오늘 = 칸 테두리 하나 (todayLook 은 위젯만)
   const tc=S.todayColor==='shift'?tdcShift():S.todayColor;
   if(tc)de.style.setProperty('--tdc',tc);else de.style.removeProperty('--tdc');
   if(tc)de.setAttribute('data-tdc',tc==='#6b7482'?'rest':'1');else de.removeAttribute('data-tdc');
 }
-const stzPx=()=>{const w=innerWidth;return w>=600?Math.max(17,Math.min(19.8,w*.0264)):Math.max(12,Math.min(17.6,w*.0374));};
+const stzPx=()=>Math.min(20,innerWidth/7*.255);   // 스티커 크기 = 칸 폭의 25.5% (app.css .cell --stz 와 같음)
 function memoLines(){
   const tab=innerWidth>=600,g=document.querySelector('#view .grid');   // (모양 조정 미리보기 같은 다른 화면의 달력 말고 메인 달력만 잼)
   const ch=g&&g.clientHeight?g.clientHeight/6:((fd?fd.ih:innerHeight)-230)/6;
@@ -46,21 +46,18 @@ function calSub(){
 let lastW=innerWidth,lastKey=tuneAppKey();
 window.addEventListener('resize',()=>{const w=innerWidth;if(foldResize())return;   // v0.247 키보드로 줄어든 것: 접힌 달력은 그대로
   if(tuneAppKey()!==lastKey){lastKey=tuneAppKey();applyTune();}
-  // 접고 펼 때: 그 화면(커버 · 안쪽) · 그 달에서 전에 맞춘 스티커 크기가 있으면 재지 않고 바로 씀 → 잠깐 크게 보이지 않음 (가라앉은 뒤 다시 재서 다르면만 바뀜)
-  const c=stzCache[stzKey()];if(c!==undefined){stzUse=c;}
   const n=memoLines();if((n!==lastLines||w!==lastW)&&document.querySelector('.grid')){lastW=w;render();}else lastW=w;
-  stzUse=undefined;
-  // 접고 펼 때는 화면 크기가 몇 번에 나눠 바뀜 → 가라앉은 뒤(0.25초 · 1초)에 스티커 크기 · 줄 수를 다시 맞춤 (안 그러면 안쪽 크기에서 멈춘 채 남음)
+  // 접고 펼 때는 화면 크기가 몇 번에 나눠 바뀜 → 가라앉은 뒤(0.25초 · 1초)에 줄 수 · 이름 크기를 다시 맞춤 (안 그러면 안쪽 크기에서 멈춘 채 남음)
   clearTimeout(window.__rzT);clearTimeout(window.__rzT2);
-  foldRefit();window.__rzT=setTimeout(()=>{stzCheck(true);foldRefit();},250);window.__rzT2=setTimeout(()=>stzCheck(false),1000);});
-// 스티커 크기를 다시 재야 하는지 보고 다시 그림. force: 무조건 / 아니면 마지막으로 잰 뒤 화면 폭 · 화면 종류가 바뀌었거나 못 잰 적이 있을 때만
-// 설정 같은 다른 화면이 열려 있거나 앱이 뒤에 있으면(폭을 0 으로 읽음) 지금은 안 재고 표시만 → 달력으로 돌아올 때 · 앱으로 돌아올 때 다시
-function stzCheck(force){
-  if(pageMode||tab!=='cal'||!document.querySelector('#view .grid')||document.hidden||!(innerWidth>0)){stzDirty=true;return;}
-  if(force||stzDirty||innerWidth!==stzFitW||tuneAppKey()!==stzFitKey)render();
+  foldRefit();window.__rzT=setTimeout(()=>{calRefit(true);foldRefit();},250);window.__rzT2=setTimeout(()=>calRefit(false),1000);});
+// 화면 폭이 바뀌었으면 달력을 다시 그림. 다른 화면이 열려 있거나 앱이 뒤에 있으면(폭을 0 으로 읽음) 표시만 → 돌아올 때 다시
+let fitW=0,fitKey='',fitLate=false;
+function calRefit(force){
+  if(pageMode||tab!=='cal'||!document.querySelector('#view .grid')||document.hidden||!(innerWidth>0)){fitLate=true;return;}
+  if(force||fitLate||innerWidth!==fitW||tuneAppKey()!==fitKey)render();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(stzDirty||innerWidth!==stzFitW))setTimeout(()=>stzCheck(false),60);});
-window.__fold=()=>stzCheck(false);   // 안드로이드: 접고 펼 때(화면 설정이 바뀔 때) 조금 뒤에 불러 줌   // 접고 펼 때(커버↔안쪽) 앱 달력 값(스티커·주야)도 그 화면 값으로 먼저 바꿈
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(fitLate||innerWidth!==fitW))setTimeout(()=>calRefit(false),60);});
+window.__fold=()=>calRefit(false);   // 안드로이드: 접고 펼 때(화면 설정이 바뀔 때) 조금 뒤에 불러 줌
 let renderRev=-1,renderWaitT=0,shellArriveT=-1e9;
 // v0.207 뒤에서 하는 일(가족 새로 받기 · 켤 때 위젯 자료)은 날짜 창이 열리는 중 · 열린 직후 1.2초 동안 미룸 (폰 기록: 도착 직후 가족 새로 받기 render 103ms 로 첫 화면이 늦게 뜸)
 function uiQuiet(){const d=performance.now()-shellArriveT;return d<1200?Math.ceil(1200-d):0;}
@@ -102,14 +99,13 @@ function render(){
       <div class="hr">${(()=>{const c=famInCounts(),n=c.ask+c.hold;return n?`<button class="rqmail" data-act="feed-req" aria-label="처리할 요청 ${n}개">📩<i class="${c.ask?'':'hold'}">${n}</i></button>`:'';})()}${todayBtn}</div>`;
     if(calKeep&&$('#track')){calKeep=false;}   // v0.136 달 넘김: 판은 옮기기만 (calShiftFast) · 위 머리줄 · 오늘 빛만 새로
     else{calKeep=false;
-    if(!renderAgain){try{stzWindow(v);}catch(err){}}   // 스티커 크기: 앞뒤 3달 기준
-    v.innerHTML=renderCal();calCenter();stzPanels(v);
+    const nm0=hnSnap(v);v.innerHTML=renderCal();calCenter();if(innerWidth>0&&!document.hidden){fitW=innerWidth;fitKey=tuneAppKey();fitLate=false;}else fitLate=true;
     const vp=()=>v.querySelector(`.track .panel[data-mk="${cur.y*12+cur.m}"]`)||v;   // v0.188 보이는 달만 바로 맞춤 (옆 달은 calFillLater 가 하나씩 · 다시 그리기 0.45 → 0.2초)
-    fitDn(vp(),true);memoShift(vp());
+    fitDn(vp());memoShift(vp());
     // 처음 켤 때 · 다른 탭에서 돌아올 때는 그리기 전에는 달력 칸 높이를 잴 수 없어서 어림값으로 메모 줄 수를 정함 → 그린 뒤 실제 높이로 다시 재서 다르면 한 번만 다시 그림
-    if(!renderAgain){const n=memoLines();if(n!==lastLines){renderAgain=true;try{v.innerHTML=renderCal();calCenter();stzPanels(v);fitDn(vp(),true);memoShift(vp());}finally{renderAgain=false;}}else plFit(vp());calFitMark(v);}   // v0.175 memoLines 가 메모 글자 크기(--plf)를 실제 칸 높이로 다시 정함 → 그 크기로 메모 글자를 한 번 더 자름 · 보이는 판은 "맞춤 끝" (옆 달 채우기가 다시 재서 글자가 바뀌어 보이던 것)
+    if(!renderAgain){const n=memoLines();if(n!==lastLines){renderAgain=true;try{v.innerHTML=renderCal();calCenter();fitDn(vp());memoShift(vp());}finally{renderAgain=false;}}else plFit(vp());calFitMark(v);}hnMove(nm0,vp());   // v0.175 memoLines 가 메모 글자 크기(--plf)를 실제 칸 높이로 다시 정함 → 그 크기로 메모 글자를 한 번 더 자름 · 보이는 판은 "맞춤 끝" (옆 달 채우기가 다시 재서 글자가 바뀌어 보이던 것)
     }
-    glowCheck();calPrefetch();if(tab==='cal')calFillLater();
+    glowCheck();if(tab==='cal')calFillLater();
   }else if(tab==='colleague'){
     top.innerHTML=`<div class="hl"><button class="hb" data-act="back-set" aria-label="뒤로" style="font-size:28px">‹</button></div>${mid}<div class="hr">${todayBtn}</div>`;
     v.innerHTML=renderColleague();
@@ -179,21 +175,31 @@ function capPills(pl,mx){
   out[mx-1]=s.slice(0,i+1).replace('class="pl ','class="pl withmore ')+`<span class="pt">${s.slice(i+1,-6)}</span><i class="mc" role="img" aria-label="메모 ${n}개 더 있음"><b>${n>9?'9+':'+'+n}</b></i></div>`;
   return out;
 }
-// v0.99.2 명절 이름: 숫자 + 이름(한 글자) + 스티커 2개가 한 줄에 들어갈 만큼 칸이 넓으면 옆, 아니면 숫자 아래(.hnb) — 스티커가 작아지지 않게 (S23 성탄절)
-function holBeside(){
-  const z=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stz'))||14,cw=innerWidth/7-2;
-  return 20+12+2*z+8<=cw;
+/* v0.249 달력 칸 윗부분 (내 달력 · 가족 달력 · 직접 추가한 가족 달력이 같이 씀 · 시안 design/stk-place/v4-name.png)
+ * 스티커: 오른쪽 위 · 첫 줄 2개 + 둘째 줄 2개 · 크기는 늘 칸 폭의 25.5%
+ * 공휴일 이름: 스티커가 없으면 숫자 바로 옆 · 하나라도 있으면 숫자 아래 (자리는 이 둘뿐 · 글자는 안 줄임) */
+function dnHtml(num,cls,hol,nm,stk){
+  const n=nm?esc(nm):'',c=nm&&nm.length>3?' sm':'',a=stk.slice(0,2),b=stk.slice(2,4);
+  return `<div class="dn ${hol?'hol':''} ${cls}${a.length?' dns':''}"><span class="num">${num}</span>${n&&!a.length?`<span class="hn${c}">${n}</span>`:''}${a.length?`<span class="stp">${a.join('')}</span>`:''}</div>${n&&a.length?`<i class="hnb${c}">${n}</i>`:''}${b.length?`<div class="s2">${b.join('')}</div>`:''}`;
+}
+// 첫 스티커를 붙이거나 다 떼면 이름이 숫자 옆 ↔ 아래로 스르르 옮겨 감
+const hnSnap=v=>{const o={};if(tab==='cal'&&!renderAgain)v.querySelectorAll(`.track .panel[data-mk="${cur.y*12+cur.m}"] .cell :is(.hn,.hnb)`).forEach(e=>{const r=e.getBoundingClientRect();o[e.closest('.cell').dataset.k]=[e.classList.contains('hnb'),r.left+(e.classList.contains('hnb')?parseFloat(getComputedStyle(e).paddingLeft)||0:0),r.top];});return o;};
+function hnMove(o,p){
+  if(!Object.keys(o).length||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  p.querySelectorAll('.cell :is(.hn,.hnb)').forEach(e=>{const q=o[e.closest('.cell').dataset.k],b=e.classList.contains('hnb');if(!q||q[0]===b)return;
+    const r=e.getBoundingClientRect(),x=q[1]-r.left-(b?parseFloat(getComputedStyle(e).paddingLeft)||0:0),y=q[2]-r.top;
+    e.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:250,easing:'cubic-bezier(.2,.9,.25,1)'});});
 }
 function calPanel(y,m){
   const first=new Date(y,m,1),lead=leadOf(first);
   const rows=6;   // 항상 6주 (다음 달 첫 주까지 보여줌)
   const start=addDays(first,-lead),tk=fmt(new Date());
   let cells='';
-  const maxLines=lastLines=memoLines(),narrow=innerWidth<600;
+  const maxLines=lastLines=memoLines();
   let wl0=null;
   for(let i=0;i<rows*7;i++){
     if(i%7===0)wl0=sharing?null:perLanes(Array.from({length:7},(_,j)=>fmt(addDays(start,i+j))));
-    const d=addDays(start,i),k=fmt(d),sh=shiftOf(d),hol0=holName(k),hol=hol0||(ad('comp')?offHolName(k):''),chI=null,ch='',ov=S.overrides[k],dow=d.getDay();   // 회사 휴무일도 공휴일과 같은 모양(빨강)
+    const d=addDays(start,i),k=fmt(d),sh=shiftOf(d),hol0=holName(k),hol=hol0||(ad('comp')?offHolName(k):''),ov=S.overrides[k],dow=d.getDay();   // 회사 휴무일도 공휴일과 같은 모양(빨강)
     const cls=hol||dow===0?'sun':dow===6?'sat':'';
     const vm=visibleMemos(k),fam=vm.filter(x=>x.shared),mine=vm.filter(x=>!x.shared);
     const rcls=sharing?'':rqRing(S.requests.filter(r=>r.date===k&&(!r.srv||r.dir==='in')).map(r=>r.st==='applied'?{...r,st:'accepted'}:r));
@@ -209,21 +215,13 @@ function calPanel(y,m){
     if(wl0&&wl0.n){const ar=laneArrange(wl0.slot(k),pills,maxLines);if(ar.slots.length){pvH=ar.slots.some(x=>x&&x.m);pills.splice(0,pills.length,...ar.slots.map(x=>x==null?'<div class="pl pvl pve">&nbsp;</div>':x.memo!=null?x.memo:perPill(x,k,d)),...ar.rest);while(pills.length<maxLines)pills.push('<div class="pl pvl pve">&nbsp;</div>');}}   // 줄 수를 채워 칸마다 줄 높이가 같게 (띠가 계단 없이 이어짐)
     // 설정 줄 수(기본 3 · 태블릿 +1). 넘치면 마지막 줄 끝에 "+n" 칩
     if(pills.length>maxLines)pills.splice(0,pills.length,...capPills(pills,maxLines));
-    // 날짜 줄: 숫자 · 스티커 · 공휴일 이름. 좁은 칸에서 스티커와 겹치면 이름은 빼기 (날짜 줄 색으로 이미 보임)
     const stAll=sharing&&!shareStk?[]:stampsOn(k),pers=persOn(k),st0=pers?[]:stAll;
-    const hnHtml=hol?esc(shortHol(hol)):chI?ico(chI.emoji||'🏢')+(narrow?'':esc(ch)):'';
     // "공휴일엔 쉬어요"(상주): 쉬는 공휴일은 "휴" 자리에 공휴일 이름 (두 글자) → 날짜 줄엔 이름 안 씀
     const holTag=S.holRest&&hol&&isRest(sh)&&ov==null?holTagName(k,hol):'';
-    // 공휴일 이름: 자리가 되면 전부(개천절) → 모자라면 두 글자(개천) → 한 글자(개). 스티커가 있으면 숫자 옆(.h1), 없으면 오른쪽(.hn). 줄이기는 fitDn. 회사 휴무일은 지금처럼
-    const hFull=hol?shortHol(hol):'',hTwo=hol?holTwo(hol):'';
-    const below=!!hol&&!holTag&&st0.length>=2&&!holBeside();   // 커버 화면 · 스티커 2개 이상: 이름은 숫자 아래(.hnb) → 그날도 날짜 줄은 다른 날과 같은 모양
-    const hone=hol&&!holTag&&st0.length&&!below?(hFull.length>hTwo.length?hFull:hTwo):'',honeO=hone?holOne(hol):'';
-    const showHn=!!hnHtml&&!holTag&&(hol?!st0.length:(!narrow||!st0.length||st0.length<2));
-    const stRow=st0.slice(0,2),stMore=st0.slice(2);
 
     const tcc=pers||sh===''||sh===NONE_K?null:tColors(typeOf(sh)),cb=tcc?` style="--cb:${tcc.bg}"`:'';   // 칸 채우기 모양: 칸 전체를 근무 색으로 (v0.232 쉬는 근무도 색을 정했으면 · 기본 휴무는 색 없음)
-    cells+=`<div class="cell ${d.getMonth()===m?'':'out'}${pvH?' pvc':''} ${k===tk?'today':''} ${pers?'pers':''} ${stMore.length?'m3':''} ${rcls}" data-act="day" data-k="${k}"${cb}>
-      <i class="stz" data-act="stamp-dn" data-k="${k}"></i><div class="dn ${hol?'hol':ch?'chol':''} ${cls} ${hone?'h1r':''}"><span class="num">${d.getDate()}</span>${hone?`<span class="h1" data-f="${esc(hone)}" data-t2="${esc(hTwo)}" data-o="${esc(honeO)}">${esc(hone)}</span>`:''}${stRow.length?`<span class="stp">${stRow.map(x=>stampIcon(x,0)).join('')}</span>`:''}${showHn?`<span class="hn ${shortHol(hol).length>3&&hol?'sm':''}"${hol?` data-f="${esc(hFull)}" data-t2="${esc(hTwo)}" data-o="${esc(holOne(hol))}"`:''}>${hnHtml}</span>`:''}</div>${below?`<i class="hnb" data-o="${esc(holOne(hol))}">${esc(hTwo)}</i>`:''}${stMore.length?`<div class="s2">${stMore.map(x=>stampIcon(x,0)).join('')}</div>`:''}
+    cells+=`<div class="cell ${d.getMonth()===m?'':'out'}${pvH?' pvc':''} ${k===tk?'today':''} ${pers?'pers':''} ${rcls}" data-act="day" data-k="${k}"${cb}>
+      <i class="stz" data-act="stamp-dn" data-k="${k}"></i>${dnHtml(d.getDate(),cls,hol,holTag?'':shortHol(hol),st0.map(x=>stampIcon(x,0)))}
       <div class="bwrap">${pers?(stAll.length?`<div class="pstk n${stAll.length}">${stAll.slice(0,4).map(x=>stampIcon(x,0)).join('')}</div>`:''):bwrapHtml(d,k)}</div>
       <div class="pill-wrap${pills.length>=maxLines?' full':''}">${pills.join('')}</div>
     </div>`;
@@ -233,125 +231,6 @@ function calPanel(y,m){
     <div class="grid" style="grid-template-rows:repeat(${rows},1fr)">${cells}</div>
   </div>`;
 }
-// 글자 크기 · 칸 너비가 폰마다 달라서 직접 재 본다: 날짜 줄 안의 것이 칸 밖으로 나가면 줄이고, 그래도 나가면 두 번째 스티커를 아래 줄로
-// (시험) 두 자리 날짜 + 스티커 둘이어도 공휴일 이름 한 글자가 옆에 들어가도록 스티커를 딱 필요한 만큼만 줄여요 (달 전체 같은 크기 · 최소 9px)
-function fitStz(root){
-  const rt=document.documentElement;rt.style.removeProperty('--stz');
-  const stps=[...(root||document).querySelectorAll('.cell .dn>.stp')];   // 공휴일 이름이 없는 칸도 포함: 두 자리 날짜 + 스티커 둘이 같은 줄에 들어가도록 달 전체 크기를 맞춤
-  if(!stps.length)return;
-  const probe=()=>{const e=document.createElement('i');e.style.cssText='position:absolute;visibility:hidden;width:var(--stz)';document.body.appendChild(e);const w=e.getBoundingClientRect().width;e.remove();return w;};
-  // v0.127 버벅임: 칸마다 "글자 바꾸기 → 재기"를 번갈아 하면 칸 수만큼 화면 배치를 다시 계산함 → 바꾸기를 모두 먼저 · 재기를 모두 다음에 (배치 계산 한 번)
-  const cells=stps.map(stp=>{const dn=stp.parentNode,h1=dn.querySelector('.h1');return {stp,dn,h1,t:h1?h1.textContent:''};});
-  const measure=()=>{let need=0;
-    cells.forEach(c=>{if(c.h1)c.h1.textContent=c.h1.dataset.t2||c.t;});   // 스티커 크기는 두 글자 이름 기준 (전부 보이는 이름 때문에 스티커가 작아지지 않게)
-    cells.forEach(({stp,dn})=>{
-      const padR=parseFloat(getComputedStyle(dn).paddingRight)||0,lastE=dn.lastElementChild;
-      const ov=dn.clientWidth>0?(lastE.offsetLeft+lastE.offsetWidth)-(dn.clientWidth-padR):0;
-      if(ov>1.5)need=Math.max(need,(ov-1)/Math.max(1,stp.children.length));   // v0.121 1.5px 까지는 오른쪽 여백(5px) 안이라 안 보임 (이모지 폭이 반올림으로 1px 튐)
-    });
-    cells.forEach(c=>{if(c.h1)c.h1.textContent=c.t;});   // 자리 계산은 옮김 · 배율(모양 조정)을 빼고 원래 자리로
-    return need;};
-  let cur=probe();const orig=cur;
-  for(let i=0;i<14;i++){   // v0.121 이모지 글자 크기는 딱 비례하지 않아서(몇 번 줄여도 조금 남음) 최소 0.4px 씩은 줄여 감
-    const need=measure();if(need<=0)return;
-    const nx=Math.min(Math.floor((cur-need-.3)*10)/10,Math.floor((cur-.4)*10)/10);
-    if(nx<9){rt.style.removeProperty('--stz');return;}   // 9px 아래로는 안 줄임 (그래도 안 들어가면 원래대로 이름을 뺌)
-    cur=nx;rt.style.setProperty('--stz',cur+'px');
-  }
-  if(measure()>0)rt.style.removeProperty('--stz');
-}
-// v0.128 스티커 크기 원인 보기 (설정 › 모양 조정 · 열 때만 계산): 기본 크기에서 칸마다 넘치는 만큼 → 그 칸이 들어가는 크기 · 가장 빡빡한 날 = 원인 · 다음 날 = 대책
-function stzDiag(){
-  const host=$('#view');if(!host||!(host.clientWidth>0))return null;
-  const rt=document.documentElement,saved=rt.style.getPropertyValue('--stz');
-  const probe=document.createElement('div');probe.style.cssText=`position:fixed;left:0;top:0;width:${host.clientWidth}px;visibility:hidden;pointer-events:none;overflow:hidden`;
-  const mk=cur.y*12+cur.m,ll=lastLines;let html='';
-  for(let d=-stzR();d<=stzR();d++){const v=mk+d;if(v<MIN_M||v>MAX_M)continue;html+=`<div class="panel">${calPanel(Math.floor(v/12),v%12)}</div>`;}
-  lastLines=ll;probe.innerHTML=`<div class="track">${html}</div>`;host.appendChild(probe);
-  const pr=document.createElement('i');pr.style.cssText='position:absolute;visibility:hidden;width:var(--stz)';
-  try{
-    rt.style.removeProperty('--stz');document.body.appendChild(pr);const base=pr.getBoundingClientRect().width;
-    const cells=[...probe.querySelectorAll('.cell .dn>.stp')].map(stp=>{const dn=stp.parentNode,h1=dn.querySelector('.h1'),c=stp.closest('.cell');return {stp,dn,h1,t:h1?h1.textContent:'',k:c&&c.dataset.k||''};});
-    cells.forEach(c=>{if(c.h1)c.h1.textContent=c.h1.dataset.t2||c.t;});
-    const ico=e=>e.tagName&&e.tagName.toLowerCase()==='svg'?'💊':(e.tagName==='IMG'||(e.querySelector&&e.querySelector('img')))?'🖼':(e.textContent||'').trim()||'⭐';
-    const seen=new Set(),list=[];
-    cells.forEach(c=>{if(!c.k||seen.has(c.k))return;seen.add(c.k);
-      const padR=parseFloat(getComputedStyle(c.dn).paddingRight)||0,last=c.dn.lastElementChild;
-      const ov=c.dn.clientWidth>0?(last.offsetLeft+last.offsetWidth)-(c.dn.clientWidth-padR):0,n=Math.max(1,c.stp.children.length),need=ov>1.5?(ov-1)/n:0;
-      list.push({k:c.k,n:c.stp.children.length,need,fit:Math.max(9,base-need-.3),ic:[...c.stp.children].map(ico).join(' '),two:+c.k.slice(8)>=10,hol:!!(c.h1&&c.t)});});
-    cells.forEach(c=>{if(c.h1)c.h1.textContent=c.t;});
-    list.sort((a,b)=>a.fit-b.fit);
-    return {base,cur:parseFloat(saved)||base,list};
-  }catch(e){return null;}finally{pr.remove();probe.remove();if(saved)rt.style.setProperty('--stz',saved);else rt.style.removeProperty('--stz');}
-}
-function stzDiagHtml(){
-  const d=stzDiag();if(!d||!d.list.length)return '';
-  const md=k=>`${+k.slice(5,7)}월 ${+k.slice(8)}일`,L=d.list,t0=L[0],t1=L.find(x=>x.k!==t0.k&&x.fit>t0.fit+.05);
-  const pct=Math.round((1-d.cur/d.base)*100);
-  const why=x=>`${x.two?'두 자리':'한 자리'} 날짜${x.hol?' + 공휴일 이름':''} + 날짜 옆 스티커 ${x.n}개 (${x.ic})`;
-  let h=`<div class="sdg"><b>지금 ${d.cur.toFixed(1)}px</b> · 기본 ${d.base.toFixed(1)}px${pct>0?` → <b>기본보다 ${pct}% 작아요</b>`:' → 기본 크기 그대로예요'}</div>`;
-  if(t0.need>0){
-    h+=`<button class="sdg-go" data-act="stz-go" data-k="${t0.k}">원인: <b>${md(t0.k)}</b> — ${esc(why(t0))} ›</button>`;
-    const nx=t1?Math.min(d.base,t1.fit):d.base,grow=Math.round((nx/d.cur-1)*100);
-    h+=`<div class="sdg">대책: ${grow>0?`이 날 날짜 옆 스티커를 하나 줄이면 → <b>약 ${grow}% 커져요</b>${t1&&t1.need>0?` (다음으로 빡빡한 날: ${md(t1.k)})`:''}`:'이 날을 줄여도 다른 날이 비슷하게 빡빡해서 거의 안 변해요'}</div>`;
-  }else h+=`<div class="sdg">빡빡한 칸이 없어요 (모든 칸에 기본 크기로 들어가요)</div>`;
-  h+=`<div class="sdg" style="margin-top:6px">크기 맞추는 범위 (${S.stzMode==='3'?'앞뒤 3달':'그 달만'} · ${md(fmt(new Date(cur.y,cur.m,1))).replace(/ 1일$/,'')} 기준)</div>
-    <div class="chips"><button class="${S.stzMode==='3'?'':'on'}" data-act="stz-mode" data-v="m">달마다 따로 (최대한 크게)</button><button class="${S.stzMode==='3'?'on':''}" data-act="stz-mode" data-v="3">앞뒤 3달 같은 크기</button></div>`;
-  return h;
-}
-// 스티커 크기는 "보는 달 앞뒤 3달(7달)"에서 가장 빡빡한 칸 기준으로 한 번에 맞춤 → 달을 넘겨도(명절이 있는 달 · 없는 달) 크기가 안 바뀜.
-// 보이지 않는 곳에 7달을 그려서 재고(visibility:hidden) 바로 지움
-const STZ_KEY='eonjeswieo:stz';let stzP=null;
-function stzStore(){if(!stzP){try{stzP=JSON.parse(localStorage.getItem(STZ_KEY)||'{}');if(!isObj(stzP))stzP={};}catch(e){stzP={};}}return stzP;}
-function strHash(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return h+':'+t.length;}
-const stzCache={};let stzUse,stzDirty=false,stzFitW=0,stzFitKey='';
-const stzKey=()=>`${tuneAppKey()}|${Math.round(innerWidth)}|${cur.y*12+cur.m}|${S.fontScale}|${S.calLook}|${S.stzMode||''}`;
-const stzR=()=>S.stzMode==='3'?3:0;
-var calMemo=null;
-const stzPanels=v=>{try{const tr=v&&v.querySelector('#track');if(tr)[...tr.children].forEach(p=>{if(p.firstElementChild)stzPanel(p,+p.dataset.mk);});}catch(err){}finally{calMemo=null;}};   // v0.134 판마다 그 달 크기   // v0.128 스티커 크기 기준: 앞뒤 3달(기본 · 달을 넘겨도 크기 같음) / 'm' = 그 달만(달마다 최대한 크게)
-function stzWindow(host){
-  host=host||$('#view');if(!host)return;
-  const rt=document.documentElement,main=host.id==='view';
-  if(main&&stzUse!==undefined){if(stzUse)rt.style.setProperty('--stz',stzUse);else rt.style.removeProperty('--stz');return;}   // 접고 펼 때 전에 맞춘 값을 바로 씀
-  const w=host.clientWidth||innerWidth;
-  if(document.hidden||!(w>0)){stzDirty=true;return;}   // 지금은 잴 수 없음(앱이 뒤에 있음) → 지금 값 그대로, 돌아오면 다시
-  const probe=document.createElement('div');
-  probe.style.cssText=`position:fixed;left:0;top:0;width:${host.clientWidth||innerWidth}px;visibility:hidden;pointer-events:none;overflow:hidden;height:0`;
-  const mk=cur.y*12+cur.m;let html='';
-  for(let d=-stzR();d<=stzR();d++){const v=mk+d;if(v<MIN_M||v>MAX_M)continue;html+=`<div class="panel">${calPanel(Math.floor(v/12),v%12)}</div>`;}
-  // v0.127 버벅임: 같은 화면 조건(stzKey) · 같은 7달 내용이면 전에 잰 크기를 그대로 씀 (폰에 저장 → 앱을 다시 켜도 안 잼). 내용이 바뀌었을 때만 다시 잼
-  const sk=main?stzKey():'',sh=main?strHash(html.replace(/\bpc\d+/g,'').replace(/ (class|style)="[^"]*"/g,'')):0,SP=main?stzStore():null,se=SP&&SP[sk];
-  if(se&&se.h===sh){if(se.v)rt.style.setProperty('--stz',se.v);else rt.style.removeProperty('--stz');stzCache[sk]=se.v;stzFitW=innerWidth;stzFitKey=tuneAppKey();stzDirty=false;return;}
-  probe.innerHTML=`<div class="track">${html}</div>`;
-  host.appendChild(probe);
-  try{
-    probe.style.height='auto';
-    const c0=probe.querySelector('.cell');
-    if(c0&&!(c0.clientWidth>0)){stzDirty=true;return;}   // 칸 폭을 못 읽으면 재지 않음 (재면 크기를 지워 큰 기본값이 됨)
-    fitStz(probe);
-    if(main){const v=rt.style.getPropertyValue('--stz');stzCache[sk]=v;stzFitW=innerWidth;stzFitKey=tuneAppKey();stzDirty=false;
-      try{SP[sk]={h:sh,v,t:Date.now()};const ks=Object.keys(SP);if(ks.length>40)ks.sort((a,b)=>SP[a].t-SP[b].t).slice(0,ks.length-40).forEach(k=>delete SP[k]);localStorage.setItem(STZ_KEY,JSON.stringify(SP));}catch(e){}}
-  }finally{probe.remove();}
-}
-// v0.134 "달마다 따로"(기본): 달력 판(.panel)마다 그 달 크기를 따로 달아 둠 → 옆 달이 미끄러져 들어오는 동안에도 제 크기 (도착한 뒤 스티커 · 메모가 툭 바뀌던 것)
-function stzMonth(mk){
-  const host=$('#view');if(!host)return null;
-  const key=`${tuneAppKey()}|${Math.round(innerWidth)}|${mk}|${S.fontScale}|${S.calLook}|${S.stzMode||''}`;
-  const ll=lastLines,ph=calMemo&&calMemo[mk],html=`<div class="panel">${ph!=null?ph:calPanel(Math.floor(mk/12),mk%12)}</div>`;lastLines=ll;   // (calPanel 이 메모 줄 수 lastLines 를 바꿈 → 다시 그릴지 판단이 틀어지지 않게 되돌림)
-  const sh=strHash(html.replace(/\bpc\d+/g,'').replace(/ (class|style)="[^"]*"/g,'')),SP=stzStore(),se=SP[key];   // v0.135 속성(선택 · 오늘 표시 등)은 빼고 글자 · 그림만 비교 → 날짜를 고를 때마다 다시 재지 않음
-  if(se&&se.h===sh)return se.v;
-  if(document.hidden||!((host.clientWidth||innerWidth)>0))return se?se.v:null;
-  const rt=document.documentElement,saved=rt.style.getPropertyValue('--stz'),probe=document.createElement('div');
-  probe.style.cssText=`position:fixed;left:0;top:0;width:${host.clientWidth||innerWidth}px;visibility:hidden;pointer-events:none;overflow:hidden`;
-  probe.innerHTML=`<div class="track">${html}</div>`;host.appendChild(probe);
-  try{
-    const c0=probe.querySelector('.cell');if(c0&&!(c0.clientWidth>0))return se?se.v:null;
-    fitStz(probe);const v=rt.style.getPropertyValue('--stz');
-    try{SP[key]={h:sh,v,t:Date.now()};const ks=Object.keys(SP);if(ks.length>40)ks.sort((a,b)=>SP[a].t-SP[b].t).slice(0,ks.length-40).forEach(k=>delete SP[k]);localStorage.setItem(STZ_KEY,JSON.stringify(SP));}catch(e){}
-    return v;
-  }catch(e){return null;}finally{probe.remove();if(saved)rt.style.setProperty('--stz',saved);else rt.style.removeProperty('--stz');}
-}
-function stzPanel(el,mk){if(!el)return;if(S.stzMode==='3'){el.style.removeProperty('--stz');return;}const v=stzMonth(mk);if(v==null)el.style.removeProperty('--stz');else el.style.setProperty('--stz',v||'var(--stz0)');}
 /* 1/2 배지 크기 맞춤: 실제로 그려진 글자 크기(웹뷰 최소 글자 · 큰 글씨가 곱해진 값)를 재서, 스티커 크기의 .36 배가 되도록 배율을 정함 */
 function cbFit(){
   const bs=document.querySelectorAll('.sx .cb');if(!bs.length)return;
@@ -377,61 +256,10 @@ function memoShift(root){
     w.style.translate=`0 ${Math.min(y*0.12*c.clientHeight,free).toFixed(1)}px`;   // (바닥에서 막히니까 범위를 넓힘: 3 이면 칸 높이의 36% · 1줄 메모도 바닥까지)
   });
 }
-function fitDn(root,keepStz){
-  if(!keepStz)fitStz(root);   // (keepStz: 조정 화면 미리보기 — 스티커 크기는 한 달 전체로 이미 맞춰 둠)
-  const over=dn=>{
-    const last=dn.lastElementChild;if(!last)return false;
-    const padR=parseFloat(getComputedStyle(dn).paddingRight)||0;
-    return dn.clientWidth>0&&last.offsetLeft+last.offsetWidth>dn.clientWidth-padR+1.5;   // 모양 조정의 옮김 · 배율은 빼고 원래 자리로 잼
-  };
-  // v0.135 렉: 먼저 모두 원래대로(쓰기) → 한 번에 재기(읽기) → 넘치는 칸만 하나씩 맞춤 (칸마다 쓰기 · 읽기를 번갈아 하면 칸 수만큼 화면 배치를 다시 함)
-  const all=[...(root||document).querySelectorAll('.cell .dn>.stp')].map(stp=>({stp,dn:stp.parentNode,h1:stp.parentNode.querySelector('.h1')}));
-  all.forEach(({stp,h1})=>{if(h1&&h1.dataset.f&&h1.textContent!==h1.dataset.f)h1.textContent=h1.dataset.f;if(stp.style.left)stp.style.left='';});
-  const bad=all.filter(({stp,dn,h1})=>{if(over(dn))return true;const f=stp.firstElementChild;if(!h1||!f)return false;const a=h1.getBoundingClientRect(),b=f.getBoundingClientRect();return a.width>0&&b.width>0&&a.right>b.left+.5;});
-  bad.map(x=>x.stp).forEach(stp=>{
-    const dn=stp.parentNode,h1=dn.querySelector('.h1');
-    // 공휴일 이름은 늘 숫자 옆: 자리가 되면 두 글자 → 안 되면 한 글자 → 그래도 넘치면 스티커를 하나씩 아래 줄로 (이름을 숫자 아래로 내리지 않음). 스티커 크기는 달 전체가 같음
-    const toS2=()=>{
-      const kids=stp.children;if(kids.length<(h1?1:2))return false;   // 스티커를 아래 줄로 (이름이 없는 날은 스티커 하나는 남김)
-      const cell=dn.closest('.cell');let s2=cell.querySelector('.s2');
-      if(s2&&s2.children.length>=2)return false;   // 둘째 줄은 2개까지 (더 내리면 칸 왼쪽 밖으로 넘침)
-      if(!s2){s2=document.createElement('div');s2.className='s2';const ref=cell.querySelector('.hnb')||dn;ref.after(s2);cell.classList.add('m3');}
-      s2.insertBefore(kids[kids.length-1],s2.firstChild);return true;
-    };
-    // 모양 조정(옮김 · 배율)으로 스티커가 이름 쪽으로 다가와 겹치는 경우도 보이는 자리(getBoundingClientRect)로 재서 같은 순서로 처리 — 조정할 때마다 2글자 → 1글자 → 스티커 아래 줄을 다시 계산
-    const clash=()=>{const f=stp.firstElementChild;if(!h1||!f)return false;const a=h1.getBoundingClientRect(),b=f.getBoundingClientRect();return a.width>0&&b.width>0&&a.right>b.left+.5;};   // (닿기만 하는 건 겹침이 아님 — 실제로 겹칠 때만)
-    if(h1){
-      if(h1.dataset.f)h1.textContent=h1.dataset.f;   // 다시 맞출 때는 전부부터
-      if((over(dn)||clash())&&h1.dataset.t2&&h1.textContent!==h1.dataset.t2)h1.textContent=h1.dataset.t2;   // 전부 → 두 글자
-      if((over(dn)||clash())&&h1.dataset.o&&h1.textContent!==h1.dataset.o)h1.textContent=h1.dataset.o;   // → 한 글자
-      while((over(dn)||clash())&&toS2()){}
-    }
-    if(over(dn))toS2();
-    // 둘째 줄까지 찼는데도 첫 줄이 칸 오른쪽 밖으로 넘치면(좁은 칸에 날짜 + 이름 + 스티커 둘) 넘친 만큼 안으로 당김 → 1/2 배지가 칸 끝에서 잘리지 않고 둘째 줄과 오른쪽 끝이 같음 (이름 위에 살짝 겹쳐 붙음)
-    stp.style.left='';const ov=over(dn)?stp.offsetLeft+stp.offsetWidth-(dn.clientWidth-(parseFloat(getComputedStyle(dn).paddingRight)||0)):0;
-    if(ov>.5){stp.style.position='relative';stp.style.left=(-ov).toFixed(1)+'px';}
-  });
-  // 둘째 줄 스티커(.s2)도 첫 줄과 같은 오른쪽 여백 · 간격 · 배율 기준점 → 위아래가 가지런하고 간격 · 크기 조정이 두 줄에 똑같이 먹음
-  (root||document).querySelectorAll('.cell>.s2').forEach(s2=>{
-    const cell=s2.parentNode,dn=cell.querySelector('.dn'),stp=dn&&dn.querySelector('.stp');if(!dn)return;
-    const pr=getComputedStyle(dn).paddingRight;
-    s2.style.paddingRight=pr;s2.style.transformOrigin=`calc(100% - ${pr}) center`;
-    if(stp)s2.style.columnGap=getComputedStyle(stp).columnGap;
-  });
-  // 숫자 아래 이름(.hnb)이 아래 줄 스티커(.s2)와 부딪히면 한 글자
-  (root||document).querySelectorAll('.cell>.hnb').forEach(hb=>{
-    const dn=hb.parentNode.querySelector('.dn'),num=dn&&dn.querySelector('.num');if(num)hb.style.left=(dn.offsetLeft+num.offsetLeft)+'px';   // 숫자 시작 위치에 맞춤
-    if(hb.dataset.t2==null)hb.dataset.t2=hb.textContent;else hb.textContent=hb.dataset.t2;   // (다시 맞출 때는 두 글자부터)
-    const s2=hb.parentNode.querySelector(':scope>.s2'),f=s2&&s2.firstElementChild;if(!f)return;
-    if(hb.getBoundingClientRect().right>f.getBoundingClientRect().left+1.5&&hb.dataset.o)hb.textContent=hb.dataset.o;   // (스티커 상자 가장자리에 살짝 닿는 건 괜찮음 — 그림은 상자보다 안쪽)
-  });
-  // 스티커 없는 날의 공휴일 이름(.hn): 자리가 되면 전부 → 두 글자 → 한 글자 ("개…"처럼 잘리지 않게)
-  (root||document).querySelectorAll('.cell .dn>.hn[data-f]').forEach(hn=>{
-    hn.textContent=hn.dataset.f;
-    const ov=()=>hn.clientWidth>0&&hn.scrollWidth>hn.clientWidth+.5;
-    if(ov()&&hn.dataset.t2)hn.textContent=hn.dataset.t2;
-    if(ov()&&hn.dataset.o)hn.textContent=hn.dataset.o;
-  });
+// 숫자 옆 공휴일 이름이 칸 밖으로 나가면(좁은 폰의 "25 성탄절") 자르지 않고 글자만 줄임 · 재기를 모두 한 뒤 바꿈
+function fitDn(root){
+  const L=[...(root||document).querySelectorAll('.cell .dn>.hn')];L.forEach(e=>{if(e.style.getPropertyValue('--hk'))e.style.removeProperty('--hk');});
+  L.map(e=>[e,e.offsetWidth,e.parentNode.clientWidth-e.offsetLeft-2]).forEach(([e,w,a])=>{if(w>0&&a>0&&w>a)e.style.setProperty('--hk',Math.max(.72,a/w).toFixed(3));});
   cbFit();plFit(root);
 }
 /* 메모 줄: ① "+n" 크기 — 실제로 그려진 10px 글자 높이를 재서 메모 글자의 .9 배가 되도록 배율 · 폭을 정함 ② 글자가 칸 폭에 잘린 줄에만 .cut (끝에 작은 점 세 개) */
@@ -476,7 +304,7 @@ function plCut(ts){   // 여러 줄을 한꺼번에: 재기 → 글자 간격 �
 }
 function renderCal(){
   const mk=cur.y*12+cur.m;
-  calMemo={};const at=v=>(calMemo[v]=calPanel(Math.floor(v/12),v%12));   // v0.135 렉: 방금 그린 판 글을 스티커 크기 재기에 그대로 씀 (같은 달을 두 번 만들지 않음)
+  const at=v=>calPanel(Math.floor(v/12),v%12);
   const pn=(v,h)=>`<div class="panel" data-mk="${v}" style="order:${CAL_R+v-mk}">${h}</div>`;   // v0.138 앞뒤 3달씩 (문서 순서 = 앞 · 지금 · 다음 · 나머지 → 지금 달은 늘 두 번째 · 보이는 순서는 order) · 먼 판은 조금 뒤에 채움
   return `<div class="track" id="track">${pn(mk-1,mk>MIN_M?at(mk-1):'')}${pn(mk,at(mk))}${pn(mk+1,mk<MAX_M?at(mk+1):'')}${calFar(mk).map(v=>pn(v,'')).join('')}</div>
     ${paint?paintBar():''}`;
@@ -644,7 +472,7 @@ function todayGo(){
   if(to===from)return;
   if(!tr||tab!=='cal'){setCur(y,m);render();return;}
   const dir=to>from?1:-1,pn=[...tr.children].find(p=>+p.dataset.mk===from+dir);
-  if(pn&&Math.abs(to-from)>1){pn.innerHTML=calPanel(y,m);try{stzPanel(pn,to);fitDn(pn,true);memoShift(pn);}catch(e){}}
+  if(pn&&Math.abs(to-from)>1){pn.innerHTML=calPanel(y,m);try{fitDn(pn);memoShift(pn);}catch(e){}}
   busy=true;glowStop();
   calAnim(tr,dir,()=>{busy=false;setCur(y,m);render();todayQ=false;});   // (그 사이 또 누른 것은 이미 오늘이라 버림)
 }

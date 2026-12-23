@@ -573,7 +573,7 @@ try{new MutationObserver(a11ySoon).observe(document.body,{childList:true,subtree
 const bootStep=f=>{try{f();}catch(e){try{window.__logErr&&window.__logErr(e&&e.message,'boot');}catch(x){}}};
 bootStep(applyTheme);bootStep(applyFont);bootStep(applyBand);
 let bootOk=true;
-try{render=pfWrap('다시 그리기(render)',render);fitDn=pfWrap('글자 · 스티커 맞추기',fitDn);calFill=pfWrap('옆 달 그리기',calFill);stzWindow=pfWrap('스티커 크기 재기',stzWindow);widgetSync=pfWrap('위젯 자료 읽기',widgetSync);a11yPass=pfWrap('접근성 정리',a11yPass);glowFrame=pfWrap('오늘 빛',glowFrame);calShiftFast=pfWrap('달 넘김 정리',calShiftFast);plFit=pfWrap('메모 글자 자르기',plFit);memoShift=pfWrap('메모 위치',memoShift);}catch(e){}
+try{render=pfWrap('다시 그리기(render)',render);fitDn=pfWrap('글자 · 스티커 맞추기',fitDn);calFill=pfWrap('옆 달 그리기',calFill);widgetSync=pfWrap('위젯 자료 읽기',widgetSync);a11yPass=pfWrap('접근성 정리',a11yPass);glowFrame=pfWrap('오늘 빛',glowFrame);calShiftFast=pfWrap('달 넘김 정리',calShiftFast);plFit=pfWrap('메모 글자 자르기',plFit);memoShift=pfWrap('메모 위치',memoShift);}catch(e){}
 pf('첫 그리기 시작');
 try{render();}catch(e){bootOk=false;try{window.__logErr&&window.__logErr(e&&e.message,'render');window.__crash&&window.__crash(e&&e.message);}catch(x){}}
 bootStep(pushAlarmsToNative);bootStep(pushRemindersToNative);bootStep(pushWidgetToNative);

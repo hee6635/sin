@@ -428,11 +428,11 @@ function manGrid(m){
   let cells='';
   for(let i=0;i<rows*7;i++){
     const d=addDays(start,i),k=fmt(d),hol=holName(k),dow=d.getDay();
-    const sk=manStk(m,k,true),below=!!hol&&sk.length>=2&&!holBeside(),hone=hol&&sk.length&&!below?holOne(hol):'',row=sk.slice(0,2),more=sk.slice(2),note=manNotes(m,k);
+    const sk=manStk(m,k,true),note=manNotes(m,k);
     let band='';
     if(m.kind==='shift'){const sh=famShift(m,d),c=tColors(typeOf(sh)),ps=famShift(m,addDays(d,-1)),ns=famShift(m,addDays(d,1));band=c&&!isRest(sh)&&(ps===sh||ns===sh)?`<i class="band ${ps===sh?'jl':''} ${ns===sh?'jr':''}" style="--tb:${c.bg}"></i>`:'';}
     const cbg=manCellBg(m,d);
-    cells+=`<div class="cell ${d.getMonth()===mo?'':'out'} ${k===tk?'today':''} ${more.length?'m3':''}" data-act="man-day" data-k="${k}"${cbg?` style="--cb:${cbg}"`:''}><div class="dn ${hol?'hol':''} ${hol||dow===0?'sun':dow===6?'sat':''} ${hone?'h1r':''}"><span class="num">${d.getDate()}</span>${hone?`<span class="h1">${esc(hone)}</span>`:''}${row.length?`<span class="stp">${row.map(x=>manIc(x,hone?12:13)).join('')}</span>`:''}${!sk.length&&hol&&shortHol(hol)?`<span class="hn ${shortHol(hol).length>3?'sm':''}">${esc(shortHol(hol))}</span>`:''}</div>${below?`<i class="hnb" data-o="${esc(holOne(hol))}">${esc(holTwo(hol))}</i>`:''}${more.length?`<div class="s2">${more.map(x=>manIc(x,12)).join('')}</div>`:''}<div class="bwrap">${band}${manBadge(m,d,m.ov&&m.ov[k]?'<i class="dot"></i>':'')}</div>${note.length?`<div class="pill-wrap">${note.slice(0,3).map((x,i)=>`<div class="pl">${i===2&&note.length>3?`<span class="pt">${esc(x)}</span> +${note.length-2}`:esc(x)}</div>`).join('')}</div>`:''}</div>`;
+    cells+=`<div class="cell ${d.getMonth()===mo?'':'out'} ${k===tk?'today':''}" data-act="man-day" data-k="${k}"${cbg?` style="--cb:${cbg}"`:''}>${dnHtml(d.getDate(),hol||dow===0?'sun':dow===6?'sat':'',hol,shortHol(hol),sk.map(x=>manIc(x,13)))}<div class="bwrap">${band}${manBadge(m,d,m.ov&&m.ov[k]?'<i class="dot"></i>':'')}</div>${note.length?`<div class="pill-wrap">${note.slice(0,3).map((x,i)=>`<div class="pl">${i===2&&note.length>3?`<span class="pt">${esc(x)}</span> +${note.length-2}`:esc(x)}</div>`).join('')}</div>`:''}</div>`;
   }
   return `<div class="calwrap"><div class="dow">${dowHead()}</div><div class="grid" style="grid-template-rows:repeat(${rows},1fr)">${cells}</div></div>`;
 }
