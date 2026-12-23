@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="방문 / 재택">
+  <path d="M8.5 23.5L24 10.5l15.5 13" fill="none" stroke="#16A34A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 21.5V35.5c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V21.5L24 12.2 13 21.5z" fill="#16A34A"/>
+  <rect x="22.1" y="20.5" width="3.8" height="11.5" rx="1.2" fill="#FFFFFF"/>
+  <rect x="18.25" y="24.35" width="11.5" height="3.8" rx="1.2" fill="#FFFFFF"/>
+</svg>

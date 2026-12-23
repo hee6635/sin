@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="이송 / 동승">
+  <rect x="20.5" y="11" width="5" height="3.2" rx="1.4" fill="#DC2626"/>
+  <path d="M9.5 16.5c0-1.4 1.1-2.5 2.5-2.5h16.5c1.4 0 2.5 1.1 2.5 2.5V31H9.5V16.5z" fill="#DC2626"/>
+  <path d="M31 19h5.2c1 0 1.9.6 2.3 1.5l2 4.5V31H31V19z" fill="#DC2626"/>
+  <polygon points="32.5,20.8 36.2,20.8 37.8,24.5 32.5,24.5" fill="#FFFFFF"/>
+  <rect x="18.2" y="17.5" width="3.2" height="9.2" rx="1" fill="#FFFFFF"/>
+  <rect x="15.2" y="20.5" width="9.2" height="3.2" rx="1" fill="#FFFFFF"/>
+  <circle cx="16" cy="33" r="4" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.6"/>
+  <circle cx="34" cy="33" r="4" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.6"/>
+</svg>

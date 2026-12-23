@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="지원 / 파견">
+  <path d="M13 17.5h18m0 0l-4.2-4.2M31 17.5l-4.2 4.2" fill="none" stroke="#0F9D8A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M35 28.5H17m0 0l4.2-4.2M17 28.5l4.2 4.2" fill="none" stroke="#0F9D8A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="29.5" y="30" width="9.5" height="3.2" rx="1.2" fill="#0F9D8A"/>
+  <rect x="32.65" y="26.85" width="3.2" height="9.5" rx="1.2" fill="#0F9D8A"/>
+</svg>
