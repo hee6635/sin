@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="학교">
+  <line x1="24" y1="6.5" x2="24" y2="14" stroke="#784AA8" stroke-width="2.4" stroke-linecap="round"/>
+  <polygon points="24,7 31,9.5 24,12" fill="#9061C2"/>
+  <polygon points="24,12.5 34.5,20 13.5,20" fill="#784AA8"/>
+  <rect x="7" y="21.5" width="34" height="18.5" rx="2.5" fill="#9061C2"/>
+  <rect x="15.5" y="19" width="17" height="21" fill="#A475D6"/>
+  <circle cx="24" cy="24.5" r="3" fill="#FFFFFF"/>
+  <path d="M24 22.8v1.8l1.2.8" fill="none" stroke="#784AA8" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M20.5 40v-6.5c0-1.9 1.6-3.5 3.5-3.5s3.5 1.6 3.5 3.5V40h-7z" fill="#FFFFFF"/>
+  <rect x="10" y="25.5" width="3.5" height="4" rx="0.8" fill="#FFFFFF"/>
+  <rect x="10" y="32" width="3.5" height="4" rx="0.8" fill="#FFFFFF"/>
+  <rect x="34.5" y="25.5" width="3.5" height="4" rx="0.8" fill="#FFFFFF"/>
+  <rect x="34.5" y="32" width="3.5" height="4" rx="0.8" fill="#FFFFFF"/>
+</svg>
