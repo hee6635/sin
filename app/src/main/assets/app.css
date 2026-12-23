@@ -2100,3 +2100,28 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .fsec.tghd .tgnav button{width:32px;height:28px;font-size:20px;line-height:1;color:var(--muted);background:none;border:0}
 .fsec.tghd .tgnav button[disabled]{opacity:.3}
 .fsec.tghd .tgnow{font-size:12px;font-weight:800;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg));border:0;border-radius:10px;padding:3px 9px}
+
+/* ===== v0.245 알람 · 근무 패턴 미리보기 · 설정 ===== */
+.alsh{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 4px;margin-top:20px}
+.alsh .tchip{min-width:0;gap:7px}.alsh .badge.tc{width:42px;height:42px;font-size:16px}
+.alsh .tchip small{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.alsh .tchip.on .badge{opacity:1;box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px var(--accent)!important}.alsh .tchip.on small{color:var(--accent);font-weight:800}
+.badge.tc.evb{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--bg);color:var(--accent);box-shadow:inset 0 0 0 1px var(--line)}
+.np .nphero .npseg{background:transparent}.np .nphero .npseg.alwho{margin-top:18px}
+.badge.sm.evd{background:color-mix(in srgb,var(--fg) 8%,transparent)!important;color:color-mix(in srgb,var(--fg) 60%,var(--bg))!important;width:auto;padding:0 8px;border-radius:999px;font-size:11.5px}
+.ac2 .anx{font-size:14px;font-weight:500;color:color-mix(in srgb,var(--fg) 62%,var(--bg))}.ac2 .anx b{font-weight:700;color:color-mix(in srgb,var(--fg) 85%,var(--bg))}
+.alw .list-header{align-items:center}.alw .list-header .all-off{padding:12px 10px;margin:-12px -10px;font:inherit;color:inherit;background:none;border:0}
+.alempty .btn{margin-top:14px;min-width:150px}
+.np .npsub .chips button{border-radius:999px;background:color-mix(in srgb,var(--fg) 5%,transparent);color:color-mix(in srgb,var(--fg) 55%,var(--bg));border:0;font-weight:600}
+.np .npsub .chips button.on{background:var(--bg);color:var(--acc-ink);font-weight:700;box-shadow:0 0 0 1.5px var(--accent)}
+.elx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#pop .mh2{font-size:19px;font-weight:700;padding:18px 20px 10px}
+.prbox .prd{flex:1;min-width:0;height:48px;border-radius:14px;background:var(--surface);font-size:16px;font-weight:600;color:var(--fg);white-space:nowrap}
+.patbar{position:absolute;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(15,23,42,.12);padding:18px 18px calc(16px + env(safe-area-inset-bottom));animation:patbar .3s cubic-bezier(.2,.9,.25,1)}
+.patbar b{display:block;font-size:17px;font-weight:700;margin:0 4px 14px}.patbar>div{display:grid;grid-template-columns:1fr 1.4fr 1.6fr;gap:10px}.patbar .btn{padding:0;height:50px;white-space:nowrap}
+@keyframes patbar{from{transform:translateY(100%)}to{transform:none}}
+.pg-b:has(+.patbar){padding-bottom:150px}
+@media (prefers-reduced-motion:reduce){.patbar{animation:none}}
+.adr .pl2 svg{vertical-align:-3px;margin-left:4px;color:var(--muted)}
+.tchip.otc .otb{display:inline-flex;align-items:center;justify-content:center}
+.mtips+.mtips{margin-top:10px}

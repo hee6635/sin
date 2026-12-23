@@ -1,6 +1,6 @@
 /* ================= 알람 설정 (전체 화면) ================= */
-function newAlarm(){return {isNew:true,id:uid(),label:'',time:'06:00',shift:S.types[0]?S.types[0].k:'주',offset:0,on:true,sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0,wx:true,wxOnly:false};}
-let alSnd=false;   // 알람 설정에서 "소리 · 다시 울림"을 펼쳤는지
+function newAlarm(){const ts=alTypes();return {isNew:true,id:uid(),label:'',time:'06:00',shift:ts[0]?ts[0].k:'주',offset:0,on:true,sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0,wx:true,wxOnly:false};}
+let alSnd='';   // 알람 설정에서 펼친 줄: 'snd' 소리와 진동 · 'snz' 다시 울림
 function openAlarmPage(){
   // v0.145 새 모양: 위 칸(근무 색 · 큰 시간 · 근무 · 전날/당일/다음날) · 반복 / 울릴 때 / 함께 묶음 · 설명 줄 없음
   const a=draft,t=ampm(a.time);
@@ -9,24 +9,29 @@ function openAlarmPage(){
   const wxo=a.wxOnly&&ad('wx');
   const sndV=[a.sound?`${a.vol}%`:'',a.vib?'진동':''].filter(Boolean).join(' · ')||'무음';
   const snzV=a.snMax===0?'끔':a.snMax===-1?`${a.snMin}분 · 계속`:`${a.snMin}분 · ${a.snMax}번`;
-  const tc=x=>{const c=tColors(x);return c?c.bg:(x.rest?'var(--restx)':'var(--muted)');};
-  const st=typeOf(a.shift),sc=a.shift==='*'||!st?'var(--accent)':(tColors(st)?tColors(st).bg:'var(--restx)');
-  const pills=[...S.types.map(x=>[x.k,x.name,tc(x)]),['*','매일','var(--accent)']].map(([v,l,c])=>`<button class="${String(a.shift)===String(v)?'on':''}" data-act="dshift" data-v="${esc(v)}" style="--d:${c}"><i></i>${esc(l)}</button>`).join('');
+  const st=alType(a.shift),sc=a.shift==='*'||!st?'var(--accent)':(tColors(st)?tColors(st).bg:'var(--restx)');
+  // v0.245 근무 고르기 = 날짜 창과 같은 동그라미 (한 줄 6개) · 매일은 맨 끝
+  const pills=[...alTypes().filter(x=>x.k!==NONE_K).map(x=>[x.k,x.name,alBadge(x.k,'tc')]),['*','매일',`<span class="badge tc evb">${npi('calendar',20)}</span>`]].map(([v,l,b])=>`<button class="tchip ${String(a.shift)===String(v)?'on':''}" data-act="dshift" data-v="${esc(v)}">${b}<small>${esc(l)}</small></button>`).join('');
+  const ps=famView()?famPeers():[],pu=ps.length>1?alPeer().uid:'';   // 보기만 폰에서 근무표를 올린 가족이 여럿이면 누구 근무로 울릴지
   const tg=(id,on,dis)=>`<label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''} ${dis?'disabled':''}><i></i></label>`;
-  const sub=alSnd&&!wxo?`<div class="npsub">
-      <div class="prow"><div class="pl2">알람종류</div><div class="chips"><button class="${a.sound?'on':''}" data-act="dsound">소리</button><button class="${a.vib?'on':''}" data-act="dvib">진동</button><button class="${kind?'on':''}" data-act="dsilent">무음</button></div></div>
+  const sub1=alSnd==='snd'&&!wxo?`<div class="npsub">
+      <div class="prow"><div class="pl2">울리는 방법</div><div class="chips"><button class="${a.sound?'on':''}" data-act="dsound">소리</button><button class="${a.vib?'on':''}" data-act="dvib">진동</button><button class="${kind?'on':''}" data-act="dsilent">무음</button></div></div>
       <div class="prow col"><div class="pl2">볼륨</div><input type="range" id="aVol" min="10" max="100" step="5" value="${a.vol}" ${a.sound?'':'disabled'}></div>
       <div class="prow"><div class="pl2">점점 커지는 소리</div>${tg('aRamp',a.ramp,!a.sound)}</div>
-      <div class="prow tap" data-act="dtone"><div class="pl2">알람음</div>${isFileTone(a.tone)&&hasBridge('previewTone')?'<button class="btn ghost sm" data-act="dtone-play">▶ 듣기</button>':''}<div class="pv" style="max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.toneName||'기본 알람음')} ›</div></div>
-      <div class="prow"><div class="pl2">다시 울림 간격</div><div class="chips">${ch([[5,'5분'],[10,'10분'],[15,'15분']],a.snMin,'dsnmin')}</div></div>
-      <div class="prow col"><div class="pl2">다시 울림 횟수</div><div class="chips left">${ch([[0,'끔'],[1,'1번'],[3,'3번'],[5,'5번'],[-1,'계속']],a.snMax,'dsnmax')}</div></div>
+      <div class="prow tap" data-act="dtone"><div class="pl2">알람음</div>${isFileTone(a.tone)&&hasBridge('previewTone')?'<button class="btn ghost sm" data-act="dtone-play">▶ 듣기</button>':''}<div class="pv npv" style="max-width:52%"><span class="elx">${esc(a.toneName||'기본 알람음')}</span>${npi('chevron-right',16)}</div></div>
     </div>`:'';
+  const sub2=alSnd==='snz'&&!wxo?`<div class="npsub">
+      <div class="prow"><div class="pl2">간격</div><div class="chips">${ch([[5,'5분'],[10,'10분'],[15,'15분']],a.snMin,'dsnmin')}</div></div>
+      <div class="prow col"><div class="pl2">횟수</div><div class="chips left">${ch([[0,'끔'],[1,'1번'],[3,'3번'],[5,'5번'],[-1,'계속']],a.snMax,'dsnmax')}</div></div>
+    </div>`:'';
+  const opV=(k,v)=>`<div class="pv npv">${esc(v)}${npi(alSnd===k?'chevron-down':'chevron-right',16)}</div>`;
   openPage(`
     ${pageHead(a.isNew?'알람 추가':'알람 설정','<button class="ok" data-act="asave">저장</button>')}
     <div class="pg-b np">
       <section class="nphero" style="--sc:${sc}">
         <button type="button" class="timebox" data-act="tpk" data-id="at" data-type="time"><em>${t.ap}</em>${t.tm.replace(/^0(?=\d:)/,'')}</button><input type="hidden" id="at" value="${a.time}">
-        <div class="nppills">${pills}</div>
+        ${ps.length>1?`<div class="npseg alwho">${ps.map(p=>`<button class="${p.uid===pu?'on':''}" data-act="dwho" data-v="${esc(p.uid)}">${esc(p.name)}</button>`).join('')}</div>`:''}
+        <div class="alsh">${pills}</div>
         <div class="npseg">${ch([[-1,'전날'],[0,'당일'],[1,'다음날']],a.offset||0,'doff')}</div>
       </section>
       <div class="pg-cap">반복</div>
@@ -38,18 +43,19 @@ function openAlarmPage(){
       <div class="pg-sec">
         ${wxo?`${npRow('bell','알림 소리',`<div class="chips"><button class="${a.sound!==false?'on':''}" data-act="dwxsnd" data-v="1">소리</button><button class="${a.sound===false?'on':''}" data-act="dwxsnd" data-v="0">무음</button></div>`)}
           ${a.sound!==false?npRow('music','소리 고르기',(isFileTone(a.tone)&&hasBridge('previewTone')?'<button class="btn ghost sm" data-act="dtone-play">▶ 듣기</button>':'')+npVal(esc(a.tone?(a.toneName||'고른 소리'):'폰 기본 알림음')),{tap:1,act:'dtone'}):''}`
-        :`${npRow('volume-2','소리와 진동',`<div class="pv npv">${esc(sndV)}${npi(alSnd?'chevron-down':'chevron-right',16)}</div>`,{tap:1,act:'dsnd-open'})}${sub}
-          ${npRow('alarm-clock','다시 울림',npVal(esc(snzV)),{tap:1,act:'dsnd-open'})}`}
+        :`${npRow('volume-2','소리와 진동',opV('snd',sndV),{tap:1,act:'dsnd-open',attrs:' data-v="snd"'})}${sub1}
+          ${npRow('alarm-clock','다시 울림',opV('snz',snzV),{tap:1,act:'dsnd-open',attrs:' data-v="snz"'})}${sub2}`}
         ${npRow('tag','이름',`<input type="text" class="inl" id="al" value="${esc(a.label)}" placeholder="없음" maxlength="20">`)}
       </div>
       <div class="pg-cap">함께</div>
       <div class="pg-sec">
-        ${!a.once&&!wxo?npRow('bell-ring','5분 전 미리 알림',tg('aPre',a.pre5!==false),{d:'먼저 깨면 이번만 끄기'}):''}
+        ${!a.once&&!wxo?npRow('bell-ring','5분 전 미리 알림',tg('aPre',a.pre5!==false)):''}
         ${ad('wx')?`${npRow('cloud-sun','날씨','')}<div class="npwx"><div class="npseg">${ch([['card','끈 뒤 보기'],['only','날씨만'],['off','안 함']],a.wxOnly?'only':a.wx!==false?'card':'off','dwx')}</div></div>`:''}
-        ${wxo?'':npRow('file-text','알람 화면에 한 줄',tg('almsg',S.alarmMsg!==false),{d:'메모 · 할 일 · 근무 요청'})}
+        ${wxo?'':npRow('file-text','알람 화면에 한 줄',tg('almsg',S.alarmMsg!==false))}
       </div>
       ${a.isNew?'':`<div class="pg-sec" style="margin-top:20px">${npRow('trash-2','알람 삭제','',{cls:'danger-row',act:'adel'})}</div>`}
     </div>`,'alarm');
+  lvMark(a);
 }
 const isFileTone=u=>/^file:/.test(u||'');
 // 알람에서 안 쓰는 내 음악 파일은 앱 안에서 지우기
@@ -82,29 +88,32 @@ function renderMore(){
   const famN=S.link&&S.fam2?(S.fam2.members||[]).length:0;
   // v0.156 새 모양(A): 묶음 내 근무 · 가족 · 앱 · 3칸씩 · 칸 아래 글 겹치지 않게 · 가족 연결 + 가족 목록 = "가족" 한 칸 · 이럴 땐 이렇게 = 넓은 한 줄
   const wgN=(()=>{try{return hasBridge('widgetCount')?+window.AndroidBridge.widgetCount()||0:-1;}catch(e){return -1;}})();
+  // v0.245 묶음: 내 달력 · 보이기 · 앱 + 아래 두 줄 (이럴 땐 이렇게 · 도움 · 정보)
+  const pOn=!!(window.AndroidBridge&&pushBridge()),nOff=[pOn&&S.link&&S.pushOn===false,pOn&&S.link&&S.pushOn!==false&&S.pushBoard===false,typeof (window.AndroidBridge||{}).notifEnabled==='function'&&!window.AndroidBridge.notifEnabled()];
   const g1=[
     !guest&&!persAll()?tile('🔁','근무 패턴',S.noPat?(S.myset?'불규칙':'아직 안 만듦'):`${esc(S.patternName||'')} ${esc(myTeamLabel())}`,'more-pattern'):'',
     S.personal?tile('🔁','근무표 쓰기','개인 캘린더 끄기','personal-off'):'',
     tile('💊','스티커',`${slotDefs().filter(x=>!x.empty).length}개`,'stk-board'),
-    hasBridge('setWidgetData')?tile('▣','위젯',wgN>0?`${wgN}개 사용 중`:wgN===0?'홈 화면에 없음':'홈 화면','more-widget'):''].filter(Boolean);
+    linkOk?tile('👪','가족',S.link?`${famN}명 연결`:'초대하기','link-open',!!(S.link&&S.fam2&&S.fam2.boardDot)):tile('👪','가족',`${(S.family||[]).length}명`,'fam-set')].filter(Boolean);
   const g2=[
-    linkOk?tile('👪','가족',S.link?`${famN}명 연결`:'초대하기','link-open',!!(S.link&&S.fam2&&S.fam2.boardDot)):tile('👪','가족',`${(S.family||[]).length}명`,'fam-set'),
-    tile('🖼','이미지 공유','달력 사진','more-share'),
-    tile('☁️','백업',lastB||'안 함','more-backup')];
-  const g3=[
     tile('🎨','화면',S.fontScale>100?'글자 크게':'글자 보통','more-look'),
+    hasBridge('setWidgetData')?tile('▣','위젯',wgN>0?`${wgN}개 사용 중`:wgN===0?'홈 화면에 없음':'홈 화면','more-widget'):'',
+    tile('🖼','이미지 공유','달력 사진','more-share')].filter(Boolean);
+  const g3=[
     tile('🧩','부가 기능',`${addonCount()}개 켜짐`,'more-addons'),
-    tile('ℹ️','도움 · 정보',appVersion(),'more-info')];
+    tile('🔔','알림',nOff[2]?'폰에서 꺼짐':nOff[0]?'가족 꺼짐':nOff[1]?'포스트잇 꺼짐':'켜짐','more-notif'),
+    tile('☁️','백업',lastB||'안 함','more-backup')];
   const grp=(t,a)=>a.length?`${cap(t)}<div class="stiles">${a.join('')}</div>`:'';
   return `<div class="mlist mset" style="padding-bottom:24px">
-    <button class="srch-entry" data-act="srch-open"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>${wlOn()?`메모 · ${esc(wlName())} 찾기`:'메모 찾기'}</button>
+    <button class="srch-entry" data-act="srch-open"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>설정 · 메모 찾기</button>
     ${issues.length?`<button class="mwarn" data-act="more-perm"><span class="npi">${npi('alert',20)}</span><b>알람이 잘 울리게</b><em>${issues.length}개 꺼짐${npi('chevron-right',16)}</em></button>`:''}
-    ${grp('내 근무',g1)}${grp('가족',g2)}${grp('앱',g3)}
+    ${grp('내 달력',g1)}${grp('보이기',g2)}${grp('앱',g3)}
     <button class="mtips" data-act="tips-open"><span>${npi('bulb',22)}</span><b>이럴 땐 이렇게</b><small>상황별 사용법</small></button>
+    <button class="mtips" data-act="more-info"><span>${npi('info',22)}</span><b>도움 · 정보</b><small>${appVersion()}</small></button>
   </div>`;
 }
 /* ---- v0.118 💡 이럴 땐 이렇게: 상황별 팁 (묶음 접기 · 누르면 펼침 · 바로 가기) — 기능을 바꾸면 여기 글도 같이 고치기 (s79 가 바로 가기를 시험) ---- */
-const TIPS=[["📅","달력 · 근무",[["근무가 바뀌었을 때 한 번에 고치기","날짜를 누르고 \"여러 날 칠하기\"를 눌러요. 근무를 고른 다음 날짜를 하나씩 누르거나 손가락으로 쭉 그으면 돼요.","tab:cal"],["조나 회사가 바뀌었어요","근무 패턴에서 새 패턴을 만들고 첫 칸 시작 날을 바뀌는 날로 정해요. \"이 날부터 새 패턴\"을 누르면 지난 근무표와 통계는 그대로 남아요.","more-pattern"],["근무표가 불규칙해요","근무 패턴에서 불규칙으로 바꾸고, 날짜마다 근무를 넣어요.","more-pattern"],["빨간 날엔 쉬는 회사예요","근무 패턴에서 \"공휴일엔 쉬어요\"를 켜면 공휴일 근무가 휴무로 바뀌어요.","more-pattern"],["휴직이나 퇴사로 근무 없이 쓰고 싶어요","근무 패턴 맨 아래 \"개인 캘린더로 쓰기\"를 눌러요. 근무표는 지우지 않고 그대로 둬요.","more-pattern"],["직접 바꾼 근무를 되돌리고 싶어요","근무 패턴의 \"패턴 제외 초기화\"에서 기간을 고르면 그 사이 직접 바꾼 근무만 패턴대로 돌아가요.","more-pattern"],["글자가 잘 안 보여요","설정 › 화면에서 배경을 \"또렷하게\"로 바꾸거나 글자 크기를 크게 해요.","more-look"],["이번 달 근무를 사진으로 보내기","설정 › 이미지 공유로 달력 사진을 만들어 메신저로 보내요.","more-share"]]],["📝","포스트잇 · 메모",[["메모 · 포스트잇 · 업무 메모는 뭐가 달라요?","메모는 그날 하루에 붙어요. 포스트잇은 그 달 내내 달력 위에 보이고, 할 일 줄을 체크할 수 있어요. 업무 메모는 근무 인수인계용이라 나만 보고 백업에서 빠져요.","tab:cal"],["이번 달 내내 기억할 것 붙여 두기","달력 위 포스트잇에 적어 두면 그 달 내내 보여요.","tab:cal"],["매달 1일 · 말일에 할 일 띄우기","메모 \"자세히\"에서 반복을 켜고 1일, 말일, 말일 하루 전 중에 골라요. \"주간인 날만\"처럼 근무에 맞출 수도 있어요.","tab:cal"],["가족에게도 보이는 메모","메모 \"자세히\"에서 \"가족에게\"를 골라요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","tab:cal"],["근무 인수인계 적기","설정 › 부가 기능에서 업무 메모를 켜면 날짜마다 인수, 인계, 지시를 따로 적을 수 있어요.","more-addons"],["지난 메모나 인수인계 찾기","설정 맨 위 찾기 칸에 적어 보세요.","srch-open"]]],["💊","스티커",[["약 먹었는지 체크","스티커에서 약을 고르고 하루 몇 번 먹는지, 알림 시각을 정해요.","stk-board"],["운동이나 물 마시기 같은 습관 기록","스티커를 반복으로 깔아 두고 할 때마다 눌러요. 한 달 통계도 나와요.","stk-board"],["쉬는 날에만 하는 일","날짜를 누르고 스티커 붙이기 → 스티커를 고른 뒤 반복에서 \"근무 맞춤\" → 휴무를 고르면 쉬는 날에만 깔려요.","stk-board"],["학원 · 동아리 · 운동 날씨까지","스티커를 붙일 때(등록 화면) 맨 아래 \"학원 · 취미 · 동아리\"에서 활동 시간과 위치를 정해요. 끝나면 자동으로 완료돼요.","stk-board"],["반복 스티커를 그만하고 싶어요","그만두는 날의 스티커 창에서 \"그만하기\"를 눌러요. 지난 기록은 남아요.","tab:cal"],["스티커가 왜 안 붙지?","스티커는 하루에 4개까지만 보여요. 반복 조건에 안 맞는 날, 근무와 겹치는 활동, \"그만하기\"를 누른 뒤의 날짜에도 안 붙어요.","stk-board"],["아이 얼굴로 스티커 만들기","스티커 고르기에서 \"내 것\"을 누르고 사진을 넣어요.","stk-board"],["그날 기분 남기기","스티커 고르기의 기분 탭에서 골라요. 한 달 통계로 기분을 돌아볼 수 있어요.","stk-board"],["아이 약이나 준비물 챙기기","아이 달력 날짜 창에서 스티커를 더하고 \"아이 · 육아\" 탭에서 골라요. 유치원 가는 날만 깔리게 할 수도 있어요.","tab:fam"]]],["☔","날씨",[["아침 알람 끄고 바로 날씨 보기","알람 설정에서 날씨를 \"끈 뒤 보기\"로 두면 알람을 끌 때 날씨 카드가 떠요.","tab:alarm"],["알람 없이 출근 전 날씨만","알람 설정에서 날씨를 \"날씨만\"으로 두면 알람 대신 날씨 알림만 와요.","tab:alarm"],["아이 등하교나 학원 날씨","아이 달력 날짜 창의 \"일정 패턴\"에서 일정 시간과 위치를 정해요. 학원은 스티커의 활동으로 정해요.","tab:fam"],["날씨 지역 바꾸기","근무 패턴의 \"위치\"에서 집과 직장 동네를 골라요.","more-pattern"]]],["👪","가족",[["아이나 가족 일정 같이 보기","설정 › 가족에서 \"가족 추가\"를 누르고 학교, 회사, 교대 중에 골라요.","fam-set"],["유치원에서 학교로 가요","아이 달력 날짜 창의 \"일정 패턴\"에서 \"이 날부터 새 일정\"을 눌러요. 그 전 날짜는 예전 그대로 남아요.","tab:fam"],["가족과 근무표 주고받기","가족 연결에서 초대 코드를 보내요.","link-open"],["가족에게 그날 쉬어 달라고 부탁하기","가족 근무자 달력에서 날짜를 눌러 쉬는 날로 요청해요. 받는 사람이 확정하면 달력에 바로 들어가요.","link-open"],["내 달력 없이 가족 것만 보고 싶어요","가족 연결에서 \"내 근무표를 가족에게 보여요\"를 끄면 달력 탭이 가족 달력으로 바뀌어요.","link-open"],["가족이 다 같이 쉬는 날 찾기","설정 › 부가 기능에서 \"같이 쉬는 날\"을 켜요.","more-addons"],["백업이랑 구글 연결은 뭐가 달라요?","백업은 근무표 · 메모 · 스티커를 구글 드라이브에 저장해 둬요. 구글 연결은 가족방 자리(방장 권한)를 지켜요. 폰을 바꿀 땐 둘 다 해 두세요.","more-backup"],["폰을 바꿔도 가족방 그대로","가족 연결에서 구글 계정을 연결해 두면 새 폰에서 가족방을 불러올 수 있어요.","link-open"],["구글 계정이 이미 다른 기기에 연결돼 있대요","앱을 다시 깔았거나 옛 폰에 연결했던 거예요. 가족 연결에서 [연결하기]를 누르고 \"예전 연결 풀고 이 폰에 연결\"을 고르면 돼요. 방장이면 꼭 해 두세요. 안 하면 폰을 바꿀 때 방장 권한을 못 찾아요.","link-open"],["가족을 빼고 싶어요","방장도 혼자서는 못 빼요. 가족 과반이 찬성해야 빠져요. 30일 넘게 안 들어온 사람이나 내가 초대한 지 하루가 안 된 사람은 바로 뺄 수 있어요.","link-open"],["가족 메모와 근무 요청 무료 횟수","가족 메모, 근무 요청, 새 가족 포스트잇은 합쳐서 처음 10건까지 무료예요.","link-open"]]],["⏰","알람 · 알림",[["내일 하루만 일찍 일어나야 해요","알람을 하나 더 만들고 울리기를 \"한 번만\"으로 골라요. 원래 알람은 카드의 \"이번만 끄기\"로 하루 쉬게 해요.","tab:alarm"],["먼저 깼는데 알람이 울릴 것 같아요","알람 설정에서 \"5분 전 미리 알림\"을 켜 두면, 울리기 5분 전에 소리 없는 알림이 떠서 이번만 끌 수 있어요.","tab:alarm"],["야간 뒤 낮잠 땐 알림을 조용히","가족 연결의 \"자는 시간엔 소리 없이\"를 켜요.","link-open"]]],["💰","통계 · 수당",[["무급 휴가는 월급에서 빼고 싶어요","근무 종류 편집에서 \"무급\"을 켜면 그 날만큼 빼요. 연차는 빼지 않아요.","more-addons"],["이번 달 월급이 얼마일지","설정 › 부가 기능의 \"근무 통계 · 수당\"에서 고정급과 명세서 한 장으로 맞춰요.","more-addons"],["연장 근무 기록","근무 통계를 켜면 날짜 창에 연장 칸이 생겨요. 가족에게도 늦게 끝나는 게 보여요.","tab:cal"]]],["📱","그 밖",[["홈 화면에서 근무 바로 보기","위젯을 홈 화면에 놓아요.","more-widget"],["폰을 바꿔도 데이터 지키기","설정 › 백업에서 구글 드라이브 자동 백업을 켜요.","more-backup"],["실수로 옛날 백업을 복원했어요","설정 › 백업의 \"복원 직전으로 되돌리기\"를 눌러요.","more-backup"]]]];
+const TIPS=[["📅","달력 · 근무",[["근무가 바뀌었을 때 한 번에 고치기","날짜를 누르고 \"여러 날 칠하기\"를 눌러요. 근무를 고른 다음 날짜를 하나씩 누르거나 손가락으로 쭉 그으면 돼요.","tab:cal"],["조나 회사가 바뀌었어요","근무 패턴에서 새 패턴을 만들고 1번 칸 날짜를 바뀌는 날로 정해요. \"이 날부터 새 패턴\"을 누르면 지난 근무표와 통계는 그대로 남아요.","more-pattern"],["근무표가 불규칙해요","근무 패턴에서 불규칙으로 바꾸고, 날짜마다 근무를 넣어요.","more-pattern"],["빨간 날엔 쉬는 회사예요","근무 패턴에서 \"공휴일엔 쉬어요\"를 켜면 공휴일 근무가 휴무로 바뀌어요.","more-pattern"],["휴직이나 퇴사로 근무 없이 쓰고 싶어요","근무 패턴 맨 아래 \"개인 캘린더로 쓰기\"를 눌러요. 근무표는 지우지 않고 그대로 둬요.","more-pattern"],["직접 바꾼 근무를 되돌리고 싶어요","근무 패턴의 \"직접 바꾼 날 되돌리기\"에서 기간을 고르면 그 사이 직접 바꾼 근무만 패턴대로 돌아가요.","more-pattern"],["글자가 잘 안 보여요","설정 › 화면에서 배경을 \"또렷하게\"로 바꾸거나 글자 크기를 크게 해요.","more-look"],["이번 달 근무를 사진으로 보내기","설정 › 이미지 공유로 달력 사진을 만들어 메신저로 보내요.","more-share"]]],["📝","포스트잇 · 메모",[["메모 · 포스트잇 · 업무 일지는 뭐가 달라요?","메모는 그날 하루에 붙어요. 포스트잇은 그 달 내내 달력 위에 보이고, 할 일 줄을 체크할 수 있어요. 업무 일지는 근무 인수인계용이라 나만 보고 백업에서 빠져요.","tab:cal"],["이번 달 내내 기억할 것 붙여 두기","달력 위 포스트잇에 적어 두면 그 달 내내 보여요.","tab:cal"],["매달 1일 · 말일에 할 일 띄우기","메모 \"자세히\"에서 반복을 켜고 1일, 말일, 말일 하루 전 중에 골라요. \"주간인 날만\"처럼 근무에 맞출 수도 있어요.","tab:cal"],["가족에게도 보이는 메모","메모 \"자세히\"에서 \"가족에게\"를 골라요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","tab:cal"],["근무 인수인계 적기","설정 › 부가 기능에서 업무 일지를 켜면 날짜마다 인수, 인계, 지시를 따로 적을 수 있어요.","more-addons"],["지난 메모나 인수인계 찾기","설정 맨 위 찾기 칸에 적어 보세요.","srch-open"]]],["💊","스티커",[["약 먹었는지 체크","스티커에서 약을 고르고 하루 몇 번 먹는지, 알림 시각을 정해요.","stk-board"],["운동이나 물 마시기 같은 습관 기록","스티커를 반복으로 깔아 두고 할 때마다 눌러요. 한 달 통계도 나와요.","stk-board"],["쉬는 날에만 하는 일","날짜를 누르고 스티커 붙이기 → 스티커를 고른 뒤 반복에서 \"근무 맞춤\" → 휴무를 고르면 쉬는 날에만 깔려요.","stk-board"],["학원 · 동아리 · 운동 날씨까지","스티커를 붙일 때(등록 화면) 맨 아래 \"학원 · 취미 · 동아리\"에서 활동 시간과 위치를 정해요. 끝나면 자동으로 완료돼요.","stk-board"],["반복 스티커를 그만하고 싶어요","그만두는 날의 스티커 창에서 \"그만하기\"를 눌러요. 지난 기록은 남아요.","tab:cal"],["스티커가 왜 안 붙지?","스티커는 하루에 4개까지만 보여요. 반복 조건에 안 맞는 날, 근무와 겹치는 활동, \"그만하기\"를 누른 뒤의 날짜에도 안 붙어요.","stk-board"],["아이 얼굴로 스티커 만들기","스티커 고르기에서 \"내 것\"을 누르고 사진을 넣어요.","stk-board"],["그날 기분 남기기","스티커 고르기의 기분 탭에서 골라요. 한 달 통계로 기분을 돌아볼 수 있어요.","stk-board"],["아이 약이나 준비물 챙기기","아이 달력 날짜 창에서 스티커를 더하고 \"아이 · 육아\" 탭에서 골라요. 유치원 가는 날만 깔리게 할 수도 있어요.","tab:fam"]]],["☔","날씨",[["아침 알람 끄고 바로 날씨 보기","알람 설정에서 날씨를 \"끈 뒤 보기\"로 두면 알람을 끌 때 날씨 카드가 떠요.","tab:alarm"],["알람 없이 출근 전 날씨만","알람 설정에서 날씨를 \"날씨만\"으로 두면 알람 대신 날씨 알림만 와요.","tab:alarm"],["아이 등하교나 학원 날씨","아이 달력 날짜 창의 \"일정 패턴\"에서 일정 시간과 위치를 정해요. 학원은 스티커의 활동으로 정해요.","tab:fam"],["날씨 지역 바꾸기","근무 패턴의 \"위치\"에서 집과 직장 동네를 골라요.","more-pattern"]]],["👪","가족",[["아이나 가족 일정 같이 보기","설정 › 가족에서 \"가족 추가\"를 누르고 학교, 회사, 교대 중에 골라요.","fam-set"],["유치원에서 학교로 가요","아이 달력 날짜 창의 \"일정 패턴\"에서 \"이 날부터 새 일정\"을 눌러요. 그 전 날짜는 예전 그대로 남아요.","tab:fam"],["가족과 근무표 주고받기","가족 연결에서 초대 코드를 보내요.","link-open"],["가족에게 그날 쉬어 달라고 부탁하기","가족 근무자 달력에서 날짜를 눌러 쉬는 날로 요청해요. 받는 사람이 확정하면 달력에 바로 들어가요.","link-open"],["내 달력 없이 가족 것만 보고 싶어요","가족 연결에서 \"내 근무표를 가족에게 보여요\"를 끄면 달력 탭이 가족 달력으로 바뀌어요.","link-open"],["가족이 다 같이 쉬는 날 찾기","설정 › 부가 기능에서 \"같이 쉬는 날\"을 켜요.","more-addons"],["백업이랑 구글 연결은 뭐가 달라요?","백업은 근무표 · 메모 · 스티커를 구글 드라이브에 저장해 둬요. 구글 연결은 가족방 자리(방장 권한)를 지켜요. 폰을 바꿀 땐 둘 다 해 두세요.","more-backup"],["폰을 바꿔도 가족방 그대로","가족 연결에서 구글 계정을 연결해 두면 새 폰에서 가족방을 불러올 수 있어요.","link-open"],["구글 계정이 이미 다른 기기에 연결돼 있대요","앱을 다시 깔았거나 옛 폰에 연결했던 거예요. 가족 연결에서 [연결하기]를 누르고 \"예전 연결 풀고 이 폰에 연결\"을 고르면 돼요. 방장이면 꼭 해 두세요. 안 하면 폰을 바꿀 때 방장 권한을 못 찾아요.","link-open"],["가족을 빼고 싶어요","방장도 혼자서는 못 빼요. 가족 과반이 찬성해야 빠져요. 30일 넘게 안 들어온 사람이나 내가 초대한 지 하루가 안 된 사람은 바로 뺄 수 있어요.","link-open"],["가족 메모와 근무 요청 무료 횟수","가족 메모, 근무 요청, 새 가족 포스트잇은 합쳐서 처음 10건까지 무료예요.","link-open"]]],["⏰","알람 · 알림",[["내일 하루만 일찍 일어나야 해요","알람을 하나 더 만들고 울리기를 \"한 번만\"으로 골라요. 원래 알람은 카드의 \"이번만 끄기\"로 하루 쉬게 해요.","tab:alarm"],["먼저 깼는데 알람이 울릴 것 같아요","알람 설정에서 \"5분 전 미리 알림\"을 켜 두면, 울리기 5분 전에 소리 없는 알림이 떠서 이번만 끌 수 있어요.","tab:alarm"],["야간 뒤 낮잠 땐 알림을 조용히","가족 연결의 \"자는 시간엔 소리 없이\"를 켜요.","link-open"]]],["💰","통계 · 수당",[["무급 휴가는 월급에서 빼고 싶어요","근무 종류 편집에서 \"무급\"을 켜면 그 날만큼 빼요. 연차는 빼지 않아요.","more-addons"],["이번 달 월급이 얼마일지","설정 › 부가 기능의 \"근무 통계 · 수당\"에서 고정급과 명세서 한 장으로 맞춰요.","more-addons"],["연장 근무 기록","근무 통계를 켜면 날짜 창에 연장 칸이 생겨요. 가족에게도 늦게 끝나는 게 보여요.","tab:cal"]]],["📱","그 밖",[["홈 화면에서 근무 바로 보기","위젯을 홈 화면에 놓아요.","more-widget"],["폰을 바꿔도 데이터 지키기","설정 › 백업에서 구글 드라이브 자동 백업을 켜요.","more-backup"],["실수로 옛날 백업을 복원했어요","설정 › 백업의 \"복원 직전으로 되돌리기\"를 눌러요.","more-backup"]]]];
 // v0.148 자세히: 이럴 때 · 단계 · 사진 (사진은 tips/ · tests/tipshots.js 가 실제 앱을 찍음)
 const TIPD={"내일 하루만 일찍 일어나야 해요": {"w": "다음 주 수요일만 평소보다 1시간 일찍 나가야 할 때 써요. 원래 알람은 그대로 두고 한 번만 울릴 알람을 하나 더 만들어요.","s": [["아래 <b>알람</b> 탭에서 오른쪽 위 <b>＋</b>를 눌러요.","t1_a"],["그날 근무를 고르고 시간을 정해요. 그날이 주간이면 <b>주간</b>을 고르고 오전 5:00으로 맞춰요."],["울리기에서 <b>한 번만</b>을 골라요. 아래에 울릴 날짜가 보이면 맞게 된 거예요.","t1_b"],["오른쪽 위 <b>저장</b>을 눌러요. 그날 원래 알람도 울리면 \"그날만 건너뛸까요?\"가 떠요. <b>그날만 건너뛰기</b>를 누르면 돼요."],["원래 알람만 하루 쉬고 싶을 땐 알람 카드의 <b>이번만 끄기</b>를 눌러요. 울리기 하루 전부터 보여요."]]},"연장 근무 기록": {"w": "오늘 퇴근이 2시간 늦어졌을 때 써요. 남겨 두면 이번 달 연장 시간과 예상 월급에 들어가고, 가족 폰에도 늦게 끝나는 게 보여요.","pre": "먼저 설정 › 부가 기능에서 <b>근무 통계 · 수당</b>을 켜 주세요.","s": [["달력에서 그 날짜를 눌러요. 근무 줄 끝에 <b>연장</b>이 있어요.","t2_a"],["<b>+2시간</b>을 누르면 퇴근이 늦춰지고 \"연장 2시간\"이 떠요. 한 번 더 누르면 시간이 더 붙어요.","t2_b"],["정확한 시각을 넣고 싶으면 <b>실제 퇴근</b> 칸을 눌러 고쳐요."],["창을 닫으면 저장돼요. 달력 날짜 칸에 \"+2시간\"이 붙어요."]]},"근무가 바뀌었을 때 한 번에 고치기": {"w": "다음 달 근무표가 나왔는데 여러 날이 패턴과 다를 때 써요. 하루씩 열지 않고 붓으로 칠하듯 한 번에 고쳐요.","s": [["달력에서 아무 날짜나 눌러요. 근무 줄 오른쪽에 <b>여러 날 칠하기</b>가 있어요.","t3_a"],["칠할 근무(예: 휴무)를 고르고 달력 날짜를 누르거나 손가락으로 쭉 그어요."],["다 칠했으면 <b>완료</b>를 눌러요. 가족과 연결돼 있으면 가족 폰에도 바뀐 근무가 가요."]]},"약 먹었는지 체크": {"w": "아침, 저녁 약을 먹었는지 헷갈릴 때 써요. 달력 날짜 위에 스티커로 체크하고 시각이 되면 알림도 받아요.","s": [["달력 날짜의 <b>윗부분</b>을 누르면 스티커 창이 열려요.","t4_a"],["<b>스티커 붙이기</b>를 눌러 약을 고르고, 하루 몇 번 먹는지와 알림 시각을 정해요. 반복은 \"매일\"로 둬요."],["먹을 때마다 그 칸을 눌러요. 하루 두 번 먹는 약은 1/2, 2/2로 채워져요."]]},"가족에게도 보이는 메모": {"w": "\"토요일 장모님 생신\"처럼 가족 폰에도 보이게 하고 싶을 때 써요.","pre": "먼저 가족 연결이 돼 있어야 해요.","s": [["날짜를 누르고 메모 줄 오른쪽 <b>자세히</b>를 눌러요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","t5_a"],["<b>가족에게</b>를 고르고 적어요. 시간과 색도 여기서 정해요."],["저장하면 가족 폰에 알림이 가고 달력에 ♥로 보여요."]]},"이번 달 내내 기억할 것 붙여 두기": {"w": "\"이번 달 안에 자동차 보험 갱신\"처럼 날짜는 없지만 한 달 내내 봐야 할 게 있을 때 써요.","s": [["달력 왼쪽 위 <b>노란 포스트잇</b>을 눌러요.","t6_a"],["<b>＋</b>를 눌러 할 일이나 메모를 적어요. 할 일은 줄마다 체크할 수 있어요."],["포스트잇을 누르면 크게 열려요. 줄을 눌러 체크하고, <b>수정하기</b>로 고쳐요. 다 하면 가족에게 \"다 했어요\" 소식이 가요."]]},"학원 · 동아리 · 운동 날씨까지": {"w": "아이 학원이 끝나는 저녁 7시에 비가 오는지, 동호회 시간 날씨는 어떤지 같이 보고 싶을 때 써요.","pre": "먼저 설정 › 부가 기능에서 <b>출퇴근 시간 · 날씨</b>를 켜 주세요.","s": [["날짜를 누르고 <b>스티커 붙이기</b>에서 그 스티커를 골라요."],["맨 아래 <b>학원 · 취미 · 동아리</b>를 펼쳐요."],["활동 시간과 위치를 정하면 날짜 창 날씨에 그 시간 칸이 생기고, 끝나면 자동으로 완료돼요. 근무와 겹치는 날은 빠져요."]]},"반복 스티커를 그만하고 싶어요": {"w": "헬스장을 그만뒀는데 운동 스티커가 매일 계속 깔릴 때 써요. 지난 기록은 남기고 앞으로만 없애요.","s": [["그만두는 날의 스티커 창에서 그 스티커 줄 오른쪽 <b>⋯</b>를 눌러요."],["<b>이날부터 떼기</b>를 누르면 그날부터 안 깔려요. 지난 체크와 통계는 그대로예요."],["기록까지 모두 없애려면 설정 › 스티커에서 그 칸을 눌러 <b>지우기</b>를 눌러요."]]},"가족과 근무표 주고받기": {"w": "남편과 아내 폰에서 서로의 근무를 보고, 바뀌면 바로 알고 싶을 때 써요.","s": [["<b>가족</b> 탭 오른쪽 위 톱니바퀴(또는 설정 › 가족 목록)에서 <b>가족 연결</b>을 눌러요.","t9_a"],["먼저 하는 사람이 가족방을 만들고 <b>초대 코드</b>를 메신저로 보내요."],["받은 사람은 같은 화면에서 코드를 넣어요. 이제 근무가 바뀌면 서로 소식이 오고, 소식의 근무 기록에서 언제 바뀌었는지도 볼 수 있어요."]]},"가족에게 그날 쉬어 달라고 부탁하기": {"w": "\"그날 장모님 생신인데 쉴 수 있어?\"처럼 가족 근무를 바꿔 달라고 부탁할 때 써요.","pre": "먼저 가족 연결이 돼 있어야 해요.","s": [["가족 근무자 달력에서 그 날짜를 눌러요."],["<b>근무 변경 요청</b>에서 원하는 근무(예: 휴무)를 고르고 한마디 적어 <b>요청 보내기</b>를 눌러요."],["받는 사람은 소식에서 <b>수락</b>, <b>보류</b>, <b>거절</b> 중에 골라요. 수락하면 달력에 바로 들어가고 근무 기록에도 남아요."]]},"매달 1일 · 말일에 할 일 띄우기": {"w": "카드값 확인이나 관리비처럼 매달 같은 날 해야 하는 일이 있을 때 써요.","s": [["달력에서 그 날짜를 누르고, 메모 줄의 <b>자세히</b>를 눌러요.","t16_a"],["<b>반복</b>을 눌러 1일, 말일, 말일 하루 전 중에 골라요.","t16_b"],["근무에 맞출 수도 있어요. <b>주간인 날만</b>을 고르면 그날이 주간일 때만 뜨고, 아니면 다음 근무 날로 넘어가요."]]}};
 
@@ -118,7 +127,7 @@ Object.assign(TIPD,{   // v0.148 글 다듬기 (보통 문장 · 해요체 · �
     ['<b>이날부터 떼기</b>를 누른 뒤의 날짜와 <b>이날만 떼기</b> 한 날에는 안 깔려요. 다시 쓰려면 스티커 줄 ⋯ › 반복 · 알림 고치기에서 반복을 켜요.']]},
   '조나 회사가 바뀌었어요':{w:'다음 달부터 조가 바뀌거나 회사를 옮겨 근무 순서가 달라질 때 써요. 지난 근무표와 통계는 그대로 두고 그날부터만 바꿔요.',s:[
     ['설정 › <b>근무 패턴</b>을 열어요.','t11_a'],
-    ['새 순서로 패턴을 고르거나 만들고, <b>1번째 칸 시작 날</b>을 바뀌는 날로 정해요.'],
+    ['새 순서로 패턴을 고르거나 만들고, <b>1번 칸 날짜</b>를 바뀌는 날로 정해요.'],
     ['물어보면 <b>이 날부터 새 패턴</b>을 눌러요. 그 전 날짜는 예전 근무 그대로 남아요.']]},
   '근무표가 불규칙해요':{w:'매달 근무표가 따로 나와서 정해진 순서가 없을 때 써요.',s:[
     ['설정 › 근무 패턴에서 <b>불규칙</b>으로 바꿔요.'],
@@ -129,8 +138,8 @@ Object.assign(TIPD,{   // v0.148 글 다듬기 (보통 문장 · 해요체 · �
     ['기간을 정하면 그동안 달력과 위젯에서 근무 표시가 빠지고 메모와 스티커만 보여요.'],
     ['복직하면 같은 곳에서 끄면 돼요. 근무표가 그대로 돌아와요.']]},
   '근무 인수인계 적기':{w:'인수, 인계, 지시 사항을 날짜마다 따로 남기고 나중에 찾아보고 싶을 때 써요.',s:[
-    ['설정 › <b>부가 기능</b>에서 업무 메모를 켜요.'],
-    ['날짜 창에 업무 메모 줄이 생겨요. 인수, 인계, 지시를 색으로 나눠 적어요.'],
+    ['설정 › <b>부가 기능</b>에서 업무 일지를 켜요.'],
+    ['날짜 창에 업무 일지 줄이 생겨요. 인수, 인계, 지시를 색으로 나눠 적어요.'],
     ['지난 것은 설정 맨 위 찾기 칸에서 글자로 찾아요.']]},
   '아이 등하교나 학원 날씨':{w:'아이 하교 시간에 비가 오는지, 학원 끝날 때 추운지 미리 알고 싶을 때 써요.',pre:'먼저 가족 탭에 아이를 추가하고, 부가 기능에서 출퇴근 시간 · 날씨를 켜 주세요.',s:[
     ['가족 탭에서 아이 달력을 열고 날짜 창의 <b>일정 패턴</b>을 눌러요.'],
@@ -254,19 +263,18 @@ function openLookPage(){   // v0.146 새 모양
       ${npRow('type','글자 크기',seg([[100,'보통'],[120,'크게']],fs>100?120:100,'font'))}
       ${npRow('paintbrush','배경',seg([['','기본'],['vivid','또렷하게']],S.bg||'','bgmode'))}
     </div>
-    <div class="pg-cap">자세히</div>
-    <div class="pg-sec">${npRow('sliders','모양 세부 조정',npVal(''),{tap:1,act:'tune-open'})}</div>
   </div>`,'look');
 }
 // 설정 › 알림: 흩어져 있던 알림 설정을 한 곳에
 function openNotifPage(){
-  const fam=pushRow().replace('style="margin-top:16px"','style="margin-top:0"'),snd=hasBridge('openSettings');
+  const fam=pushRow().replace('style="margin-top:16px"','style="margin-top:0"').replace(/<small>[^<]*<\/small>/g,''),snd=hasBridge('openSettings');
   openPage(`${pageHead('알림')}<div class="pg-b np">
     ${S.link?`<div class="pg-cap">가족</div>${fam||'<div class="hint keep" style="padding:6px 22px">이 폰에선 가족 알림을 받을 수 없어요</div>'}`:''}
     <div class="pg-sec" style="margin-top:${S.link?12:8}px">
       ${npRow('smile','스티커 알림 시간',npVal(''),{tap:1,act:'stk-board'})}
       ${snd?npRow('bell','알림 소리',npVal('폰 설정'),{tap:1,act:'remind-sound'}):''}
       ${npRow('alarm-clock','알람',npVal('알람 탭'),{tap:1,act:'notif-alarm'})}
+      ${npRow('settings','알람이 잘 울리게',npVal(nativeIssues().length?`${nativeIssues().length}개 꺼짐`:''),{tap:1,act:'notif-perm'})}
     </div>
   </div>`,'notif');
 }
@@ -275,11 +283,11 @@ function openInfoPage(){   // v0.146 새 모양
   openPage(`${pageHead('도움 · 정보')}<div class="pg-b np">
     ${famBx.vip?`<div class="pg-sec plan-on" style="margin-top:8px">${npRow('sparkles','무제한 이용 중','')}</div>`:''}
     <div class="pg-sec" style="margin-top:${famBx.vip?12:8}px">
-      ${npRow('clock','알람이 잘 울리게',npVal(''),{tap:1,act:'info-perm'})}   <!-- v0.215 다 켜져 있어도 들어갈 수 있게 (삼성 자동 절전 예외 앱 바로가기) -->
+      ${npRow('alarm-clock','알람이 잘 울리게',npVal(''),{tap:1,act:'info-perm'})}   <!-- v0.215 다 켜져 있어도 들어갈 수 있게 (삼성 자동 절전 예외 앱 바로가기) -->
       ${npRow('file-text','문의하기 · 오류 신고',npVal(''),{tap:1,act:'more-mail'})}
-      ${npRow('calendar-days','사용 통계 · 오류 보고',`<label class="sw"><input type="checkbox" id="statsOn" ${S.stats!==false?'checked':''}><i></i></label>`)}
-      ${npRow('tag','개인정보처리방침',npVal(''),{tap:1,act:'more-privacy'})}
-      ${npRow('bell','앱 정보',`<div class="pv npv">${appVersion()}</div>`,{act:'about-tap'})}
+      ${npRow('chart-column','사용 통계 · 오류 보고',`<label class="sw"><input type="checkbox" id="statsOn" ${S.stats!==false?'checked':''}><i></i></label>`)}
+      ${npRow('lock','개인정보처리방침',npVal(''),{tap:1,act:'more-privacy'})}
+      ${npRow('info','앱 정보',`<div class="pv npv">${appVersion()}</div>`,{act:'about-tap'})}
       ${S.link?npRow('user','내 번호',`<div class="pv npv">${myCode(S.link.uid)}</div>`,{tap:1,act:'my-code'}):''}
       ${admOk?npRow('users','관리자',npVal(''),{tap:1,act:'adm-open'}):''}
     </div>

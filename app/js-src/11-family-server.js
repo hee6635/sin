@@ -435,6 +435,7 @@ function famApplyScheds(snap){
     });
   }
   S.fam2.scheds=m;famSaveLocal();famRefreshUi();
+  if(famView())try{pushAlarmsToNative();}catch(e){}   // v0.245 보기만 폰: 가족 근무가 바뀌면 알람도 다시 맞춤
 }
 // 가족이 근무를 바꿨으면 소식 한 줄 (오늘부터 62일 안 날짜만 비교)
 function famSchChange(u,o,n){
@@ -964,6 +965,11 @@ function openVcDay(k){
   sheetMode='vcday';
   const sc=$('#sheet').classList.contains('open')&&sheetMode==='vcday'?$('#sheet').scrollTop:0;
   openSheet(vcDayHtml(k),true);dstripCenter(x=>vcGo(x,true),()=>rqD.k);
+}
+// v0.245 보기만 폰에서 날짜로 갈 때: 숨어 있는 내 날짜 창 대신 보고 있는 가족의 날짜 창
+function vcOpenDay(k){
+  if(!famView()||!vcEnsure())return false;
+  const d=parse(k);vcSel.on=false;vcSel.dates=new Set();vcY=d.getFullYear();vcM=d.getMonth();render();openVcDay(k);return true;
 }
 function vcGo(k,quiet){
   const d=parse(k),v=d.getFullYear()*12+d.getMonth();if(v<MIN_M||v>MAX_M)return;

@@ -312,6 +312,7 @@ function renderStampReg(){
 }
 // 등록 화면 뒤로: ＋ 로 왔으면 큰 목록으로, 빈 칸 채우기로 왔으면 기본 스티커 고르기로 한 단계씩 돌아감
 function srBack(){
+  srPull();if(stDraft&&stDraft.edit&&lvAsk(stDraft,'sr-save',srBack))return;
   const d=stDraft,b=d&&d.back;stDraft=null;
   if(d&&d.own){manStampBack(d);return;}
   if(b==='stamps'){render();openStampPage();return;}

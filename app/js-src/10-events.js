@@ -72,8 +72,14 @@ document.addEventListener('click',e=>{
     case 'ot-open':otOpen(t.dataset.k);break;
     case 'ot-add':otAdd(+t.dataset.v);break;
     case 'ot-clear':if(otKey){delete S.ot[otKey];save();otAfter();closePop();}break;
-    case 'page-close':{const b=pageBack;pageBack=null;closePage();if(b&&!pageMode){pgBackNav=true;b();pgBackNav=false;}break;}
-    case 'pop-close':closePop();gAskPop();break;   // (가족방을 새로 만들고 코드 창을 닫으면 → 구글 연결 안내)
+    case 'lv-no':{const g=lvGo;lvGo=null;lvS={o:null,j:''};closePop();if(g)g();break;}
+    case 'lv-ok':{const b=document.querySelector(`#page [data-act="${lvSave}"]`);lvGo=null;closePop();if(b)b.click();break;}
+    case 'page-close':{const again=()=>{const x=document.querySelector('#page.open .pg-h .bk');if(x)x.click();};
+      if(pageMode==='alarm'&&lvAsk(draft,'asave',again))break;
+      if((pageMode==='famedit'||pageMode==='manpat')&&famDraft){famPull();if((pageMode==='famedit'||famDraft._own)&&lvAsk(famDraft,pageMode==='famedit'?'fe-save':'fp-save',again))break;}
+      if(pageMode==='pattern'&&patDirty()){openPop(`<div class="mh2">바꾼 칸을 버릴까요?</div><div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="pd-drop">버리기</button><button class="btn grow" data-act="pop-close">계속 고치기</button></div>`);break;}
+      const b=pageBack;pageBack=null;closePage();if(b&&!pageMode){pgBackNav=true;b();pgBackNav=false;}break;}
+    case 'pop-close':{const bk=tpk&&tpk.back;closePop();if(bk){bk();break;}}gAskPop();break;   // (가족방을 새로 만들고 코드 창을 닫으면 → 구글 연결 안내)
     case 'lnk':if(lnkHeld){lnkHeld=false;break;}e.stopPropagation();lnkOpen(t.dataset.u,!!t.dataset.fam);break;
     case 'nudge-bk':closePop();openBackupPage();break;
     case 'lnk-go':closePop();lnkGo(t.dataset.u);break;
@@ -154,6 +160,10 @@ document.addEventListener('click',e=>{
     case 'srch-clear':srchSetQ('');{const f=$('#srchQ');if(f)f.focus();}break;
     case 'srch-rm':{const L=Array.isArray(S.srchRecent)?S.srchRecent:[];L.splice(+t.dataset.i,1);S.srchRecent=L;save();srchRefresh();break;}
     case 'srch-rmall':S.srchRecent=[];save();srchRefresh();break;
+    case 'srch-set':{srchRecentAdd(srch.q);const v=t.dataset.a,q=t.dataset.q,bk=()=>renderSrch();
+      if(v==='tip'){openTipsPage();const d=[...document.querySelectorAll('#page details.tip')].find(x=>x.querySelector('summary').textContent.trim()===q);if(d){d.open=true;const g=d.closest('.tipg');if(g)g.open=true;setTimeout(()=>d.scrollIntoView({block:'center'}),60);}}
+      else{const x=document.createElement('button');x.dataset.act=v;x.hidden=true;document.body.appendChild(x);x.click();x.remove();}
+      pageBack=bk;break;}
     case 'srch-go':{srchRecentAdd(srch.q);const k=t.dataset.k,kind=t.dataset.kind,d=parse(k);closePage();tab='cal';setCur(d.getFullYear(),d.getMonth());render();
       if(kind==='board')openBoard();else{openDay(k);if(kind==='wl')wlOpen(k);}break;}
     case 'pi-carry-skip':boardCarryDo(false);break;
@@ -329,7 +339,7 @@ document.addEventListener('click',e=>{
     case 'memo-send':if(memoEdit&&document.querySelector('.mcard.medit')){const id=memoEdit;afterCompose('#memoInput',()=>{const el=$('#memoInput');if(!el||!el.value.trim()){memoSubmit();return;}medCloseFx(()=>{memoSubmit();medDoneFx(id);});});break;}afterCompose('#memoInput',memoSubmit);break;
     case 'memo-detail':openMemoDetail(sheetKey,memoEdit);break;
     case 'memo-chk':{const rm=rmemoOf(t.dataset.mid);if(rm){const k=sheetKey,a=rm.done||[];rm.done=a.includes(k)?a.filter(x=>x!==k):[...a,k].slice(-120);if(!rm.done.length)delete rm.done;save();render();openDay(sheetKey);break;}const m=memosOf(sheetKey).find(x=>x.id===t.dataset.mid);if(m){m.done=!m.done;if(!m.done)delete m.done;save();render();openDay(sheetKey);}break;}
-    case 'md-back':mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';if(!famView())renderFamCalPage();openVcDay(k2);}break;   // v0.242 가족만 보기(달력 탭 = 가족 달력)면 페이지를 새로 열지 않음
+    case 'md-back':mdPull();if(mdDraft&&(mdDraft.text||'').trim()&&lvAsk(mdDraft,'md-save',()=>{const x=document.querySelector('#page [data-act="md-back"]');if(x)x.click();}))break;mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';if(!famView())renderFamCalPage();openVcDay(k2);}break;   // v0.242 가족만 보기(달력 탭 = 가족 달력)면 페이지를 새로 열지 않음
     case 'vc-memo-more':{const k=t.dataset.k,el=$('#vcmemo'),tx=el?el.value:'';mdVc=k;['#sheet','#scrim'].forEach(x=>{const e=$(x);if(e)e.classList.remove('top');});openMemoDetail(k,'');mdDraft.text=tx;mdDraft.shared=true;renderMemoDetail();break;}   // v0.241 가족 달력에서 자세히 (기간 띠 · 띠 색 · 할 일 · 시간)
     case 'md-col':mdPull();mdDraft.color=mdDraft.color===t.dataset.v?'':t.dataset.v;renderMemoDetail();break;
     case 'md-share':mdPull();mdDraft.shared=t.dataset.v==='1';if(mdDraft.shared&&!mdDraft.pc&&mdDraft.color)mdDraft.pc=mdDraft.color;MO.flip($('#page .pg-b'),renderMemoDetail);break;
@@ -438,6 +448,7 @@ document.addEventListener('click',e=>{
       const r0=S.requests.find(x=>x.id===t.dataset.id);
       if(r0&&r0.st==='pending'){
         const its=grpItems(r0);
+        if(!confirm('이 요청을 취소할까요?'))break;
         its.forEach(r=>{if(r.st!=='pending')return;r.st='cancelled';r.tu=Date.now();if(r.srv)famReqPush(r,{st:'cancelled'});});
         pushEvent('host','req',r0.date,`⚪ ${its.length>1?dateRangeText(its.map(x=>x.date)):md(r0.date)} ${shiftLabel(r0.want)} 요청이 취소됐어요`);
         save();render();reopen();toast('요청을 취소했어요');
@@ -520,9 +531,10 @@ document.addEventListener('click',e=>{
     case 'col-day':{const k=t.dataset.k,d=parse(k);if(pageMode){pageBack=null;closePage();}tab='cal';setCur(d.getFullYear(),d.getMonth());render();reqDraft={want:'휴',msg:''};openDay(k);break;}
 
     /* 알람 */
-    case 'aadd':draft=newAlarm();alSnd=false;openAlarmPage();break;
-    case 'aedit':{if(e.target.closest('.sw'))break;const f=S.alarms.find(x=>x.id===t.dataset.id);if(f){draft=Object.assign({isNew:false},f);alSnd=false;openAlarmPage();}break;}
-    case 'dsnd-open':if(!draft)break;alSnd=!alSnd;openAlarmPage();break;
+    case 'aadd':draft=newAlarm();alSnd='';openAlarmPage();break;
+    case 'aedit':{if(e.target.closest('.sw'))break;const f=S.alarms.find(x=>x.id===t.dataset.id);if(f){draft=Object.assign({isNew:false},f);alSnd='';openAlarmPage();}break;}
+    case 'dsnd-open':if(!draft)break;alSnd=alSnd===t.dataset.v?'':t.dataset.v;openAlarmPage();break;
+    case 'dwho':if(!S.link)break;S.link.al=t.dataset.v;save();if(draft&&!alTypes().some(x=>x.k===draft.shift)&&draft.shift!=='*')draft.shift=(alTypes()[0]||{k:'*'}).k;openAlarmPage();break;
     case 'dshift':if(!draft)break;draft.shift=t.dataset.v;openAlarmPage();break;
     case 'doff':if(!draft)break;draft.offset=Number(t.dataset.v);openAlarmPage();break;
     case 'dsound':if(!draft)break;draft.sound=!draft.sound;openAlarmPage();break;
@@ -566,7 +578,8 @@ document.addEventListener('click',e=>{
     case 'askip':{const f=S.alarms.find(x=>x.id===t.dataset.id);if(!f)break;const n=buildSchedule(60,[Object.assign({},f,{skipAt:0})])[0];if(!n)break;f.skipAt=n.at.getTime();save();render();
       const n2=buildSchedule(60,[f])[0];toast(`이번 알람은 안 울려요${n2?` · 다음은 ${remain(n2.at-new Date())} 후`:''}`);break;}
     case 'askip-undo':{const f=S.alarms.find(x=>x.id===t.dataset.id);if(f){f.skipAt=0;save();render();toast('다시 울려요');}break;}
-    case 'alloff':S.alarms.forEach(x=>{x.on=false;});save();render();toast('모든 알람을 껐어요');break;
+    case 'alloff':{const ids=S.alarms.filter(x=>x.on).map(x=>x.id);if(!ids.length)break;S.alarms.forEach(x=>{x.on=false;});save();render();   // v0.245 켜져 있던 것만 되돌림
+      toastUndo('모든 알람을 껐어요',()=>{S.alarms.forEach(x=>{if(ids.includes(x.id))x.on=true;});save();render();toast('다시 켰어요');});break;}
 
     /* 더 보기 */
     case 'more-stats':stYM=null;stSub='';openStatsPage();break;
@@ -581,7 +594,7 @@ document.addEventListener('click',e=>{
     case 'slip-del':if(confirm('이 달 명세서 금액을 지울까요?')){delete S.salary.slips[slipYM];save();openSlipPage();}break;
     case 'more-share':shareStart();break;
     case 'more-colors':openColorsPage();break;
-    case 'more-pattern':patSnap={pattern:S.pattern.slice(),anchor:S.anchor};openPatternPage();break;
+    case 'more-pattern':patD=null;patSnap={pattern:S.pattern.slice(),anchor:S.anchor};openPatternPage();break;
     case 'anc-keep':ancApply(true);break;
     case 'anc-all':ancApply(false);break;
     case 'anc-cancel':ancNew=null;closePop();openPatternPage();break;
@@ -590,8 +603,7 @@ document.addEventListener('click',e=>{
     case 'pat-old-clear':if(confirm('이전 패턴 기록을 지울까요?\n지난 날짜 근무가 지금 패턴 기준으로 바뀌어요.')){S.patOld=[];save();render();openPatternPage();}break;
     case 'quickn':S.quickN=+t.dataset.v===4?4:+t.dataset.v===8?8:0;save();openPatternPage();break;
     case 'weekstart':S.weekStart=+t.dataset.v===1?1:0;save();render();lookRefresh();break;
-    case 'personal-on':openPersPage('on');break;
-    case 'personal-off':openPersPage('off');break;
+    case 'personal-on':case 'personal-off':if(pageMode==='pattern'){if(patHold())break;pageBack=openPatternPage;}openPersPage(a==='personal-on'?'on':'off');break;
     case 'pers-ok':{const d=($('#persD')||{}).value||fmt(new Date());persApply(persKind,d);break;}
     case 'more-comp':openCompPage();break;
     case 'more-times':openPatTimes();break;
@@ -762,6 +774,7 @@ document.addEventListener('click',e=>{
     case 'more-backup':driveFiles=null;openBackupPage();break;
     case 'more-perm':openPermPage();break;
     case 'info-perm':pageBack=openInfoPage;openPermPage();break;
+    case 'notif-perm':pageBack=openNotifPage;openPermPage();break;
     case 'slip-help':openPop(`<div class="mh">명세서로 맞추기<b>이렇게 적어요</b></div><div class="mi" style="display:block;line-height:1.7">· 급여 명세서 한 장의 금액을 그대로 적어요. 그 기간 달력의 연장 · 야간 시간으로 나눠 1시간 금액을 계산해요.<br>· 연장 수당: 특별 · 가산 수당은 빼요.<br>· 연차 수당: 연차를 안 쓰고 받은 돈 · 며칠치인지도 적어요.<br>· 지급 총액: 세전 · 상여 빼고 (예상과 비교용).<br>· 여러 장 적을수록 더 맞아요.</div><button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);break;
     case 'pers-help':openPop(`<div class="mh">${persKind==='on'?'개인 캘린더':'근무표'}<b>${persKind==='on'?'바꾸면 이렇게 돼요':'다시 쓰면 이렇게 돼요'}</b></div><div class="mi" style="display:block;line-height:1.6">${persHelp}</div><button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);break;
     case 'perm-samsung':try{window.AndroidBridge.openSettings('samsung_sleep');}catch(e){}toast('백그라운드 앱 사용 제한 › 자동 절전 예외 앱에서 언제쉬어를 더해 주세요');break;
@@ -797,14 +810,14 @@ document.addEventListener('click',e=>{
       if(!adOn(k)){cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}));break;}   // 꺼진 칸 = 켜기
       const g=AD_GO[k];if(g){pageBack=openAddonPage;const x=document.createElement('button');x.dataset.act=g;x.hidden=true;document.body.appendChild(x);x.click();x.remove();}break;}
     case 'tips-open':openTipsPage();break;
-    case 'pat-loc':pageBack=openPatternPage;openWxPage();break;
+    case 'pat-loc':if(patHold())break;pageBack=openPatternPage;openWxPage();break;
     case 'tip-go':tipGo(t.dataset.a||'');break;
     case 'more-notif':closeSheet();openNotifPage();break;
     case 'more-info':closeSheet();openInfoPage();break;
     case 'notif-alarm':closePage();tab='alarm';render();break;
     case 'mcolor':if(t.dataset.v!==S.memoColors[t.dataset.k==='fam'?'my':'fam']||S.memoColors.fam===S.memoColors.my)S.memoColors[t.dataset.k]=t.dataset.v;save();applyTheme();openColorsPage();break;
     case 'mcolor-reset':S.memoColors={fam:'#7b5cf0',my:'#5b8fc7'};save();applyTheme();openColorsPage();break;
-    case 'paint-open':paintStart(t.dataset.k);break;
+    case 'paint-open':if(pageMode==='pattern'&&patHold())break;paintStart(t.dataset.k);break;
     case 'paint-k':paint.k=t.dataset.s;render();break;
     case 'paint-done':{const n=paintChanged();paint=null;render();toast(n?`${n}일을 바꿨어요`:'칠하기를 마쳤어요');break;}
     case 'paint-cancel':{const n=paintChanged();if(n&&paint.snap){S.overrides=JSON.parse(paint.snap);save();}paint=null;render();toast(n?'칠하기를 취소했어요':'칠하기를 마쳤어요');break;}
@@ -813,13 +826,17 @@ document.addEventListener('click',e=>{
     case 'fb-test':{FBX.ping=null;const pr=fbPing();openFirebasePage();pr.then(()=>{if(pageMode==='fb')openFirebasePage();});break;}
     case 'fb-out':fbSignOut().then(()=>{if(pageMode==='fb')openFirebasePage();});break;
     case 'pcell':openPatCell(Number(t.dataset.i));break;
-    case 'pset':{const i=Number(t.dataset.i);if(i<S.pattern.length){S.pattern[i]=t.dataset.s;save();}closePop();openPatternPage();break;}
-    case 'padd':if(S.pattern.length<PAT_MAX){S.pattern.push(restKey());save();openPatternPage();try{const l=[...document.querySelectorAll('#pgrid .pc')].pop();if(l&&!RMq())l.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.9,.25,1)'});}catch(e){}}break;   // v0.209 새 칸 톡
-    case 'pdel':if(S.pattern.length>2){const l=[...document.querySelectorAll('#pgrid .pc')].pop(),go=()=>{S.pattern.pop();save();openPatternPage();};if(l&&!RMq()){l.style.pointerEvents='none';l.animate([{transform:'none',opacity:1},{transform:'scale(.3)',opacity:0}],{duration:200,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});setTimeout(go,190);}else go();}break;   // v0.209 마지막 칸 쏙
+    case 'pset':{const i=Number(t.dataset.i),v=t.dataset.s;closePop();if(i<patNow().length)patEdit(a=>{a[i]=v;});break;}
+    case 'padd':if(patNow().length<PAT_MAX){patEdit(a=>a.push(restKey()));try{const l=[...document.querySelectorAll('#pgrid .pc')].pop();if(l&&!RMq())l.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.9,.25,1)'});}catch(e){}}break;   // v0.209 새 칸 톡
+    case 'pdel':if(patNow().length>2){const l=[...document.querySelectorAll('#pgrid .pc')].pop(),go=()=>patEdit(a=>a.pop());if(l&&!RMq()){l.style.pointerEvents='none';l.animate([{transform:'none',opacity:1},{transform:'scale(.3)',opacity:0}],{duration:200,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});setTimeout(go,190);}else go();}break;   // v0.209 마지막 칸 쏙
+    case 'pd-drop':{const pop=$('#pop').classList.contains('open');patD=null;if(pop){closePop();const x=document.querySelector('#page.open .pg-h .bk');if(x)x.click();}else openPatternPage();break;}
+    case 'pd-all':patApply(false);break;
+    case 'pd-today':patApply(true);break;
     case 'drep':if(draft){draft.once=t.dataset.v==='1';const c=document.getElementById('aRepeat');if(c)c.checked=!draft.once;openAlarmPage();}break;   // v0.148 매번 / 한 번만
-    case 'pat-reset':patResetOpen('m');break;   // v0.145 패턴 제외 초기화: 기간 고르기 → 경고 2번
+    case 'pat-reset':if(patHold())break;patResetOpen('m');break;   // v0.145 패턴 제외 초기화: 기간 고르기 → 경고 2번
     case 'pr-q':patResetOpen(t.dataset.v);break;
-    case 'pr-go':{const a=($('#prS')||{}).value,b=($('#prE')||{}).value;if(!/^\d{4}-\d\d-\d\d$/.test(a||'')||!/^\d{4}-\d\d-\d\d$/.test(b||'')||a>b){toast('기간을 다시 골라 주세요');break;}
+    case 'pr-d':{const w=t.dataset.v;openTpkDate(prR[w],v=>{prR[w]=v;prR.q='';patResetOpen();},()=>patResetOpen());break;}
+    case 'pr-go':{const a=prR&&prR.s,b=prR&&prR.e;if(!/^\d{4}-\d\d-\d\d$/.test(a||'')||!/^\d{4}-\d\d-\d\d$/.test(b||'')||a>b){toast('기간을 다시 골라 주세요');break;}
       const ks=Object.keys(S.overrides||{}).filter(k=>k>=a&&k<=b);if(!ks.length){toast('이 기간엔 직접 바꾼 근무가 없어요');break;}
       const f=k=>`${+k.slice(5,7)}/${+k.slice(8)}`;
       if(!confirm(`${f(a)} ~ ${f(b)} 에 직접 바꾼 근무 ${ks.length}일(연차 · 근무 바꾸기 · 가족 요청 포함)을 패턴대로 되돌려요.`))break;
@@ -1022,7 +1039,7 @@ document.addEventListener('change',e=>{
   else if(t.id.startsWith('obOn_')&&ob){const r=obAlarms()[+t.id.slice(5)];if(r)r[1].on=t.checked;}
   else if(t.id==='guestModeToggle'){
     S.syncSettings.isGuestMode=t.checked;save();
-    toast(t.checked?'가족 화면(체험)으로 바꿨어요':'내 화면으로 돌아왔어요');
+    toast(t.checked?'가족 화면으로 바꿨어요':'내 화면으로 돌아왔어요');
     if(pageMode==='famset')openFamSetPage();render();
   }
 });

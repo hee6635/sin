@@ -733,6 +733,7 @@ function openMemoMenu(mid){
 
 /* ---------- 날짜 시트 ---------- */
 function openDay(k){
+  if(!paint&&vcOpenDay(k))return;   // v0.245 보기만 폰: 같이 쉬는 날 · 알림 · 찾기 어디서 와도 가족 날짜 창
   if(sheetKey&&sheetKey!==k){tidyMemos(sheetKey);memoEdit=null;memoText='';}
   sheetKey=k;sheetMode='day';markSel(k);
   openSheet(dayHtml(k),true);
@@ -810,13 +811,13 @@ const otOn=(k,c)=>ad('stats')&&S.myset&&!isRest(c)&&!persOn(k);
 const fmtH=h=>`${Math.round(h*10)/10}시간`;
 function otChip(k,c){
   if(!otOn(k,c))return '';const h=S.ot[k]?dayHours(parse(k)):null;
-  return `<button class="tchip otc ${S.ot[k]?'on':''}" data-act="ot-open" data-k="${k}"><span class="badge tc otb">⏱</span><small>${h&&h.req?'+'+fmtH(h.req):'연장'}</small></button>`;
+  return `<button class="tchip otc ${S.ot[k]?'on':''}" data-act="ot-open" data-k="${k}"><span class="badge tc otb">${npi('clock',20)}</span><small>${h&&h.req?'+'+fmtH(h.req):'연장'}</small></button>`;
 }
 function otNote(k,c){if(!otOn(k,c)||!S.ot[k])return '';const h=dayHours(parse(k));return h&&h.req?`<em>· 연장 ${fmtH(h.req)}</em>`:'';}
 let otKey='';
 function otOpen(k){
   otKey=k;const d=parse(k),sh=shiftOf(d),t=timesOf(sh),o=S.ot[k]||[t.start,t.end],h=dayHours(d)||{req:0,reqN:0};
-  openPop(`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${esc(shiftLabel(sh))}<b>⏱ 연장 · 실제 출퇴근</b></div>
+  openPop(`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${esc(shiftLabel(sh))}<b>연장 · 실제 출퇴근</b></div>
     <div class="mi" style="display:block;padding-top:6px">
       <div class="prow" style="padding:6px 0"><div class="pl2">원래</div><span class="muted">${t.start} → ${t.end}</span></div>
       <div class="prow" style="padding:6px 0"><div class="pl2">실제 출근</div>${tpick('otS',o[0])}</div>
@@ -1091,7 +1092,7 @@ function typePreview(){
 }
 function openTypeEdit(){
   const t=typeDraft;
-  const used=!t.isNew&&(S.pattern.includes(t.orig)||Object.values(S.overrides).includes(t.orig));
+  const used=!t.isNew&&(S.pattern.includes(t.orig)||(patD||[]).includes(t.orig)||Object.values(S.overrides).includes(t.orig));
   openSheet(`
     <div class="sh-head">
       <button class="ib shbk" data-act="type-back" aria-label="취소">‹</button>
@@ -1137,6 +1138,7 @@ function saveType(){
   if(!t.rest&&(t.ts||t.te)){stSet(k,'start',t.ts);stSet(k,'end',t.te);}
   if(k!==t.orig){   // 글자를 바꾸면 패턴·변경·알람도 같이 바꿈
     S.pattern=S.pattern.map(x=>x===t.orig?k:x);
+    if(patD)patD=patD.map(x=>x===t.orig?k:x);
     (S.patOld||[]).forEach(o=>{o.pattern=o.pattern.map(x=>x===t.orig?k:x);});
     for(const d in S.overrides)if(S.overrides[d]===t.orig)S.overrides[d]=k;
     S.alarms.forEach(a=>{if(a.shift===t.orig)a.shift=k;});

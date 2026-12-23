@@ -127,6 +127,20 @@ function srchWords(kind){
   texts.slice(-3000).forEach(t=>{const seen=new Set();String(t||'').split(/[^0-9A-Za-z\uAC00-\uD7A3]+/).forEach(w=>{if(!/[\uAC00-\uD7A3A-Za-z]/.test(w))return;if(w.length>2)w=w.replace(/(에서|으로|에게|하고|이랑|은|는|이|가|을|를|에|도|와|과|로|의|랑)$/,'');if(w.length<2||w.length>8||SR_STOP.has(w)||seen.has(w))return;seen.add(w);c.set(w,(c.get(w)||0)+1);});});
   return [...c].filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,8);
 }
+// v0.245 설정도 같이 찾기: [이름, 같이 걸리는 말, 있는 곳, 여는 버튼]
+const SRSET=[['근무 패턴','조 교대 반복 순서 불규칙 칸 근무표','설정','more-pattern'],['근무 종류 · 색 · 시간','주간 야간 휴무 오전 오후 출근 퇴근 근무타입','근무 패턴','more-pattern'],['1번 칸 날짜','시작 날 조 바꾸기','근무 패턴','more-pattern'],['공휴일엔 쉬어요','빨간 날','근무 패턴','more-pattern'],['바꾼 날 빨간 점','변경 표시','근무 패턴','more-pattern'],['날짜 창 근무 수','보이는 개수 더보기','근무 패턴','more-pattern'],['직접 바꾼 날 되돌리기','초기화 패턴','근무 패턴','more-pattern'],['처음 시작 설정 다시 하기','','근무 패턴','more-pattern'],
+  ['개인 캘린더로 쓰기','휴직 퇴사 근무 없음','근무 패턴','more-pattern'],['스티커','약 운동 이모티콘 반복','설정','stk-board'],['가족','초대 연결 공유 가족방','설정','link-open'],['가족 목록','추가 아이 학교 유치원','설정 › 가족','fam-set'],
+  ['글자 크기','크게 작게 글씨','화면','more-look'],['화면 모드','다크 어둡게 밝게 라이트 야간 모드','화면','more-look'],['배경 또렷하게','진하게 색','화면','more-look'],['달력 모양','칸 채우기 동그라미','화면','more-look'],['오늘 표시','오늘 색','화면','more-look'],['주 시작','일요일 월요일','화면','more-look'],
+  ['위젯','홈 화면 투명 진하기','설정','more-widget'],['이미지 공유','사진 캡처 보내기','설정','more-share'],['부가 기능','','설정','more-addons'],['휴무일 · 기념일','생일 회사 휴무 디데이','부가 기능','more-addons'],['같이 쉬는 날','','부가 기능','more-addons'],['동료 근무','다른 조','부가 기능','more-addons'],['근무 통계 · 수당','월급 연차 연장 대근 급여','부가 기능','more-addons'],['업무 일지','인수인계 업무 메모','부가 기능','more-addons'],['출퇴근 시간 · 날씨','미세먼지 우산 집 직장 지역','부가 기능','more-addons'],
+  ['알림','소리 가족 알림 푸시 포스트잇 알림','설정','more-notif'],['알람이 잘 울리게','권한 배터리 절전','알림','info-perm'],['백업 · 복원','구글 드라이브 폰 바꾸기 파일','설정','more-backup'],['문의하기 · 오류 신고','메일','도움 · 정보','more-info'],['개인정보처리방침','','도움 · 정보','more-privacy'],['앱 정보','버전','도움 · 정보','more-info'],['내 데이터 모두 지우기','삭제 초기화 탈퇴','도움 · 정보','more-info']];
+function srchSet(q){   // 이름에 있는 것 먼저 · 그다음 같이 걸리는 말 · 이럴 땐 이렇게 제목
+  q=String(q||'').replace(/\s+/g,'').toLowerCase();if(!q)return [];
+  const f=x=>x.replace(/\s+/g,'').toLowerCase().includes(q),show=x=>x[3]==='link-open'?role()!=='guest'&&!!fbCfg():x[3]==='more-widget'?hasBridge('setWidgetData'):x[3]==='more-pattern'?role()!=='guest'&&!persAll():true;
+  const L=SRSET.filter(show),a=L.filter(x=>f(x[0])),b=L.filter(x=>!f(x[0])&&f(x[1]));
+  const tips=[];TIPS.forEach(g=>g[2].forEach(x=>{if(f(x[0]))tips.push([x[0],'','이럴 땐 이렇게','tip']);}));
+  return a.concat(b,tips).slice(0,8);
+}
+function srchSetHtml(){const L=srchSet(srch.q);return L.length?`<div class="pg-cap">설정</div><div class="pg-sec" style="margin-top:0">${L.map(x=>`<div class="prow tap" data-act="srch-set" data-a="${x[3]}" data-q="${esc(x[0])}"><div class="pl2">${esc(x[0])}</div>${npVal(esc(x[2]))}</div>`).join('')}</div>`:'';}
 function srchIdleHtml(){
   const rc=Array.isArray(S.srchRecent)?S.srchRecent:[],ws=srchWords(srch.kind);
   if(!rc.length&&!ws.length)return `<div class="npempty" style="padding-top:48px"><div class="ei">${npi('search',26)}</div></div>`;
@@ -141,15 +155,16 @@ function srchResHtml(){
   const q=srch.q.trim();
   if(!q)return srchIdleHtml();
   const all=srchRun(q,srch.kind),r=all.slice(0,150);
-  if(!r.length)return `<div class="srnone"><div class="srmag">${npi('search',34)}<i>?</i></div><b>'${esc(q.slice(0,20))}' 없어요</b></div>`;
+  const sets=srchSetHtml();
+  if(!r.length)return sets||`<div class="srnone"><div class="srmag">${npi('search',34)}<i>?</i></div><b>'${esc(q.slice(0,20))}' 없어요</b></div>`;
   const ql=q.toLowerCase(),y0=new Date().getFullYear();
   const hl=t=>{const s=String(t).replace(/\s+/g,' '),i=s.toLowerCase().indexOf(ql);if(i<0)return esc(s.slice(0,90));const a=Math.max(0,i-20);return (a?'…':'')+esc(s.slice(a,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length,i+q.length+70));};
-  return `<div class="pg-cap">${all.length>150?`${all.length}개 중 최근 150개`:`${all.length}개`}</div><div class="pg-sec" style="margin-top:0;padding:0 12px">${r.map(x=>{const d=parse(x.k);
+  return sets+`<div class="pg-cap">${sets?'메모 ':''}${all.length>150?`${all.length}개 중 최근 150개`:`${all.length}개`}</div><div class="pg-sec" style="margin-top:0;padding:0 12px">${r.map(x=>{const d=parse(x.k);
     return `<button class="srow" data-act="srch-go" data-k="${x.k}" data-kind="${x.kind}"><span class="sd">${d.getFullYear()!==y0?d.getFullYear()+'. ':''}${x.kind==='board'&&!x.t.includes('📅')&&x.k.endsWith('-01')?`${d.getMonth()+1}월`:`${d.getMonth()+1}/${d.getDate()} (${DOW[d.getDay()]})`}</span><span class="sg ${x.kind==='wl'?'wk-'+x.sid:''}">${esc(x.tag)}</span><span class="st">${hl(x.t)}</span></button>`;}).join('')}</div>`;
 }
 function renderSrch(focus){
   const q=srch.q.trim();
   const chips=wlOn()?`<div class="npseg">${[['memo','메모'],['wl',wlName()]].map(([v,l])=>`<button class="${srch.kind===v?'on':''}" data-act="srch-kind" data-v="${v}">${esc(l)} <span class="srn">${q?srchRun(q,v).length:''}</span></button>`).join('')}</div>`:'';
-  openPage(`${pageHead(wlOn()?`메모 · ${esc(wlName())} 찾기`:'메모 찾기')}<div class="pg-b np"><div class="srbox"><div class="srfield ${srch.q?'has':''}">${npi('search',20)}<input type="search" id="srchQ" placeholder="찾을 글자" value="${esc(srch.q)}" enterkeyhint="search" aria-label="찾을 글자"><button class="srx" data-act="srch-clear" aria-label="지우기">✕</button></div>${chips}</div><div id="srchRes">${srchResHtml()}</div></div>`,'search');
+  openPage(`${pageHead('찾기')}<div class="pg-b np"><div class="srbox"><div class="srfield ${srch.q?'has':''}">${npi('search',20)}<input type="search" id="srchQ" placeholder="찾을 글자" value="${esc(srch.q)}" enterkeyhint="search" aria-label="찾을 글자"><button class="srx" data-act="srch-clear" aria-label="지우기">✕</button></div>${chips}</div><div id="srchRes">${srchResHtml()}</div></div>`,'search');
   if(focus)setTimeout(()=>{const f=$('#srchQ');if(f)f.focus();},80);
 }

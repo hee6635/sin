@@ -410,7 +410,7 @@ function normalize(o){
   {const a=isObj(s.famAlias)?s.famAlias:{},o={};Object.keys(a).slice(0,20).forEach(k=>{const v=typeof a[k]==='string'?a[k].trim().slice(0,12):'';if(/^[A-Za-z0-9_-]{1,64}$/.test(k)&&v)o[k]=v;});s.famAlias=o;}   // v0.127 부를 이름
   {const h=isObj(s.hints)?s.hints:{},o2={};Object.keys(h).slice(0,30).forEach(k=>{const v=Math.round(+h[k]);if(/^[a-z0-9]{1,12}$/.test(k)&&v>=0&&v<1000)o2[k]=v;});s.hints=o2;}   // v0.126 안내 줄 본 횟수
   s.pushOn=s.pushOn!==false;s.pushQuiet=s.pushQuiet!==false;s.pushBoard=!(o&&o.pushBoard===false);s.lastMemoColor=/^#[0-9a-f]{6}$/i.test((o&&o.lastMemoColor)||'')?o.lastMemoColor:'';s.widget={theme:['light','dark'].includes(o&&o.widget&&o.widget.theme)?o.widget.theme:'system',alpha:Math.max(0,Math.min(100,Math.round(+((o&&o.widget&&o.widget.alpha)??100)))),look:(o&&o.widget&&o.widget.look)==='circle'?'circle':'fill',bg:(o&&o.widget&&['','vivid'].includes(o.widget.bg))?o.widget.bg:'app' };/* v0.171 위젯 배경 따로 · 'app' = 위젯에서 고른 적 없으면 앱 화면 배경을 따라감 */s.tune=tuneAll(o&&o.tune);s.tuneHist=Array.isArray(o&&o.tuneHist)?o.tuneHist.slice(0,5).map(tuneAll):[];s.calLook=(o&&o.calLook)==='fill'||((o&&o.calLook)!=='circle'&&!(o&&o.onboarded))?'fill':'circle';/* v0.97 새로 설치 = 칸 채우기 · 예전부터 쓰던 사람(고른 적 없음 = 동그라미)은 그대로 */s.todayLook=['a','b','c','d'].includes(o&&o.todayLook)?o.todayLook:'b';s.todayColor=(o&&o.todayColor==='shift')?'shift':/^#[0-9a-f]{6}$/i.test((o&&o.todayColor)||'')?o.todayColor.toLowerCase():'';if(!(o&&o.tdcMig)&&!s.todayColor)s.todayColor='shift';s.tdcMig=true;/* v0.155 오늘 표시 기본 = 그날 근무 색 (쉬는 날 회색) · 이미 고른 색은 그대로 */ /* 'shift' = 그날 근무 색 */s.linkLost=(o&&isObj(o.linkLost)&&typeof o.linkLost.hid==='string')?{hid:cutTxt(o.linkLost.hid,128),role:o.linkLost.role==='host'?'host':'guest',name:cutTxt(o.linkLost.name,12),at:+o.linkLost.at||0}:null;s.linkMissAt=+(o&&o.linkMissAt)||0;s.hostSeenAt=+(o&&o.hostSeenAt)||0;s.personal=!!s.personal;s.pers=(Array.isArray(o&&o.pers)?o.pers:[]).filter(p=>p&&/^\d{4}-\d\d-\d\d$/.test(p.f||'')&&(!p.t||/^\d{4}-\d\d-\d\d$/.test(p.t))).map(p=>({f:p.f,t:p.t||''}));if(s.personal&&!s.pers.length)s.pers=[{f:'1900-01-01',t:''}];s.personal=(s.pers||[]).some(p=>p.f<=fmt(new Date())&&(!p.t||fmt(new Date())<p.t));s.fontScale=(+s.fontScale>100)?120:100;s.weekStart=(o&&o.weekStart===1)?1:0;s.memoLines=3;s.quickN=(o&&(o.quickN===4||o.quickN===8))?o.quickN:0;s.famWk=(o&&o.famWk==='w')?'w':'c';s.famSwiped=!!(o&&o.famSwiped);s.myEmo=(o&&Array.isArray(o.myEmo)?o.myEmo:[]).filter(x=>x&&typeof x.e==='string'&&x.e).slice(0,20).map(x=>({e:x.e.slice(0,16),n:String(x.n||'').slice(0,12)}));s.patWeek=!!(o&&o.patWeek);s.seenVer=String((o&&o.seenVer)||'');s.theme=(s.theme==='light'||s.theme==='dark')?s.theme:'system';s.bg=(o&&o.bg==='vivid')?'vivid':'';/* v0.161 종이(paper) 뺌 → 기본 · v0.165 새로 설치도 기본(칸 채우기 + 기본 배경 · 사용자) *//* v0.135 새로 설치 = 또렷하게 */s.stats=!(o&&o.stats===false);s.showBand=(o&&o.showBand!==undefined)?o.showBand!==false:true;s.gAcct=typeof s.gAcct==='string'?s.gAcct.slice(0,80):'';s.gWarnAt=Number.isFinite(+s.gWarnAt)&&+s.gWarnAt>0?+s.gWarnAt:0;s.mineOrd=Array.isArray(s.mineOrd)?s.mineOrd.filter(x=>typeof x==='string').slice(0,80):[];s.srchRecent=Array.isArray(s.srchRecent)?s.srchRecent.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.slice(0,30)).slice(0,8):[];s.holRest=!!s.holRest;s.shareMemo=!!s.shareMemo;s.tipMemo=!!s.tipMemo;s.tipStk=!!s.tipStk;s.togOff=Array.isArray(o&&o.togOff)?o.togOff.filter(x=>typeof x==='string').slice(0,40):[];
-  s.link=(s.link&&typeof s.link==='object'&&s.link.hid&&['host','guest'].includes(s.link.role))?{hid:String(s.link.hid),role:s.link.role,name:String(s.link.name||'').slice(0,12),perm:s.link.perm==='read'?'read':'write',mode:s.link.mode==='view'?'view':'own',stk:!!s.link.stk,stkAsked:s.link.stkAsked?1:0,uid:String(s.link.uid||'').slice(0,128),hash:String(s.link.hash||'').slice(0,16)}:null;
+  s.link=(s.link&&typeof s.link==='object'&&s.link.hid&&['host','guest'].includes(s.link.role))?{hid:String(s.link.hid),role:s.link.role,name:String(s.link.name||'').slice(0,12),perm:s.link.perm==='read'?'read':'write',mode:s.link.mode==='view'?'view':'own',al:String(s.link.al||'').slice(0,128),stk:!!s.link.stk,stkAsked:s.link.stkAsked?1:0,uid:String(s.link.uid||'').slice(0,128),hash:String(s.link.hash||'').slice(0,16)}:null;
   s.memoColors=Object.assign({fam:'#7b5cf0',my:'#5b8fc7'},isObj(o.memoColors)?o.memoColors:{});['fam','my'].forEach(k=>{if(!okHex(s.memoColors[k]))s.memoColors[k]=({fam:'#7b5cf0',my:'#5b8fc7'})[k];});s.memoColors.fam='#7b5cf0';   // v0.151 가족 메모는 보라 고정
   if(!(o&&o.memoMig88)&&s.memoColors.my==='#6b7280')s.memoColors.my='#5b8fc7';s.memoMig88=true;   // v0.88: 내 메모 기본색 회색 → 연한 파랑 (옛 기본값 그대로인 사람만 · 한 번만 — 그 뒤에 회색을 고르면 그대로)
   s.drive=Object.assign(defaults().drive,isObj(o.drive)?o.drive:{});
@@ -603,11 +603,13 @@ function pushAlarmsToNative(){
     if(window.AndroidBridge&&typeof window.AndroidBridge.setAlarms==='function'){
       // col · ico: 끄기 화면을 근무 색으로(주간 하늘 · 야간 살구 …) · 이름 앞 ☀️/🌙. 매일 알람은 빈 값(라벤더)
       const colOf={};   // (근무마다 한 번만 계산 · 주간 · 야간은 앱이 어두운 모드여도 밝은 파스텔 값 — 끄기 화면이 폰 모드에 따라 따로 어둡게 그림)
-      const look=x=>{if(x.a.shift==='*')return {col:'',ico:''};const ty=typeOf(x.sh),h=+String(x.a.time||'0').split(':')[0];
+      const peer=alPeer();
+      if(!peer&&famView()&&S.alarms.some(a=>a.on&&a.shift!=='*'))return;   // 가족 근무표를 아직 못 받음 → 맞춰 둔 알람을 지우지 않고 그대로 둠
+      const look=x=>{if(x.a.shift==='*')return {col:'',ico:''};const ty=alType(x.sh),h=+String(x.a.time||'0').split(':')[0];
         if(!(x.sh in colOf)){const tc=tColors(ty);colOf[x.sh]=ty.color==='v:day'?'#a6c6e2':ty.color==='v:night'?'#e0b8a3':(tc?cssHex(tc.bg):'');}
         return {col:colOf[x.sh],ico:ty.color==='v:night'||h>=15||h<3?'🌙':'☀️'};};
-      const wxq=x=>{if(x.a.wx===false)return {};const w=wxAlarmQ(x);return w?{wx:1,wxq:w.q,wxp:w.p}:{};};
-      const list=buildSchedule(180).filter(x=>!x.a.wxOnly).map(x=>({...wxq(x),...(()=>{const m=alarmMsg(x);return m?{msg:m}:{};})(),id:`${x.a.id}_${fmt(x.d)}`,at:x.at.getTime(),label:x.a.label||'',shift:x.sh,shiftName:shiftLabel(x.sh),time:x.a.time,
+      const wxq=x=>{if(x.a.wx===false||(peer&&x.a.shift!=='*'))return {};const w=wxAlarmQ(x);return w?{wx:1,wxq:w.q,wxp:w.p}:{};};
+      const list=buildSchedule(180).filter(x=>!x.a.wxOnly).map(x=>({...wxq(x),...(()=>{const m=peer?'':alarmMsg(x);return m?{msg:m}:{};})(),id:`${x.a.id}_${fmt(x.d)}`,at:x.at.getTime(),label:x.a.label||'',shift:x.sh||'',shiftName:x.sh?alType(x.sh).name:'',time:x.a.time,
         sound:x.a.sound!==false,vib:x.a.vib!==false,vol:x.a.vol??100,ramp:!!x.a.ramp,tone:x.a.tone||'',snMin:x.a.snMin||5,snMax:x.a.snMax??3,...look(x),pre:!x.a.once&&x.a.pre5!==false&&x.at.getTime()!==x.a.skipAt?1:0}));   // pre: v0.142 5분 전 알림
       window.AndroidBridge.setAlarms(JSON.stringify(list));
       // 반복 알람이 켜져 있으면 폰이 "목록이 끝나기 한 주 전" 알림을 예약 (앱을 한 번도 안 열면 180일 뒤 알람이 끊기므로)
@@ -936,6 +938,12 @@ function expireOnceAlarms(){
   if(ch)save();
 }
 /* 한 번만 울리는 알람: 저장할 때 다음 한 번의 시각을 정해 둔다 */
+// v0.245 "가족 것만 볼래요" 폰의 근무 알람은 이 폰에 남은 옛 패턴이 아니라 보고 있는 가족의 근무로 (여럿이면 고른 사람 · 처음엔 첫 사람)
+function alPeer(){if(!famView())return null;const ps=famPeers();return ps.find(p=>p.uid===S.link.al)||ps[0]||null;}
+const alTypes=()=>{const p=alPeer();return p?(p.sch.types||[]):S.types;};
+const alType=k=>{const p=alPeer();return p?schType(p.sch,k):typeOf(k);};
+const alBadge=(k,c)=>{const p=alPeer();return p?schBadge(p.sch,k,c,''):badge(k,c,'');};
+const alShift=d=>{const p=alPeer();return p?schShift(p.sch,d):famView()?null:shiftOf(d);};
 function firstFire(a){
   const b=Object.assign({},a,{once:false,until:0,on:true});
   const x=buildSchedule(400,[b])[0];
@@ -947,7 +955,7 @@ function buildSchedule(days,only){
   const now=new Date(),out=[],list=only||S.alarms;
   const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   for(let i=-1;i<=days+1;i++){
-    const d=addDays(t0,i),sh=shiftOf(d);
+    const d=addDays(t0,i),sh=alShift(d);
     list.forEach((a,idx)=>{
       if(!a.on)return;
       if(a.wxOnly&&!wxOn())return;   // ☔ 날씨만 알람: 날씨를 끄면 안 울림
@@ -1019,7 +1027,7 @@ function remain(ms){
   const min=Math.floor(ms/60000);
   if(min<1)return '1분 미만';
   const d=Math.floor(min/1440),h=Math.floor(min%1440/60),m=min%60;
-  return d>0?`${d}일 ${h}시간`:h>0?`${h}시간 ${m}분`:`${m}분`;
+  return d>0?`${d}일${h?` ${h}시간`:''}`:h>0?`${h}시간${m?` ${m}분`:''}`:`${m}분`;
 }
 // v0.126 시간 표기 12시간제 통일: "오후 7:30" · short 면 정각은 "오후 7시"
 const t12=(v,short)=>{if(!v||!/^\d{1,2}:\d\d$/.test(v))return v||'';const [h,m]=v.split(':').map(Number);const hh=h%12===0?12:h%12;return `${h<12?'오전':'오후'} ${short&&!m?hh+'시':hh+':'+pad(m)}`;};
@@ -1619,18 +1627,18 @@ function plFit(root){
     const h=mcs[0].offsetHeight,fz=parseFloat(getComputedStyle(mcs[0].closest('.pl')).fontSize)||9;
     if(h>0){const k=Math.max(.3,Math.min(1.2,fz*.9/h));mcs.forEach(b=>{const mc=b.parentNode;mc.style.setProperty('--mck',k.toFixed(3));mc.style.setProperty('--mcw',(b.offsetWidth*k+1).toFixed(1)+'px');});}
   }
-  pls.forEach(p=>{
-    const t=p.querySelector('.pt')||p;
-    if(t.dataset.full!=null){t.innerHTML=t.dataset.full;delete t.dataset.full;}t.style.letterSpacing='';   // 다시 맞출 때는 원래 글로
-    const cut=t.clientWidth>0&&t.scrollWidth>t.clientWidth+1;p.classList.toggle('cut',cut);
-    if(cut)plCut(t);
-  });
+  // v0.245 고치기와 재기를 줄마다 번갈아 하면 줄 수만큼 화면을 다시 배치해서 느림 → 되돌리기 → 모두 재기 → 모두 자르기
+  const ts=pls.map(p=>p.querySelector('.pt')||p);
+  ts.forEach(t=>{if(t.dataset.full!=null){t.innerHTML=t.dataset.full;delete t.dataset.full;}if(t.style.letterSpacing)t.style.letterSpacing='';});   // 다시 맞출 때는 원래 글로
+  const cut=ts.map(t=>t.clientWidth>0&&t.scrollWidth>t.clientWidth+1);
+  pls.forEach((p,i)=>{if(p.classList.contains('cut')!==cut[i])p.classList.toggle('cut',cut[i]);});
+  plCut(ts.filter((t,i)=>cut[i]));
 }
 // 잘린 메모 줄: 점 자리를 빼고 다 들어가는 마지막 글자까지만 남김 (반쪽 글자가 안 보이게) → 끝에 점 세 개
-function plCut(t){
-  t.style.letterSpacing='';
-  const cs=getComputedStyle(t),fz=parseFloat(cs.fontSize)||9;
-  const scan=()=>{const r0=t.getBoundingClientRect(),limit=r0.right-fz*.56-1.5;   // v0.243 오른쪽 안쪽 여백까지 써서 점 세 개가 칸 끝에 붙게
+function plCut(ts){   // 여러 줄을 한꺼번에: 재기 → 글자 간격 좁히기 → 다시 재기 → 자르기
+  if(!ts.length)return;
+  const fzs=ts.map(t=>parseFloat(getComputedStyle(t).fontSize)||9);
+  const scan=(t,fz)=>{const r0=t.getBoundingClientRect(),limit=r0.right-fz*.56-1.5;   // v0.243 오른쪽 안쪽 여백까지 써서 점 세 개가 칸 끝에 붙게
     const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),rg=document.createRange();let n,cnt=0;
     while((n=w.nextNode())){
       if(n.nodeType===1){if(n.children.length||n.textContent)continue;const b=n.getBoundingClientRect();if(b.width&&b.right>limit)return {at:[n,-1],over:b.right-limit,cnt};cnt++;continue;}   // 그림(이모지 · 아이콘)
@@ -1638,16 +1646,18 @@ function plCut(t){
       for(let i=0;i<d.length;){const c=d.codePointAt(i),l=c>0xffff?2:1;rg.setStart(n,i);rg.setEnd(n,i+l);const b=rg.getBoundingClientRect();if(b.width&&b.right>limit)return {at:[n,i],over:b.right-limit,cnt};cnt++;i+=l;}
     }
     return null;};
-  t.dataset.full=t.innerHTML;
-  let f=scan();if(!f)return;
-  if(f.over<fz*.6){t.style.letterSpacing=(-fz*.06).toFixed(2)+'px';const g=scan();   // v0.243 한 글자가 조금 모자라 … 옆이 비면 글자 간격을 살짝(0.06em) 좁혀서 한 글자 더
-    if(!g||g.cnt>f.cnt){if(!g)return;f=g;}else t.style.letterSpacing='';}
-  const [node,i]=f.at,rg=document.createRange();
-  let j=i;while(j>0&&/\s/.test(node.data[j-1]))j--;   // 점 앞 빈칸도 숨김
-  if(i<0)rg.setStartBefore(node);else rg.setStart(node,j);
-  rg.setEndAfter(t.lastChild);const rest=rg.extractContents();
-  const e=document.createElement('i');e.className='ell2';t.appendChild(e);
-  const h=document.createElement('span');h.className='pcut';h.hidden=true;h.appendChild(rest);t.appendChild(h);   // 잘린 뒷부분은 지우지 않고 숨김 (글 내용은 그대로)
+  const f=ts.map((t,i)=>scan(t,fzs[i])),near=f.map((x,i)=>!!x&&x.over<fzs[i]*.6);
+  ts.forEach((t,i)=>{t.dataset.full=t.innerHTML;if(near[i])t.style.letterSpacing=(-fzs[i]*.06).toFixed(2)+'px';});   // v0.243 한 글자가 조금 모자라 … 옆이 비면 글자 간격을 살짝(0.06em) 좁혀서 한 글자 더
+  const g=ts.map((t,i)=>near[i]?scan(t,fzs[i]):null);
+  ts.forEach((t,i)=>{let x=f[i];if(!x)return;
+    if(near[i]){if(!g[i])return;if(g[i].cnt>x.cnt)x=g[i];else t.style.letterSpacing='';}
+    const [node,p]=x.at,rg=document.createRange();
+    let j=p;while(j>0&&/\s/.test(node.data[j-1]))j--;   // 점 앞 빈칸도 숨김
+    if(p<0)rg.setStartBefore(node);else rg.setStart(node,j);
+    rg.setEndAfter(t.lastChild);const rest=rg.extractContents();
+    const e=document.createElement('i');e.className='ell2';t.appendChild(e);
+    const h=document.createElement('span');h.className='pcut';h.hidden=true;h.appendChild(rest);t.appendChild(h);   // 잘린 뒷부분은 지우지 않고 숨김 (글 내용은 그대로)
+  });
 }
 function renderCal(){
   const mk=cur.y*12+cur.m;
@@ -2016,6 +2026,8 @@ function openTpk(id,type){
   else{const [h,mi]=(v||'09:00').split(':').map(Number);tpk={id,type,h:h||0,mi:mi||0};}
   renderTpk();
 }
+// v0.245 작은 창 안에서 날짜 고르기: 고르거나 닫으면 원래 창으로 돌아감
+function openTpkDate(v,cb,back){const d=parse(v);tpk={id:'',type:'date',y:d.getFullYear(),m:d.getMonth(),v,cb,back};renderTpk();}
 function renderTpk(){
   const t=tpk;if(!t)return;
   if(t.type==='date'){
@@ -2068,6 +2080,7 @@ function tpwSettle(c){
 function tpkOk(){
   if(tpk&&tpk.type==='time')document.querySelectorAll('.tpw-col').forEach(tpwSettle);   // 바퀴가 아직 도는 중이면 지금 가운데 값으로
   const t=tpk;tpk=null;closePop();if(!t)return;
+  if(t.cb){t.cb(t.v);return;}
   const inp=$('#'+t.id);if(!inp)return;
   const v=t.type==='date'?t.v:`${pad(t.h)}:${pad(t.mi)}`;
   if(t.id==='mmDateH'){mmMoveTo(v);return;}
@@ -2470,6 +2483,7 @@ function renderStampReg(){
 }
 // 등록 화면 뒤로: ＋ 로 왔으면 큰 목록으로, 빈 칸 채우기로 왔으면 기본 스티커 고르기로 한 단계씩 돌아감
 function srBack(){
+  srPull();if(stDraft&&stDraft.edit&&lvAsk(stDraft,'sr-save',srBack))return;
   const d=stDraft,b=d&&d.back;stDraft=null;
   if(d&&d.own){manStampBack(d);return;}
   if(b==='stamps'){render();openStampPage();return;}
@@ -2744,40 +2758,36 @@ function renderAlarm(){
   const sched=buildSchedule(60),n=sched.find(x=>!x.a.wxOnly);
   const nextFire={};
   sched.forEach(x=>{if(!(x.a.id in nextFire))nextFire[x.a.id]=x.at.getTime();});
-  const nextHtml=S.alarms.length?'':`<div class="next alempty"><div class="big">알람이 없어요</div></div>`;
+  const nextHtml=S.alarms.length?'':`<div class="next alempty"><div class="big">알람이 없어요</div><button class="btn" data-act="aadd">알람 추가</button></div>`;
   const now0=Date.now();
   const order=[...S.alarms].sort((x,y)=>(nextFire[x.id]??8.64e15)-(nextFire[y.id]??8.64e15));
   // 근무 색(달력과 같은 색): 주간 하늘 · 야간 살구 … / 매일 · 색 없는 근무는 null
-  const shiftCol=a=>{if(a.shift==='*')return null;const c=tColors(typeOf(a.shift));return c?c.bg:null;};
+  const shiftCol=a=>{if(a.shift==='*')return null;const c=tColors(alType(a.shift));return c?c.bg:null;};
+  const dayOf=at=>{const d0=new Date();d0.setHours(0,0,0,0);const dd=Math.round((new Date(at.getFullYear(),at.getMonth(),at.getDate())-d0)/864e5);return dd===0?'오늘':dd===1?'내일':dd===2?'모레':'';};
   // 맨 위 "다음 알람" 카드: 다음에 울릴 알람 하나를 크게 · 남은 시간은 여기에만
   const nextCard=(()=>{
     if(!n)return '';const a=n.a,at=n.at,t=ampm(a.time),col=shiftCol(a);
-    const d0=new Date();d0.setHours(0,0,0,0);const dd=Math.round((new Date(at.getFullYear(),at.getMonth(),at.getDate())-d0)/864e5);
-    const day=dd===0?'오늘':dd===1?'내일':dd===2?'모레':`${at.getMonth()+1}월 ${at.getDate()}일 (${DOW[at.getDay()]})`;
+    const day=dayOf(at)||`${at.getMonth()+1}월 ${at.getDate()}일 (${DOW[at.getDay()]})`;
     // v0.126 큰 카드 대신 한 줄 (아래 목록이 곧 울리는 순이라 두 번 크게 보일 필요 없음)
     return `<div class="anext1" data-act="aedit" data-id="${a.id}"><span class="nxi">${npi('bell',20)}</span><span class="nxt"><small>다음 알람</small><b>${day} ${t12(a.time)}</b></span><span class="r">${remain(at.getTime()-now0)} 후</span></div>`;   // v0.146 새 모양
   })();
   const cards=order.map(a=>{
     // v0.146 새 모양: 연한 근무 색 바탕 · 왼쪽 띠 · 배지 · 큰 시간(앞 0 없음) · 아래 칩(소리 막대 · 진동 · 날씨 · 한 번만 · 전날/다음날) · 근무 색 없는 알람은 파랑
     const col=shiftCol(a),t=ampm(a.time);
-    const ch=[];
-    if(OFF_NAME[String(a.offset||0)])ch.push(`<span class="cp">${OFF_NAME[String(a.offset||0)]}</span>`);
-    if(a.once){const od=onceDay(a);ch.push(`<span class="cp once">${npi('repeat',13)}한 번만${od?` · ${od}`:''}</span>`);}
-    if(!a.wxOnly){
-      ch.push(a.sound!==false?`<span class="cs">${npi('volume-2',14)}<i class="vb"><i style="width:${Math.max(8,Math.round(a.vol??100))}%"></i></i></span>`:`<span class="cp">${npi('volume-2',13)}무음</span>`);
-      if(a.vib!==false)ch.push(`<span class="cp">진동</span>`);
-    }
-    if(a.wxOnly)ch.push(`<span class="cp w">${npi('cloud-sun',13)}날씨만</span>`);
-    else if(a.wx!==false&&wxOn())ch.push(`<span class="cp w">${npi('cloud-sun',13)}끈 뒤 보기</span>`);
+    // v0.245 (L2) 소리 막대 · 진동 칩 대신 다음에 울리는 날 + 보통과 다른 것만
+    const nd=nextFire[a.id]?new Date(nextFire[a.id]):null;
+    const ex=[nd?`<b>${dayOf(nd)||`${nd.getMonth()+1}/${nd.getDate()} (${DOW[nd.getDay()]})`}</b>`:'',
+      a.offset===1?`${a.shift==='*'?'':esc(alType(a.shift).name)+' '}다음날`:a.offset===-1?`${a.shift==='*'?'':esc(alType(a.shift).name)+' '}전날`:'',
+      a.once?'한 번만':'',a.wxOnly?'날씨만':a.sound===false?(a.vib===false?'무음':'진동만'):'',a.noHol?'공휴일 쉼':''].filter(Boolean).join(' · ');
     const skip=a.on&&a.skipAt>now0?`<span class="askip-l">${(()=>{const x=new Date(a.skipAt);return `${x.getMonth()+1}/${x.getDate()}`;})()} 건너뜀 · <button data-act="askip-undo" data-id="${a.id}">되돌리기</button></span>`
       :a.on&&nextFire[a.id]&&!a.once&&nextFire[a.id]-now0<24*3600e3?`<button class="askip-l" data-act="askip" data-id="${a.id}">이번만 끄기 ›</button>`:'';
-    const why=[a.on&&a.wxOnly&&!wxOn()?'날씨가 꺼져 있어서 안 와요':a.on&&!nextFire[a.id]?'두 달 안에 울릴 날이 없어요':'',a.noHol?'공휴일 쉼':''].filter(Boolean).join(' · ');
+    const why=[a.on&&a.wxOnly&&!wxOn()?'날씨가 꺼져 있어서 안 와요':a.on&&!nextFire[a.id]?'두 달 안에 울릴 날이 없어요':''].filter(Boolean).join(' · ');
     return `
     <div class="acard ac2 ${a.on?'':'off'}" data-act="aedit" data-id="${a.id}"${col?` style="--ac:${col}"`:''}>
       <div class="acard-left">
-        <div class="acard-n">${a.shift==='*'?'<span class="badge sm r">매일</span>':badge(a.shift,'sm','')}<b>${esc(a.label||(a.shift==='*'?'매일 알람':shiftLabel(a.shift)+' 알람'))}</b></div>
+        <div class="acard-n">${a.shift==='*'?'<span class="badge sm r evd">매일</span>':alBadge(a.shift,'sm')}<b>${esc(a.label||(a.shift==='*'?'매일 알람':alType(a.shift).name+' 알람'))}</b></div>
         <div class="acard-top"><span class="ap">${t.ap}</span><span class="tm">${t.tm.replace(/^0(?=\d:)/,'')}</span></div>
-        <div class="icon-row">${ch.join('')}${skip}</div>
+        ${ex||skip?`<div class="icon-row"><span class="anx">${ex}</span>${skip}</div>`:''}
         ${why?`<div class="aleft">${why}</div>`:''}
       </div>
       <label class="sw big"><input type="checkbox" data-act="atoggle" data-id="${a.id}" ${a.on?'checked':''}><i></i></label>
@@ -2785,7 +2795,7 @@ function renderAlarm(){
   }).join('');
   const issueHtml=nativeIssues().map(k=>`<div class="notice-banner" data-act="nativefix" data-k="${k}" style="margin-top:8px"><span>⚠️ ${ISSUE_TXT[k]||k}</span><b style="font-size:12px;flex:none;margin-left:8px">설정 열기</b></div>`).join('');
   return `<div class="alw">${issueHtml}${nextHtml}${nextCard}
-    ${S.alarms.length?'<div class="list-header"><span>곧 울리는 순</span><span class="all-off" data-act="alloff">전체 끄기</span></div>':''}
+    ${S.alarms.length?`<div class="list-header"><span>곧 울리는 순</span>${S.alarms.some(a=>a.on)?'<button class="all-off" data-act="alloff">전체 끄기</button>':''}</div>`:''}
     <div>${cards}</div></div>`;
 }
 
@@ -2909,6 +2919,15 @@ Object.assign(NPI,{   // v0.151 옛 화면 새 모양에 쓰는 선 아이콘 (l
   'phone':'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'
 });
 const npVal=v=>`<div class="pv npv">${v||""}${npi("chevron-right",16)}</div>`;
+// v0.245 저장 버튼이 있는 화면에서 바꾸고 ‹ 를 누르면 말없이 버려지던 것 → 바꾼 게 있을 때만 "저장할까요?"
+let lvS={o:null,j:''},lvGo=null,lvSave='';
+const lvJ=o=>JSON.stringify(o,(k,v)=>k[0]==='_'?undefined:v);
+function lvMark(o){if(o&&lvS.o!==o)lvS={o,j:lvJ(o)};}   // 화면을 처음 연 때의 값
+function lvAsk(o,saveAct,go){
+  if(!o||lvS.o!==o||lvJ(o)===lvS.j)return false;
+  lvGo=go;lvSave=saveAct;
+  openPop(`<div class="mh2">저장할까요?</div><div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="lv-no">저장 안 함</button><button class="btn grow" data-act="lv-ok">저장</button></div>`);return true;
+}
 function pageHead(title,right){return `<div class="pg-h"><button class="bk" data-act="page-close" aria-label="뒤로">‹</button><b>${title}</b>${right||'<span style="min-width:56px"></span>'}</div>`;}
 function openPop(html){const was=$('#pop').classList.contains('open');$('#pop').innerHTML=`<div class="menu">${html}</div>`;$('#pop').classList.add('open');popIcons($('#pop'));try{MO.popOpen($('#pop'),was);}catch(e){}}
 // v0.154 작은 창 새 모양: 줄 맨 앞 이모지를 회색 칸 선 아이콘으로 (♥ · 🔒처럼 가족/나만 뜻이 있는 표시는 그대로)
@@ -3603,7 +3622,7 @@ function openFamSetPage(){   // v0.147 새 모양
       <div class="pg-cap">보기</div>
       <div class="pg-sec">
         ${npRow('file-text','가족 메모 달력에 표시',tg('receiveFamilyMemo',S.syncSettings.receiveFamilyMemo!==false))}
-        ${npRow('user','가족 보기 (체험)',tg('guestModeToggle',g))}
+        ${npRow('user','가족 화면 미리 보기',tg('guestModeToggle',g))}
         ${npRow('users','가족 연결',npVal(fbCfg()?'':'준비 중'),{tap:1,act:'link-open'})}
       </div>
     </div>`,'famset');
@@ -3618,7 +3637,7 @@ function openFamEdit(){   // v0.158 새 모양 (시안 design/fam-add): 회색 �
       ${!own&&teamCount()>1?`<div class="chips wlchips">${teamList().map((n,g)=>`<button class="${(m.team??S.myTeam)===g?'on':''}" data-act="fe-team" data-v="${g}">${esc(n)}${g===S.myTeam?' (나랑 같음)':''}</button>`).join('')}</div>`:''}
       ${own?`<div class="pgrid wk7" style="margin-top:12px">${pat.map((k,i)=>`<button class="pc" data-act="fe-pcell" data-i="${i}">${badge(k,'sm')}<small>${i+1}</small></button>`).join('')}</div>
       <div class="row" style="margin-top:10px;gap:8px">${pat.length<PAT_MAX?'<button class="btn ghost sm" data-act="fe-padd">＋ 칸 추가</button>':''}${pat.length>2?'<button class="btn ghost sm" data-act="fe-pdel">－ 칸 빼기</button>':''}</div>
-      <div class="prow" style="padding:10px 0 0;min-height:0"><div class="pl2">1번째 칸 시작 날</div>${tpick('feAnc',m.anc||fmt(new Date()),'','date')}</div>`:''}</div>`;
+      <div class="prow" style="padding:10px 0 0;min-height:0"><div class="pl2">1번 칸 날짜</div>${tpick('feAnc',m.anc||fmt(new Date()),'','date')}</div>`:''}</div>`;
   }
   if(famUsesTypes(m)){   // v0.119 일정(종류 · 시간 · 위치 · 방학 · 구간)은 "일정 패턴" 화면으로
     const L=famTypes(famEra(m,new Date())).filter(t=>!t.rest),loc=famEra(m,new Date()).loc;
@@ -3637,7 +3656,7 @@ function openFamEdit(){   // v0.158 새 모양 (시안 design/fam-add): 회색 �
       <div class="fkind fk2">${Object.entries(FAM_KIND).map(([k,[e,n]])=>`<button class="${m.kind===k?'on':''}" data-act="fe-kind" data-v="${k}"><span class="npi">${npi(KI[k])}</span><b>${n}</b></button>`).join('')}</div>
       ${extra}
       ${isNew?'':`<div class="pg-sec" style="margin-top:24px">${npRow('trash-2','가족 목록에서 빼기','',{tap:1,act:'fe-del',cls:'danger-row'})}</div>`}
-    </div>`,'famedit');
+    </div>`,'famedit');famPull();lvMark(m);
 }
 /* ---- 직접 추가한 가족 달력 (근무 · 공휴일 + 나만 보는 메모 · 스티커, 이 폰에만 저장: m.notes[날짜]=글, m.stk[날짜]=[스티커 id]) ---- */
 var manId='';
@@ -3907,7 +3926,7 @@ function openManPat(){hintBump('fep');
   const m=famDraft;if(!m)return;
   pageBack=m._own?()=>{famDraft=null;renderManCalPage();}:()=>openFamEdit();
   openPage(`${pageHead(esc(m.name||'가족')+' 일정 패턴',`<button class="ok" data-act="${m._own?'fp-save':'fp-done'}">${m._own?'저장':'완료'}</button>`)}
-    <div class="pg-b np">${famSchedHtml(m)}</div>`,'manpat');
+    <div class="pg-b np">${famSchedHtml(m)}</div>`,'manpat');if(m._own){famPull();lvMark(m);}
 }
 const famReRender=()=>pageMode==='manpat'?openManPat():openFamEdit();
 const famEdIdx=m=>typeof m._ed==='number'&&m._ed>=0&&(m.eras||[])[m._ed]?m._ed:-1;
@@ -4667,6 +4686,7 @@ function openMemoMenu(mid){
 
 /* ---------- 날짜 시트 ---------- */
 function openDay(k){
+  if(!paint&&vcOpenDay(k))return;   // v0.245 보기만 폰: 같이 쉬는 날 · 알림 · 찾기 어디서 와도 가족 날짜 창
   if(sheetKey&&sheetKey!==k){tidyMemos(sheetKey);memoEdit=null;memoText='';}
   sheetKey=k;sheetMode='day';markSel(k);
   openSheet(dayHtml(k),true);
@@ -4744,13 +4764,13 @@ const otOn=(k,c)=>ad('stats')&&S.myset&&!isRest(c)&&!persOn(k);
 const fmtH=h=>`${Math.round(h*10)/10}시간`;
 function otChip(k,c){
   if(!otOn(k,c))return '';const h=S.ot[k]?dayHours(parse(k)):null;
-  return `<button class="tchip otc ${S.ot[k]?'on':''}" data-act="ot-open" data-k="${k}"><span class="badge tc otb">⏱</span><small>${h&&h.req?'+'+fmtH(h.req):'연장'}</small></button>`;
+  return `<button class="tchip otc ${S.ot[k]?'on':''}" data-act="ot-open" data-k="${k}"><span class="badge tc otb">${npi('clock',20)}</span><small>${h&&h.req?'+'+fmtH(h.req):'연장'}</small></button>`;
 }
 function otNote(k,c){if(!otOn(k,c)||!S.ot[k])return '';const h=dayHours(parse(k));return h&&h.req?`<em>· 연장 ${fmtH(h.req)}</em>`:'';}
 let otKey='';
 function otOpen(k){
   otKey=k;const d=parse(k),sh=shiftOf(d),t=timesOf(sh),o=S.ot[k]||[t.start,t.end],h=dayHours(d)||{req:0,reqN:0};
-  openPop(`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${esc(shiftLabel(sh))}<b>⏱ 연장 · 실제 출퇴근</b></div>
+  openPop(`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) · ${esc(shiftLabel(sh))}<b>연장 · 실제 출퇴근</b></div>
     <div class="mi" style="display:block;padding-top:6px">
       <div class="prow" style="padding:6px 0"><div class="pl2">원래</div><span class="muted">${t.start} → ${t.end}</span></div>
       <div class="prow" style="padding:6px 0"><div class="pl2">실제 출근</div>${tpick('otS',o[0])}</div>
@@ -5025,7 +5045,7 @@ function typePreview(){
 }
 function openTypeEdit(){
   const t=typeDraft;
-  const used=!t.isNew&&(S.pattern.includes(t.orig)||Object.values(S.overrides).includes(t.orig));
+  const used=!t.isNew&&(S.pattern.includes(t.orig)||(patD||[]).includes(t.orig)||Object.values(S.overrides).includes(t.orig));
   openSheet(`
     <div class="sh-head">
       <button class="ib shbk" data-act="type-back" aria-label="취소">‹</button>
@@ -5071,6 +5091,7 @@ function saveType(){
   if(!t.rest&&(t.ts||t.te)){stSet(k,'start',t.ts);stSet(k,'end',t.te);}
   if(k!==t.orig){   // 글자를 바꾸면 패턴·변경·알람도 같이 바꿈
     S.pattern=S.pattern.map(x=>x===t.orig?k:x);
+    if(patD)patD=patD.map(x=>x===t.orig?k:x);
     (S.patOld||[]).forEach(o=>{o.pattern=o.pattern.map(x=>x===t.orig?k:x);});
     for(const d in S.overrides)if(S.overrides[d]===t.orig)S.overrides[d]=k;
     S.alarms.forEach(a=>{if(a.shift===t.orig)a.shift=k;});
@@ -5124,8 +5145,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault();});
 
 /* ================= 알람 설정 (전체 화면) ================= */
-function newAlarm(){return {isNew:true,id:uid(),label:'',time:'06:00',shift:S.types[0]?S.types[0].k:'주',offset:0,on:true,sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0,wx:true,wxOnly:false};}
-let alSnd=false;   // 알람 설정에서 "소리 · 다시 울림"을 펼쳤는지
+function newAlarm(){const ts=alTypes();return {isNew:true,id:uid(),label:'',time:'06:00',shift:ts[0]?ts[0].k:'주',offset:0,on:true,sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0,wx:true,wxOnly:false};}
+let alSnd='';   // 알람 설정에서 펼친 줄: 'snd' 소리와 진동 · 'snz' 다시 울림
 function openAlarmPage(){
   // v0.145 새 모양: 위 칸(근무 색 · 큰 시간 · 근무 · 전날/당일/다음날) · 반복 / 울릴 때 / 함께 묶음 · 설명 줄 없음
   const a=draft,t=ampm(a.time);
@@ -5134,24 +5155,29 @@ function openAlarmPage(){
   const wxo=a.wxOnly&&ad('wx');
   const sndV=[a.sound?`${a.vol}%`:'',a.vib?'진동':''].filter(Boolean).join(' · ')||'무음';
   const snzV=a.snMax===0?'끔':a.snMax===-1?`${a.snMin}분 · 계속`:`${a.snMin}분 · ${a.snMax}번`;
-  const tc=x=>{const c=tColors(x);return c?c.bg:(x.rest?'var(--restx)':'var(--muted)');};
-  const st=typeOf(a.shift),sc=a.shift==='*'||!st?'var(--accent)':(tColors(st)?tColors(st).bg:'var(--restx)');
-  const pills=[...S.types.map(x=>[x.k,x.name,tc(x)]),['*','매일','var(--accent)']].map(([v,l,c])=>`<button class="${String(a.shift)===String(v)?'on':''}" data-act="dshift" data-v="${esc(v)}" style="--d:${c}"><i></i>${esc(l)}</button>`).join('');
+  const st=alType(a.shift),sc=a.shift==='*'||!st?'var(--accent)':(tColors(st)?tColors(st).bg:'var(--restx)');
+  // v0.245 근무 고르기 = 날짜 창과 같은 동그라미 (한 줄 6개) · 매일은 맨 끝
+  const pills=[...alTypes().filter(x=>x.k!==NONE_K).map(x=>[x.k,x.name,alBadge(x.k,'tc')]),['*','매일',`<span class="badge tc evb">${npi('calendar',20)}</span>`]].map(([v,l,b])=>`<button class="tchip ${String(a.shift)===String(v)?'on':''}" data-act="dshift" data-v="${esc(v)}">${b}<small>${esc(l)}</small></button>`).join('');
+  const ps=famView()?famPeers():[],pu=ps.length>1?alPeer().uid:'';   // 보기만 폰에서 근무표를 올린 가족이 여럿이면 누구 근무로 울릴지
   const tg=(id,on,dis)=>`<label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''} ${dis?'disabled':''}><i></i></label>`;
-  const sub=alSnd&&!wxo?`<div class="npsub">
-      <div class="prow"><div class="pl2">알람종류</div><div class="chips"><button class="${a.sound?'on':''}" data-act="dsound">소리</button><button class="${a.vib?'on':''}" data-act="dvib">진동</button><button class="${kind?'on':''}" data-act="dsilent">무음</button></div></div>
+  const sub1=alSnd==='snd'&&!wxo?`<div class="npsub">
+      <div class="prow"><div class="pl2">울리는 방법</div><div class="chips"><button class="${a.sound?'on':''}" data-act="dsound">소리</button><button class="${a.vib?'on':''}" data-act="dvib">진동</button><button class="${kind?'on':''}" data-act="dsilent">무음</button></div></div>
       <div class="prow col"><div class="pl2">볼륨</div><input type="range" id="aVol" min="10" max="100" step="5" value="${a.vol}" ${a.sound?'':'disabled'}></div>
       <div class="prow"><div class="pl2">점점 커지는 소리</div>${tg('aRamp',a.ramp,!a.sound)}</div>
-      <div class="prow tap" data-act="dtone"><div class="pl2">알람음</div>${isFileTone(a.tone)&&hasBridge('previewTone')?'<button class="btn ghost sm" data-act="dtone-play">▶ 듣기</button>':''}<div class="pv" style="max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.toneName||'기본 알람음')} ›</div></div>
-      <div class="prow"><div class="pl2">다시 울림 간격</div><div class="chips">${ch([[5,'5분'],[10,'10분'],[15,'15분']],a.snMin,'dsnmin')}</div></div>
-      <div class="prow col"><div class="pl2">다시 울림 횟수</div><div class="chips left">${ch([[0,'끔'],[1,'1번'],[3,'3번'],[5,'5번'],[-1,'계속']],a.snMax,'dsnmax')}</div></div>
+      <div class="prow tap" data-act="dtone"><div class="pl2">알람음</div>${isFileTone(a.tone)&&hasBridge('previewTone')?'<button class="btn ghost sm" data-act="dtone-play">▶ 듣기</button>':''}<div class="pv npv" style="max-width:52%"><span class="elx">${esc(a.toneName||'기본 알람음')}</span>${npi('chevron-right',16)}</div></div>
     </div>`:'';
+  const sub2=alSnd==='snz'&&!wxo?`<div class="npsub">
+      <div class="prow"><div class="pl2">간격</div><div class="chips">${ch([[5,'5분'],[10,'10분'],[15,'15분']],a.snMin,'dsnmin')}</div></div>
+      <div class="prow col"><div class="pl2">횟수</div><div class="chips left">${ch([[0,'끔'],[1,'1번'],[3,'3번'],[5,'5번'],[-1,'계속']],a.snMax,'dsnmax')}</div></div>
+    </div>`:'';
+  const opV=(k,v)=>`<div class="pv npv">${esc(v)}${npi(alSnd===k?'chevron-down':'chevron-right',16)}</div>`;
   openPage(`
     ${pageHead(a.isNew?'알람 추가':'알람 설정','<button class="ok" data-act="asave">저장</button>')}
     <div class="pg-b np">
       <section class="nphero" style="--sc:${sc}">
         <button type="button" class="timebox" data-act="tpk" data-id="at" data-type="time"><em>${t.ap}</em>${t.tm.replace(/^0(?=\d:)/,'')}</button><input type="hidden" id="at" value="${a.time}">
-        <div class="nppills">${pills}</div>
+        ${ps.length>1?`<div class="npseg alwho">${ps.map(p=>`<button class="${p.uid===pu?'on':''}" data-act="dwho" data-v="${esc(p.uid)}">${esc(p.name)}</button>`).join('')}</div>`:''}
+        <div class="alsh">${pills}</div>
         <div class="npseg">${ch([[-1,'전날'],[0,'당일'],[1,'다음날']],a.offset||0,'doff')}</div>
       </section>
       <div class="pg-cap">반복</div>
@@ -5163,18 +5189,19 @@ function openAlarmPage(){
       <div class="pg-sec">
         ${wxo?`${npRow('bell','알림 소리',`<div class="chips"><button class="${a.sound!==false?'on':''}" data-act="dwxsnd" data-v="1">소리</button><button class="${a.sound===false?'on':''}" data-act="dwxsnd" data-v="0">무음</button></div>`)}
           ${a.sound!==false?npRow('music','소리 고르기',(isFileTone(a.tone)&&hasBridge('previewTone')?'<button class="btn ghost sm" data-act="dtone-play">▶ 듣기</button>':'')+npVal(esc(a.tone?(a.toneName||'고른 소리'):'폰 기본 알림음')),{tap:1,act:'dtone'}):''}`
-        :`${npRow('volume-2','소리와 진동',`<div class="pv npv">${esc(sndV)}${npi(alSnd?'chevron-down':'chevron-right',16)}</div>`,{tap:1,act:'dsnd-open'})}${sub}
-          ${npRow('alarm-clock','다시 울림',npVal(esc(snzV)),{tap:1,act:'dsnd-open'})}`}
+        :`${npRow('volume-2','소리와 진동',opV('snd',sndV),{tap:1,act:'dsnd-open',attrs:' data-v="snd"'})}${sub1}
+          ${npRow('alarm-clock','다시 울림',opV('snz',snzV),{tap:1,act:'dsnd-open',attrs:' data-v="snz"'})}${sub2}`}
         ${npRow('tag','이름',`<input type="text" class="inl" id="al" value="${esc(a.label)}" placeholder="없음" maxlength="20">`)}
       </div>
       <div class="pg-cap">함께</div>
       <div class="pg-sec">
-        ${!a.once&&!wxo?npRow('bell-ring','5분 전 미리 알림',tg('aPre',a.pre5!==false),{d:'먼저 깨면 이번만 끄기'}):''}
+        ${!a.once&&!wxo?npRow('bell-ring','5분 전 미리 알림',tg('aPre',a.pre5!==false)):''}
         ${ad('wx')?`${npRow('cloud-sun','날씨','')}<div class="npwx"><div class="npseg">${ch([['card','끈 뒤 보기'],['only','날씨만'],['off','안 함']],a.wxOnly?'only':a.wx!==false?'card':'off','dwx')}</div></div>`:''}
-        ${wxo?'':npRow('file-text','알람 화면에 한 줄',tg('almsg',S.alarmMsg!==false),{d:'메모 · 할 일 · 근무 요청'})}
+        ${wxo?'':npRow('file-text','알람 화면에 한 줄',tg('almsg',S.alarmMsg!==false))}
       </div>
       ${a.isNew?'':`<div class="pg-sec" style="margin-top:20px">${npRow('trash-2','알람 삭제','',{cls:'danger-row',act:'adel'})}</div>`}
     </div>`,'alarm');
+  lvMark(a);
 }
 const isFileTone=u=>/^file:/.test(u||'');
 // 알람에서 안 쓰는 내 음악 파일은 앱 안에서 지우기
@@ -5207,29 +5234,32 @@ function renderMore(){
   const famN=S.link&&S.fam2?(S.fam2.members||[]).length:0;
   // v0.156 새 모양(A): 묶음 내 근무 · 가족 · 앱 · 3칸씩 · 칸 아래 글 겹치지 않게 · 가족 연결 + 가족 목록 = "가족" 한 칸 · 이럴 땐 이렇게 = 넓은 한 줄
   const wgN=(()=>{try{return hasBridge('widgetCount')?+window.AndroidBridge.widgetCount()||0:-1;}catch(e){return -1;}})();
+  // v0.245 묶음: 내 달력 · 보이기 · 앱 + 아래 두 줄 (이럴 땐 이렇게 · 도움 · 정보)
+  const pOn=!!(window.AndroidBridge&&pushBridge()),nOff=[pOn&&S.link&&S.pushOn===false,pOn&&S.link&&S.pushOn!==false&&S.pushBoard===false,typeof (window.AndroidBridge||{}).notifEnabled==='function'&&!window.AndroidBridge.notifEnabled()];
   const g1=[
     !guest&&!persAll()?tile('🔁','근무 패턴',S.noPat?(S.myset?'불규칙':'아직 안 만듦'):`${esc(S.patternName||'')} ${esc(myTeamLabel())}`,'more-pattern'):'',
     S.personal?tile('🔁','근무표 쓰기','개인 캘린더 끄기','personal-off'):'',
     tile('💊','스티커',`${slotDefs().filter(x=>!x.empty).length}개`,'stk-board'),
-    hasBridge('setWidgetData')?tile('▣','위젯',wgN>0?`${wgN}개 사용 중`:wgN===0?'홈 화면에 없음':'홈 화면','more-widget'):''].filter(Boolean);
+    linkOk?tile('👪','가족',S.link?`${famN}명 연결`:'초대하기','link-open',!!(S.link&&S.fam2&&S.fam2.boardDot)):tile('👪','가족',`${(S.family||[]).length}명`,'fam-set')].filter(Boolean);
   const g2=[
-    linkOk?tile('👪','가족',S.link?`${famN}명 연결`:'초대하기','link-open',!!(S.link&&S.fam2&&S.fam2.boardDot)):tile('👪','가족',`${(S.family||[]).length}명`,'fam-set'),
-    tile('🖼','이미지 공유','달력 사진','more-share'),
-    tile('☁️','백업',lastB||'안 함','more-backup')];
-  const g3=[
     tile('🎨','화면',S.fontScale>100?'글자 크게':'글자 보통','more-look'),
+    hasBridge('setWidgetData')?tile('▣','위젯',wgN>0?`${wgN}개 사용 중`:wgN===0?'홈 화면에 없음':'홈 화면','more-widget'):'',
+    tile('🖼','이미지 공유','달력 사진','more-share')].filter(Boolean);
+  const g3=[
     tile('🧩','부가 기능',`${addonCount()}개 켜짐`,'more-addons'),
-    tile('ℹ️','도움 · 정보',appVersion(),'more-info')];
+    tile('🔔','알림',nOff[2]?'폰에서 꺼짐':nOff[0]?'가족 꺼짐':nOff[1]?'포스트잇 꺼짐':'켜짐','more-notif'),
+    tile('☁️','백업',lastB||'안 함','more-backup')];
   const grp=(t,a)=>a.length?`${cap(t)}<div class="stiles">${a.join('')}</div>`:'';
   return `<div class="mlist mset" style="padding-bottom:24px">
-    <button class="srch-entry" data-act="srch-open"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>${wlOn()?`메모 · ${esc(wlName())} 찾기`:'메모 찾기'}</button>
+    <button class="srch-entry" data-act="srch-open"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>설정 · 메모 찾기</button>
     ${issues.length?`<button class="mwarn" data-act="more-perm"><span class="npi">${npi('alert',20)}</span><b>알람이 잘 울리게</b><em>${issues.length}개 꺼짐${npi('chevron-right',16)}</em></button>`:''}
-    ${grp('내 근무',g1)}${grp('가족',g2)}${grp('앱',g3)}
+    ${grp('내 달력',g1)}${grp('보이기',g2)}${grp('앱',g3)}
     <button class="mtips" data-act="tips-open"><span>${npi('bulb',22)}</span><b>이럴 땐 이렇게</b><small>상황별 사용법</small></button>
+    <button class="mtips" data-act="more-info"><span>${npi('info',22)}</span><b>도움 · 정보</b><small>${appVersion()}</small></button>
   </div>`;
 }
 /* ---- v0.118 💡 이럴 땐 이렇게: 상황별 팁 (묶음 접기 · 누르면 펼침 · 바로 가기) — 기능을 바꾸면 여기 글도 같이 고치기 (s79 가 바로 가기를 시험) ---- */
-const TIPS=[["📅","달력 · 근무",[["근무가 바뀌었을 때 한 번에 고치기","날짜를 누르고 \"여러 날 칠하기\"를 눌러요. 근무를 고른 다음 날짜를 하나씩 누르거나 손가락으로 쭉 그으면 돼요.","tab:cal"],["조나 회사가 바뀌었어요","근무 패턴에서 새 패턴을 만들고 첫 칸 시작 날을 바뀌는 날로 정해요. \"이 날부터 새 패턴\"을 누르면 지난 근무표와 통계는 그대로 남아요.","more-pattern"],["근무표가 불규칙해요","근무 패턴에서 불규칙으로 바꾸고, 날짜마다 근무를 넣어요.","more-pattern"],["빨간 날엔 쉬는 회사예요","근무 패턴에서 \"공휴일엔 쉬어요\"를 켜면 공휴일 근무가 휴무로 바뀌어요.","more-pattern"],["휴직이나 퇴사로 근무 없이 쓰고 싶어요","근무 패턴 맨 아래 \"개인 캘린더로 쓰기\"를 눌러요. 근무표는 지우지 않고 그대로 둬요.","more-pattern"],["직접 바꾼 근무를 되돌리고 싶어요","근무 패턴의 \"패턴 제외 초기화\"에서 기간을 고르면 그 사이 직접 바꾼 근무만 패턴대로 돌아가요.","more-pattern"],["글자가 잘 안 보여요","설정 › 화면에서 배경을 \"또렷하게\"로 바꾸거나 글자 크기를 크게 해요.","more-look"],["이번 달 근무를 사진으로 보내기","설정 › 이미지 공유로 달력 사진을 만들어 메신저로 보내요.","more-share"]]],["📝","포스트잇 · 메모",[["메모 · 포스트잇 · 업무 메모는 뭐가 달라요?","메모는 그날 하루에 붙어요. 포스트잇은 그 달 내내 달력 위에 보이고, 할 일 줄을 체크할 수 있어요. 업무 메모는 근무 인수인계용이라 나만 보고 백업에서 빠져요.","tab:cal"],["이번 달 내내 기억할 것 붙여 두기","달력 위 포스트잇에 적어 두면 그 달 내내 보여요.","tab:cal"],["매달 1일 · 말일에 할 일 띄우기","메모 \"자세히\"에서 반복을 켜고 1일, 말일, 말일 하루 전 중에 골라요. \"주간인 날만\"처럼 근무에 맞출 수도 있어요.","tab:cal"],["가족에게도 보이는 메모","메모 \"자세히\"에서 \"가족에게\"를 골라요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","tab:cal"],["근무 인수인계 적기","설정 › 부가 기능에서 업무 메모를 켜면 날짜마다 인수, 인계, 지시를 따로 적을 수 있어요.","more-addons"],["지난 메모나 인수인계 찾기","설정 맨 위 찾기 칸에 적어 보세요.","srch-open"]]],["💊","스티커",[["약 먹었는지 체크","스티커에서 약을 고르고 하루 몇 번 먹는지, 알림 시각을 정해요.","stk-board"],["운동이나 물 마시기 같은 습관 기록","스티커를 반복으로 깔아 두고 할 때마다 눌러요. 한 달 통계도 나와요.","stk-board"],["쉬는 날에만 하는 일","날짜를 누르고 스티커 붙이기 → 스티커를 고른 뒤 반복에서 \"근무 맞춤\" → 휴무를 고르면 쉬는 날에만 깔려요.","stk-board"],["학원 · 동아리 · 운동 날씨까지","스티커를 붙일 때(등록 화면) 맨 아래 \"학원 · 취미 · 동아리\"에서 활동 시간과 위치를 정해요. 끝나면 자동으로 완료돼요.","stk-board"],["반복 스티커를 그만하고 싶어요","그만두는 날의 스티커 창에서 \"그만하기\"를 눌러요. 지난 기록은 남아요.","tab:cal"],["스티커가 왜 안 붙지?","스티커는 하루에 4개까지만 보여요. 반복 조건에 안 맞는 날, 근무와 겹치는 활동, \"그만하기\"를 누른 뒤의 날짜에도 안 붙어요.","stk-board"],["아이 얼굴로 스티커 만들기","스티커 고르기에서 \"내 것\"을 누르고 사진을 넣어요.","stk-board"],["그날 기분 남기기","스티커 고르기의 기분 탭에서 골라요. 한 달 통계로 기분을 돌아볼 수 있어요.","stk-board"],["아이 약이나 준비물 챙기기","아이 달력 날짜 창에서 스티커를 더하고 \"아이 · 육아\" 탭에서 골라요. 유치원 가는 날만 깔리게 할 수도 있어요.","tab:fam"]]],["☔","날씨",[["아침 알람 끄고 바로 날씨 보기","알람 설정에서 날씨를 \"끈 뒤 보기\"로 두면 알람을 끌 때 날씨 카드가 떠요.","tab:alarm"],["알람 없이 출근 전 날씨만","알람 설정에서 날씨를 \"날씨만\"으로 두면 알람 대신 날씨 알림만 와요.","tab:alarm"],["아이 등하교나 학원 날씨","아이 달력 날짜 창의 \"일정 패턴\"에서 일정 시간과 위치를 정해요. 학원은 스티커의 활동으로 정해요.","tab:fam"],["날씨 지역 바꾸기","근무 패턴의 \"위치\"에서 집과 직장 동네를 골라요.","more-pattern"]]],["👪","가족",[["아이나 가족 일정 같이 보기","설정 › 가족에서 \"가족 추가\"를 누르고 학교, 회사, 교대 중에 골라요.","fam-set"],["유치원에서 학교로 가요","아이 달력 날짜 창의 \"일정 패턴\"에서 \"이 날부터 새 일정\"을 눌러요. 그 전 날짜는 예전 그대로 남아요.","tab:fam"],["가족과 근무표 주고받기","가족 연결에서 초대 코드를 보내요.","link-open"],["가족에게 그날 쉬어 달라고 부탁하기","가족 근무자 달력에서 날짜를 눌러 쉬는 날로 요청해요. 받는 사람이 확정하면 달력에 바로 들어가요.","link-open"],["내 달력 없이 가족 것만 보고 싶어요","가족 연결에서 \"내 근무표를 가족에게 보여요\"를 끄면 달력 탭이 가족 달력으로 바뀌어요.","link-open"],["가족이 다 같이 쉬는 날 찾기","설정 › 부가 기능에서 \"같이 쉬는 날\"을 켜요.","more-addons"],["백업이랑 구글 연결은 뭐가 달라요?","백업은 근무표 · 메모 · 스티커를 구글 드라이브에 저장해 둬요. 구글 연결은 가족방 자리(방장 권한)를 지켜요. 폰을 바꿀 땐 둘 다 해 두세요.","more-backup"],["폰을 바꿔도 가족방 그대로","가족 연결에서 구글 계정을 연결해 두면 새 폰에서 가족방을 불러올 수 있어요.","link-open"],["구글 계정이 이미 다른 기기에 연결돼 있대요","앱을 다시 깔았거나 옛 폰에 연결했던 거예요. 가족 연결에서 [연결하기]를 누르고 \"예전 연결 풀고 이 폰에 연결\"을 고르면 돼요. 방장이면 꼭 해 두세요. 안 하면 폰을 바꿀 때 방장 권한을 못 찾아요.","link-open"],["가족을 빼고 싶어요","방장도 혼자서는 못 빼요. 가족 과반이 찬성해야 빠져요. 30일 넘게 안 들어온 사람이나 내가 초대한 지 하루가 안 된 사람은 바로 뺄 수 있어요.","link-open"],["가족 메모와 근무 요청 무료 횟수","가족 메모, 근무 요청, 새 가족 포스트잇은 합쳐서 처음 10건까지 무료예요.","link-open"]]],["⏰","알람 · 알림",[["내일 하루만 일찍 일어나야 해요","알람을 하나 더 만들고 울리기를 \"한 번만\"으로 골라요. 원래 알람은 카드의 \"이번만 끄기\"로 하루 쉬게 해요.","tab:alarm"],["먼저 깼는데 알람이 울릴 것 같아요","알람 설정에서 \"5분 전 미리 알림\"을 켜 두면, 울리기 5분 전에 소리 없는 알림이 떠서 이번만 끌 수 있어요.","tab:alarm"],["야간 뒤 낮잠 땐 알림을 조용히","가족 연결의 \"자는 시간엔 소리 없이\"를 켜요.","link-open"]]],["💰","통계 · 수당",[["무급 휴가는 월급에서 빼고 싶어요","근무 종류 편집에서 \"무급\"을 켜면 그 날만큼 빼요. 연차는 빼지 않아요.","more-addons"],["이번 달 월급이 얼마일지","설정 › 부가 기능의 \"근무 통계 · 수당\"에서 고정급과 명세서 한 장으로 맞춰요.","more-addons"],["연장 근무 기록","근무 통계를 켜면 날짜 창에 연장 칸이 생겨요. 가족에게도 늦게 끝나는 게 보여요.","tab:cal"]]],["📱","그 밖",[["홈 화면에서 근무 바로 보기","위젯을 홈 화면에 놓아요.","more-widget"],["폰을 바꿔도 데이터 지키기","설정 › 백업에서 구글 드라이브 자동 백업을 켜요.","more-backup"],["실수로 옛날 백업을 복원했어요","설정 › 백업의 \"복원 직전으로 되돌리기\"를 눌러요.","more-backup"]]]];
+const TIPS=[["📅","달력 · 근무",[["근무가 바뀌었을 때 한 번에 고치기","날짜를 누르고 \"여러 날 칠하기\"를 눌러요. 근무를 고른 다음 날짜를 하나씩 누르거나 손가락으로 쭉 그으면 돼요.","tab:cal"],["조나 회사가 바뀌었어요","근무 패턴에서 새 패턴을 만들고 1번 칸 날짜를 바뀌는 날로 정해요. \"이 날부터 새 패턴\"을 누르면 지난 근무표와 통계는 그대로 남아요.","more-pattern"],["근무표가 불규칙해요","근무 패턴에서 불규칙으로 바꾸고, 날짜마다 근무를 넣어요.","more-pattern"],["빨간 날엔 쉬는 회사예요","근무 패턴에서 \"공휴일엔 쉬어요\"를 켜면 공휴일 근무가 휴무로 바뀌어요.","more-pattern"],["휴직이나 퇴사로 근무 없이 쓰고 싶어요","근무 패턴 맨 아래 \"개인 캘린더로 쓰기\"를 눌러요. 근무표는 지우지 않고 그대로 둬요.","more-pattern"],["직접 바꾼 근무를 되돌리고 싶어요","근무 패턴의 \"직접 바꾼 날 되돌리기\"에서 기간을 고르면 그 사이 직접 바꾼 근무만 패턴대로 돌아가요.","more-pattern"],["글자가 잘 안 보여요","설정 › 화면에서 배경을 \"또렷하게\"로 바꾸거나 글자 크기를 크게 해요.","more-look"],["이번 달 근무를 사진으로 보내기","설정 › 이미지 공유로 달력 사진을 만들어 메신저로 보내요.","more-share"]]],["📝","포스트잇 · 메모",[["메모 · 포스트잇 · 업무 일지는 뭐가 달라요?","메모는 그날 하루에 붙어요. 포스트잇은 그 달 내내 달력 위에 보이고, 할 일 줄을 체크할 수 있어요. 업무 일지는 근무 인수인계용이라 나만 보고 백업에서 빠져요.","tab:cal"],["이번 달 내내 기억할 것 붙여 두기","달력 위 포스트잇에 적어 두면 그 달 내내 보여요.","tab:cal"],["매달 1일 · 말일에 할 일 띄우기","메모 \"자세히\"에서 반복을 켜고 1일, 말일, 말일 하루 전 중에 골라요. \"주간인 날만\"처럼 근무에 맞출 수도 있어요.","tab:cal"],["가족에게도 보이는 메모","메모 \"자세히\"에서 \"가족에게\"를 골라요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","tab:cal"],["근무 인수인계 적기","설정 › 부가 기능에서 업무 일지를 켜면 날짜마다 인수, 인계, 지시를 따로 적을 수 있어요.","more-addons"],["지난 메모나 인수인계 찾기","설정 맨 위 찾기 칸에 적어 보세요.","srch-open"]]],["💊","스티커",[["약 먹었는지 체크","스티커에서 약을 고르고 하루 몇 번 먹는지, 알림 시각을 정해요.","stk-board"],["운동이나 물 마시기 같은 습관 기록","스티커를 반복으로 깔아 두고 할 때마다 눌러요. 한 달 통계도 나와요.","stk-board"],["쉬는 날에만 하는 일","날짜를 누르고 스티커 붙이기 → 스티커를 고른 뒤 반복에서 \"근무 맞춤\" → 휴무를 고르면 쉬는 날에만 깔려요.","stk-board"],["학원 · 동아리 · 운동 날씨까지","스티커를 붙일 때(등록 화면) 맨 아래 \"학원 · 취미 · 동아리\"에서 활동 시간과 위치를 정해요. 끝나면 자동으로 완료돼요.","stk-board"],["반복 스티커를 그만하고 싶어요","그만두는 날의 스티커 창에서 \"그만하기\"를 눌러요. 지난 기록은 남아요.","tab:cal"],["스티커가 왜 안 붙지?","스티커는 하루에 4개까지만 보여요. 반복 조건에 안 맞는 날, 근무와 겹치는 활동, \"그만하기\"를 누른 뒤의 날짜에도 안 붙어요.","stk-board"],["아이 얼굴로 스티커 만들기","스티커 고르기에서 \"내 것\"을 누르고 사진을 넣어요.","stk-board"],["그날 기분 남기기","스티커 고르기의 기분 탭에서 골라요. 한 달 통계로 기분을 돌아볼 수 있어요.","stk-board"],["아이 약이나 준비물 챙기기","아이 달력 날짜 창에서 스티커를 더하고 \"아이 · 육아\" 탭에서 골라요. 유치원 가는 날만 깔리게 할 수도 있어요.","tab:fam"]]],["☔","날씨",[["아침 알람 끄고 바로 날씨 보기","알람 설정에서 날씨를 \"끈 뒤 보기\"로 두면 알람을 끌 때 날씨 카드가 떠요.","tab:alarm"],["알람 없이 출근 전 날씨만","알람 설정에서 날씨를 \"날씨만\"으로 두면 알람 대신 날씨 알림만 와요.","tab:alarm"],["아이 등하교나 학원 날씨","아이 달력 날짜 창의 \"일정 패턴\"에서 일정 시간과 위치를 정해요. 학원은 스티커의 활동으로 정해요.","tab:fam"],["날씨 지역 바꾸기","근무 패턴의 \"위치\"에서 집과 직장 동네를 골라요.","more-pattern"]]],["👪","가족",[["아이나 가족 일정 같이 보기","설정 › 가족에서 \"가족 추가\"를 누르고 학교, 회사, 교대 중에 골라요.","fam-set"],["유치원에서 학교로 가요","아이 달력 날짜 창의 \"일정 패턴\"에서 \"이 날부터 새 일정\"을 눌러요. 그 전 날짜는 예전 그대로 남아요.","tab:fam"],["가족과 근무표 주고받기","가족 연결에서 초대 코드를 보내요.","link-open"],["가족에게 그날 쉬어 달라고 부탁하기","가족 근무자 달력에서 날짜를 눌러 쉬는 날로 요청해요. 받는 사람이 확정하면 달력에 바로 들어가요.","link-open"],["내 달력 없이 가족 것만 보고 싶어요","가족 연결에서 \"내 근무표를 가족에게 보여요\"를 끄면 달력 탭이 가족 달력으로 바뀌어요.","link-open"],["가족이 다 같이 쉬는 날 찾기","설정 › 부가 기능에서 \"같이 쉬는 날\"을 켜요.","more-addons"],["백업이랑 구글 연결은 뭐가 달라요?","백업은 근무표 · 메모 · 스티커를 구글 드라이브에 저장해 둬요. 구글 연결은 가족방 자리(방장 권한)를 지켜요. 폰을 바꿀 땐 둘 다 해 두세요.","more-backup"],["폰을 바꿔도 가족방 그대로","가족 연결에서 구글 계정을 연결해 두면 새 폰에서 가족방을 불러올 수 있어요.","link-open"],["구글 계정이 이미 다른 기기에 연결돼 있대요","앱을 다시 깔았거나 옛 폰에 연결했던 거예요. 가족 연결에서 [연결하기]를 누르고 \"예전 연결 풀고 이 폰에 연결\"을 고르면 돼요. 방장이면 꼭 해 두세요. 안 하면 폰을 바꿀 때 방장 권한을 못 찾아요.","link-open"],["가족을 빼고 싶어요","방장도 혼자서는 못 빼요. 가족 과반이 찬성해야 빠져요. 30일 넘게 안 들어온 사람이나 내가 초대한 지 하루가 안 된 사람은 바로 뺄 수 있어요.","link-open"],["가족 메모와 근무 요청 무료 횟수","가족 메모, 근무 요청, 새 가족 포스트잇은 합쳐서 처음 10건까지 무료예요.","link-open"]]],["⏰","알람 · 알림",[["내일 하루만 일찍 일어나야 해요","알람을 하나 더 만들고 울리기를 \"한 번만\"으로 골라요. 원래 알람은 카드의 \"이번만 끄기\"로 하루 쉬게 해요.","tab:alarm"],["먼저 깼는데 알람이 울릴 것 같아요","알람 설정에서 \"5분 전 미리 알림\"을 켜 두면, 울리기 5분 전에 소리 없는 알림이 떠서 이번만 끌 수 있어요.","tab:alarm"],["야간 뒤 낮잠 땐 알림을 조용히","가족 연결의 \"자는 시간엔 소리 없이\"를 켜요.","link-open"]]],["💰","통계 · 수당",[["무급 휴가는 월급에서 빼고 싶어요","근무 종류 편집에서 \"무급\"을 켜면 그 날만큼 빼요. 연차는 빼지 않아요.","more-addons"],["이번 달 월급이 얼마일지","설정 › 부가 기능의 \"근무 통계 · 수당\"에서 고정급과 명세서 한 장으로 맞춰요.","more-addons"],["연장 근무 기록","근무 통계를 켜면 날짜 창에 연장 칸이 생겨요. 가족에게도 늦게 끝나는 게 보여요.","tab:cal"]]],["📱","그 밖",[["홈 화면에서 근무 바로 보기","위젯을 홈 화면에 놓아요.","more-widget"],["폰을 바꿔도 데이터 지키기","설정 › 백업에서 구글 드라이브 자동 백업을 켜요.","more-backup"],["실수로 옛날 백업을 복원했어요","설정 › 백업의 \"복원 직전으로 되돌리기\"를 눌러요.","more-backup"]]]];
 // v0.148 자세히: 이럴 때 · 단계 · 사진 (사진은 tips/ · tests/tipshots.js 가 실제 앱을 찍음)
 const TIPD={"내일 하루만 일찍 일어나야 해요": {"w": "다음 주 수요일만 평소보다 1시간 일찍 나가야 할 때 써요. 원래 알람은 그대로 두고 한 번만 울릴 알람을 하나 더 만들어요.","s": [["아래 <b>알람</b> 탭에서 오른쪽 위 <b>＋</b>를 눌러요.","t1_a"],["그날 근무를 고르고 시간을 정해요. 그날이 주간이면 <b>주간</b>을 고르고 오전 5:00으로 맞춰요."],["울리기에서 <b>한 번만</b>을 골라요. 아래에 울릴 날짜가 보이면 맞게 된 거예요.","t1_b"],["오른쪽 위 <b>저장</b>을 눌러요. 그날 원래 알람도 울리면 \"그날만 건너뛸까요?\"가 떠요. <b>그날만 건너뛰기</b>를 누르면 돼요."],["원래 알람만 하루 쉬고 싶을 땐 알람 카드의 <b>이번만 끄기</b>를 눌러요. 울리기 하루 전부터 보여요."]]},"연장 근무 기록": {"w": "오늘 퇴근이 2시간 늦어졌을 때 써요. 남겨 두면 이번 달 연장 시간과 예상 월급에 들어가고, 가족 폰에도 늦게 끝나는 게 보여요.","pre": "먼저 설정 › 부가 기능에서 <b>근무 통계 · 수당</b>을 켜 주세요.","s": [["달력에서 그 날짜를 눌러요. 근무 줄 끝에 <b>연장</b>이 있어요.","t2_a"],["<b>+2시간</b>을 누르면 퇴근이 늦춰지고 \"연장 2시간\"이 떠요. 한 번 더 누르면 시간이 더 붙어요.","t2_b"],["정확한 시각을 넣고 싶으면 <b>실제 퇴근</b> 칸을 눌러 고쳐요."],["창을 닫으면 저장돼요. 달력 날짜 칸에 \"+2시간\"이 붙어요."]]},"근무가 바뀌었을 때 한 번에 고치기": {"w": "다음 달 근무표가 나왔는데 여러 날이 패턴과 다를 때 써요. 하루씩 열지 않고 붓으로 칠하듯 한 번에 고쳐요.","s": [["달력에서 아무 날짜나 눌러요. 근무 줄 오른쪽에 <b>여러 날 칠하기</b>가 있어요.","t3_a"],["칠할 근무(예: 휴무)를 고르고 달력 날짜를 누르거나 손가락으로 쭉 그어요."],["다 칠했으면 <b>완료</b>를 눌러요. 가족과 연결돼 있으면 가족 폰에도 바뀐 근무가 가요."]]},"약 먹었는지 체크": {"w": "아침, 저녁 약을 먹었는지 헷갈릴 때 써요. 달력 날짜 위에 스티커로 체크하고 시각이 되면 알림도 받아요.","s": [["달력 날짜의 <b>윗부분</b>을 누르면 스티커 창이 열려요.","t4_a"],["<b>스티커 붙이기</b>를 눌러 약을 고르고, 하루 몇 번 먹는지와 알림 시각을 정해요. 반복은 \"매일\"로 둬요."],["먹을 때마다 그 칸을 눌러요. 하루 두 번 먹는 약은 1/2, 2/2로 채워져요."]]},"가족에게도 보이는 메모": {"w": "\"토요일 장모님 생신\"처럼 가족 폰에도 보이게 하고 싶을 때 써요.","pre": "먼저 가족 연결이 돼 있어야 해요.","s": [["날짜를 누르고 메모 줄 오른쪽 <b>자세히</b>를 눌러요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","t5_a"],["<b>가족에게</b>를 고르고 적어요. 시간과 색도 여기서 정해요."],["저장하면 가족 폰에 알림이 가고 달력에 ♥로 보여요."]]},"이번 달 내내 기억할 것 붙여 두기": {"w": "\"이번 달 안에 자동차 보험 갱신\"처럼 날짜는 없지만 한 달 내내 봐야 할 게 있을 때 써요.","s": [["달력 왼쪽 위 <b>노란 포스트잇</b>을 눌러요.","t6_a"],["<b>＋</b>를 눌러 할 일이나 메모를 적어요. 할 일은 줄마다 체크할 수 있어요."],["포스트잇을 누르면 크게 열려요. 줄을 눌러 체크하고, <b>수정하기</b>로 고쳐요. 다 하면 가족에게 \"다 했어요\" 소식이 가요."]]},"학원 · 동아리 · 운동 날씨까지": {"w": "아이 학원이 끝나는 저녁 7시에 비가 오는지, 동호회 시간 날씨는 어떤지 같이 보고 싶을 때 써요.","pre": "먼저 설정 › 부가 기능에서 <b>출퇴근 시간 · 날씨</b>를 켜 주세요.","s": [["날짜를 누르고 <b>스티커 붙이기</b>에서 그 스티커를 골라요."],["맨 아래 <b>학원 · 취미 · 동아리</b>를 펼쳐요."],["활동 시간과 위치를 정하면 날짜 창 날씨에 그 시간 칸이 생기고, 끝나면 자동으로 완료돼요. 근무와 겹치는 날은 빠져요."]]},"반복 스티커를 그만하고 싶어요": {"w": "헬스장을 그만뒀는데 운동 스티커가 매일 계속 깔릴 때 써요. 지난 기록은 남기고 앞으로만 없애요.","s": [["그만두는 날의 스티커 창에서 그 스티커 줄 오른쪽 <b>⋯</b>를 눌러요."],["<b>이날부터 떼기</b>를 누르면 그날부터 안 깔려요. 지난 체크와 통계는 그대로예요."],["기록까지 모두 없애려면 설정 › 스티커에서 그 칸을 눌러 <b>지우기</b>를 눌러요."]]},"가족과 근무표 주고받기": {"w": "남편과 아내 폰에서 서로의 근무를 보고, 바뀌면 바로 알고 싶을 때 써요.","s": [["<b>가족</b> 탭 오른쪽 위 톱니바퀴(또는 설정 › 가족 목록)에서 <b>가족 연결</b>을 눌러요.","t9_a"],["먼저 하는 사람이 가족방을 만들고 <b>초대 코드</b>를 메신저로 보내요."],["받은 사람은 같은 화면에서 코드를 넣어요. 이제 근무가 바뀌면 서로 소식이 오고, 소식의 근무 기록에서 언제 바뀌었는지도 볼 수 있어요."]]},"가족에게 그날 쉬어 달라고 부탁하기": {"w": "\"그날 장모님 생신인데 쉴 수 있어?\"처럼 가족 근무를 바꿔 달라고 부탁할 때 써요.","pre": "먼저 가족 연결이 돼 있어야 해요.","s": [["가족 근무자 달력에서 그 날짜를 눌러요."],["<b>근무 변경 요청</b>에서 원하는 근무(예: 휴무)를 고르고 한마디 적어 <b>요청 보내기</b>를 눌러요."],["받는 사람은 소식에서 <b>수락</b>, <b>보류</b>, <b>거절</b> 중에 골라요. 수락하면 달력에 바로 들어가고 근무 기록에도 남아요."]]},"매달 1일 · 말일에 할 일 띄우기": {"w": "카드값 확인이나 관리비처럼 매달 같은 날 해야 하는 일이 있을 때 써요.","s": [["달력에서 그 날짜를 누르고, 메모 줄의 <b>자세히</b>를 눌러요.","t16_a"],["<b>반복</b>을 눌러 1일, 말일, 말일 하루 전 중에 골라요.","t16_b"],["근무에 맞출 수도 있어요. <b>주간인 날만</b>을 고르면 그날이 주간일 때만 뜨고, 아니면 다음 근무 날로 넘어가요."]]}};
 
@@ -5243,7 +5273,7 @@ Object.assign(TIPD,{   // v0.148 글 다듬기 (보통 문장 · 해요체 · �
     ['<b>이날부터 떼기</b>를 누른 뒤의 날짜와 <b>이날만 떼기</b> 한 날에는 안 깔려요. 다시 쓰려면 스티커 줄 ⋯ › 반복 · 알림 고치기에서 반복을 켜요.']]},
   '조나 회사가 바뀌었어요':{w:'다음 달부터 조가 바뀌거나 회사를 옮겨 근무 순서가 달라질 때 써요. 지난 근무표와 통계는 그대로 두고 그날부터만 바꿔요.',s:[
     ['설정 › <b>근무 패턴</b>을 열어요.','t11_a'],
-    ['새 순서로 패턴을 고르거나 만들고, <b>1번째 칸 시작 날</b>을 바뀌는 날로 정해요.'],
+    ['새 순서로 패턴을 고르거나 만들고, <b>1번 칸 날짜</b>를 바뀌는 날로 정해요.'],
     ['물어보면 <b>이 날부터 새 패턴</b>을 눌러요. 그 전 날짜는 예전 근무 그대로 남아요.']]},
   '근무표가 불규칙해요':{w:'매달 근무표가 따로 나와서 정해진 순서가 없을 때 써요.',s:[
     ['설정 › 근무 패턴에서 <b>불규칙</b>으로 바꿔요.'],
@@ -5254,8 +5284,8 @@ Object.assign(TIPD,{   // v0.148 글 다듬기 (보통 문장 · 해요체 · �
     ['기간을 정하면 그동안 달력과 위젯에서 근무 표시가 빠지고 메모와 스티커만 보여요.'],
     ['복직하면 같은 곳에서 끄면 돼요. 근무표가 그대로 돌아와요.']]},
   '근무 인수인계 적기':{w:'인수, 인계, 지시 사항을 날짜마다 따로 남기고 나중에 찾아보고 싶을 때 써요.',s:[
-    ['설정 › <b>부가 기능</b>에서 업무 메모를 켜요.'],
-    ['날짜 창에 업무 메모 줄이 생겨요. 인수, 인계, 지시를 색으로 나눠 적어요.'],
+    ['설정 › <b>부가 기능</b>에서 업무 일지를 켜요.'],
+    ['날짜 창에 업무 일지 줄이 생겨요. 인수, 인계, 지시를 색으로 나눠 적어요.'],
     ['지난 것은 설정 맨 위 찾기 칸에서 글자로 찾아요.']]},
   '아이 등하교나 학원 날씨':{w:'아이 하교 시간에 비가 오는지, 학원 끝날 때 추운지 미리 알고 싶을 때 써요.',pre:'먼저 가족 탭에 아이를 추가하고, 부가 기능에서 출퇴근 시간 · 날씨를 켜 주세요.',s:[
     ['가족 탭에서 아이 달력을 열고 날짜 창의 <b>일정 패턴</b>을 눌러요.'],
@@ -5379,19 +5409,18 @@ function openLookPage(){   // v0.146 새 모양
       ${npRow('type','글자 크기',seg([[100,'보통'],[120,'크게']],fs>100?120:100,'font'))}
       ${npRow('paintbrush','배경',seg([['','기본'],['vivid','또렷하게']],S.bg||'','bgmode'))}
     </div>
-    <div class="pg-cap">자세히</div>
-    <div class="pg-sec">${npRow('sliders','모양 세부 조정',npVal(''),{tap:1,act:'tune-open'})}</div>
   </div>`,'look');
 }
 // 설정 › 알림: 흩어져 있던 알림 설정을 한 곳에
 function openNotifPage(){
-  const fam=pushRow().replace('style="margin-top:16px"','style="margin-top:0"'),snd=hasBridge('openSettings');
+  const fam=pushRow().replace('style="margin-top:16px"','style="margin-top:0"').replace(/<small>[^<]*<\/small>/g,''),snd=hasBridge('openSettings');
   openPage(`${pageHead('알림')}<div class="pg-b np">
     ${S.link?`<div class="pg-cap">가족</div>${fam||'<div class="hint keep" style="padding:6px 22px">이 폰에선 가족 알림을 받을 수 없어요</div>'}`:''}
     <div class="pg-sec" style="margin-top:${S.link?12:8}px">
       ${npRow('smile','스티커 알림 시간',npVal(''),{tap:1,act:'stk-board'})}
       ${snd?npRow('bell','알림 소리',npVal('폰 설정'),{tap:1,act:'remind-sound'}):''}
       ${npRow('alarm-clock','알람',npVal('알람 탭'),{tap:1,act:'notif-alarm'})}
+      ${npRow('settings','알람이 잘 울리게',npVal(nativeIssues().length?`${nativeIssues().length}개 꺼짐`:''),{tap:1,act:'notif-perm'})}
     </div>
   </div>`,'notif');
 }
@@ -5400,11 +5429,11 @@ function openInfoPage(){   // v0.146 새 모양
   openPage(`${pageHead('도움 · 정보')}<div class="pg-b np">
     ${famBx.vip?`<div class="pg-sec plan-on" style="margin-top:8px">${npRow('sparkles','무제한 이용 중','')}</div>`:''}
     <div class="pg-sec" style="margin-top:${famBx.vip?12:8}px">
-      ${npRow('clock','알람이 잘 울리게',npVal(''),{tap:1,act:'info-perm'})}   <!-- v0.215 다 켜져 있어도 들어갈 수 있게 (삼성 자동 절전 예외 앱 바로가기) -->
+      ${npRow('alarm-clock','알람이 잘 울리게',npVal(''),{tap:1,act:'info-perm'})}   <!-- v0.215 다 켜져 있어도 들어갈 수 있게 (삼성 자동 절전 예외 앱 바로가기) -->
       ${npRow('file-text','문의하기 · 오류 신고',npVal(''),{tap:1,act:'more-mail'})}
-      ${npRow('calendar-days','사용 통계 · 오류 보고',`<label class="sw"><input type="checkbox" id="statsOn" ${S.stats!==false?'checked':''}><i></i></label>`)}
-      ${npRow('tag','개인정보처리방침',npVal(''),{tap:1,act:'more-privacy'})}
-      ${npRow('bell','앱 정보',`<div class="pv npv">${appVersion()}</div>`,{act:'about-tap'})}
+      ${npRow('chart-column','사용 통계 · 오류 보고',`<label class="sw"><input type="checkbox" id="statsOn" ${S.stats!==false?'checked':''}><i></i></label>`)}
+      ${npRow('lock','개인정보처리방침',npVal(''),{tap:1,act:'more-privacy'})}
+      ${npRow('info','앱 정보',`<div class="pv npv">${appVersion()}</div>`,{act:'about-tap'})}
       ${S.link?npRow('user','내 번호',`<div class="pv npv">${myCode(S.link.uid)}</div>`,{tap:1,act:'my-code'}):''}
       ${admOk?npRow('users','관리자',npVal(''),{tap:1,act:'adm-open'}):''}
     </div>
@@ -6040,7 +6069,7 @@ function openWxPage(){
         ${npRow('building','직장',npVal(W.work?`<b style="color:var(--fg);font-weight:600">${esc(wxFull(W.work))}</b>`:'고르기'),{tap:1,act:'wx-pick-work'})}
         ${wxNear(W.home,W.work)?npRow('map-pin','같은 지역으로 보기',`<label class="sw"><input type="checkbox" id="wxOne" ${W.one?'checked':''}><i></i></label>`):''}
       </div>
-      <div class="npbtn"><button class="btn" data-act="wx-ok">맞아요</button></div>
+      <div class="npbtn"><button class="btn" data-act="wx-ok">저장</button></div>
     </div>`,'wx');
 }
 let wxPickFor='home';
@@ -6136,17 +6165,17 @@ const ADDONS=[
   ['together','☀️','같이 쉬는 날','가족이 다 같이 쉬는 날을 찾아 가족 탭에 보여줘요'],
   ['colleague','👥','동료 근무','같은 회사 다른 조의 근무를 한 표로 봐요'],
   ['stats','📊','근무 통계 · 수당','대근 · 연차 · 교육 횟수와 수당을 계산해요'],
-  ['wlog','📋','업무 메모 (인수인계)','날짜마다 인수 · 인계 · 지시 · 특이를 따로 적어요 · 나만 보고 백업에서 빠져요'],
+  ['wlog','📋','업무 일지 (인수인계)','날짜마다 인수 · 인계 · 지시 · 특이를 따로 적어요 · 나만 보고 백업에서 빠져요'],
   ['wx','☔','출퇴근 시간 · 날씨','근무마다 출근 · 퇴근 시각을 정하고, 그때 날씨와 미세먼지를 알람 · 날짜 창 · 가족 탭에 보여줘요']
 ];
 const adOn=k=>ad(k);
 const addonCount=()=>ADDONS.filter(a=>adOn(a[0])).length;
 const AD_GO={comp:'more-comp',together:'tog-open',colleague:'go-colleague',stats:'more-stats',wlog:'wl-set',wx:'wx-set'};   // 켜진 칸을 누르면 그 설정
-const AD_SHORT={comp:['휴무일·기념일','회사 휴무 · 생일'],together:['같이 쉬는 날','가족 탭에 표시'],colleague:['동료 근무','다른 조 근무표'],stats:['근무 통계','대근 · 연차 · 수당'],wlog:['업무 메모','인수인계 · 나만 봄'],wx:['출퇴근 시간 · 날씨','알람 · 날짜 창']};
+const AD_SHORT={comp:['휴무일·기념일','회사 휴무 · 생일'],together:['같이 쉬는 날','가족 탭에 표시'],colleague:['동료 근무','다른 조 근무표'],stats:['근무 통계','대근 · 연차 · 수당'],wlog:['업무 일지','인수인계 · 나만 봄'],wx:['출퇴근 시간 · 날씨','알람 · 날짜 창']};
 function openAddonPage(){   // v0.146 줄 + 스위치 (꺼진 줄을 누르면 켜짐 · 켜진 줄은 그 설정 · 끄기는 스위치)
   openPage(`${pageHead('부가 기능')}
     <div class="pg-b np">
-      <div class="pg-sec stiles adt" style="margin-top:8px">${ADDONS.map(a=>{const on=adOn(a[0]),sh=a[0]==='wlog'?[wlName(),AD_SHORT.wlog[1]]:AD_SHORT[a[0]]||[a[2],''];return `<div class="prow tap adr ${on?'':'off'}" data-act="ad-tile" data-k="${a[0]}"><span class="npi">${lineIcon(a[1])}</span><div class="pl2">${esc(sh[0])}</div><label class="sw" data-noact="1"><input type="checkbox" id="ad_${a[0]}" ${on?'checked':''}><i></i></label></div>`;}).join('')}</div>
+      <div class="pg-sec stiles adt" style="margin-top:8px">${ADDONS.map(a=>{const on=adOn(a[0]),sh=a[0]==='wlog'?[wlName(),AD_SHORT.wlog[1]]:AD_SHORT[a[0]]||[a[2],''];return `<div class="prow tap adr ${on?'':'off'}" data-act="ad-tile" data-k="${a[0]}"><span class="npi">${lineIcon(a[1])}</span><div class="pl2">${esc(sh[0])}${on?npi('chevron-right',16):''}</div><label class="sw" data-noact="1"><input type="checkbox" id="ad_${a[0]}" ${on?'checked':''}><i></i></label></div>`;}).join('')}</div>
     </div>`,'addons');
 }
 // 처음 한 번만: 부가 기능이 있다는 안내 (쓰던 사람 · 처음 쓰는 사람)
@@ -6307,7 +6336,7 @@ function openStatsPage(){
       <div class="stnav"><button class="ib" data-act="st-prev" aria-label="지난달">‹</button><b>${y}년 ${m+1}월</b><button class="ib" data-act="st-next" aria-label="다음 달">›</button>${y!==new Date().getFullYear()||m!==new Date().getMonth()?'<button class="sttoday" data-act="st-today">이번 달</button>':''}</div>
       <div class="hint keep" style="text-align:center;padding:0 16px 10px">${md2(c.from)} ~ ${md2(c.to)}${P.close?` (매달 ${P.close}일 마감)`:''}</div>
       ${daeBox(daeN,c.dw.length,c.de.length,c.dh.length,true)}
-      <div class="stat-box" style="margin:10px 16px 0">${num(lvUsed,P.leaveYear?`연차 · 남은 ${Math.max(0,P.leaveYear-yUsed)}일${P.leaveFrom?` (${+P.leaveFrom.slice(0,2)}/${+P.leaveFrom.slice(3)} 기준)`:''}`:'연차/휴가','var(--stat-vac)','vac')}${dv}${num(c.edu.length,'교육','var(--stat-edu)','edu')}${dv}${num(c.req.length,'⏱ 연장','#b0661a','req')}${dv}${num(c.holWork.length,'휴일 출근','var(--sun)','hol')}</div>
+      <div class="stat-box" style="margin:10px 16px 0">${num(lvUsed,P.leaveYear?`연차 · 남은 ${Math.max(0,P.leaveYear-yUsed)}일${P.leaveFrom?` (${+P.leaveFrom.slice(0,2)}/${+P.leaveFrom.slice(3)} 기준)`:''}`:'연차/휴가','var(--stat-vac)','vac')}${dv}${num(c.edu.length,'교육','var(--stat-edu)','edu')}${dv}${num(c.req.length,'연장 기록','#b0661a','req')}${dv}${num(c.holWork.length,'휴일 출근','var(--sun)','hol')}</div>
       <div class="pg-sec" style="margin-top:12px">
         ${line('근무',`${c.days}일 · 야간 ${c.nightShifts}번`,'','calendar')}
         ${line('근무 시간',`${H(c.work)}시간`,`연장 ${H(c.ot)}시간 · 야간 ${H(c.night)}시간${c.reqH?` · 연장 신청 ${H(c.reqH)}시간`:''}`,'clock')}
@@ -6317,7 +6346,7 @@ function openStatsPage(){
         for(let i=0;i<=m;i++){const x=statsCalc(y,i);A.dw+=x.dw.length;A.de+=x.de.length;A.dh+=x.dh.length;A.vac+=x.vac.length;A.edu+=x.edu.length;A.req+=x.req.length;A.hol+=x.holWork.length;A.work+=x.work;A.ot+=x.ot;A.night+=x.night;}
         return `<div class="hint keep" style="text-align:center;padding:8px 16px 10px">1월 ~ ${m+1}월</div>
         ${daeBox(A.dw+A.de+A.dh,A.dw,A.de,A.dh,false)}
-        <div class="stat-box" style="margin:10px 16px 0">${num(A.vac,'연차/휴가','var(--stat-vac)')}${dv}${num(A.edu,'교육','var(--stat-edu)')}${dv}${num(A.req,'⏱ 연장','#b0661a')}${dv}${num(A.hol,'휴일 출근','var(--sun)')}</div>
+        <div class="stat-box" style="margin:10px 16px 0">${num(A.vac,'연차/휴가','var(--stat-vac)')}${dv}${num(A.edu,'교육','var(--stat-edu)')}${dv}${num(A.req,'연장 기록','#b0661a')}${dv}${num(A.hol,'휴일 출근','var(--sun)')}</div>
         <div class="hint keep" style="padding:10px 16px 0;text-align:center">근무 ${H(A.work)}시간 · 연장 ${H(A.ot)}시간 · 야간 ${H(A.night)}시간</div>`;})()}`:''}
       ${M?`${show?`<div class="pg-cap">이번 달 예상 월급</div>
       <div class="pg-sec">
@@ -6376,7 +6405,7 @@ function openSlipPage(){
 function slipSet(f,v){S.salary.slips=S.salary.slips||{};const x=(S.salary.slips[slipYM]=S.salary.slips[slipYM]||{ot:0,nt:0,lv:0,lvd:0,tot:0});x[f]=Math.max(0,Math.round(+v||0));if(f==='lvd')x.lvd=Math.min(31,x.lvd);if(!x.ot&&!x.nt&&!x.lv&&!x.tot)delete S.salary.slips[slipYM];save();}
 function stList(l){
   const c=stLast;if(!c)return;
-  const L={dae:['대근',[...c.dw,...c.de,...c.dh].sort()],dw:['평일 대근',c.dw],de:['주말 대근',c.de],dh:['명절·공휴일 대근',c.dh],vac:['연차/휴가',c.vac],edu:['교육',c.edu],req:['⏱ 연장',c.req],hol:['휴일 출근',c.holWork]}[l];if(!L)return;
+  const L={dae:['대근',[...c.dw,...c.de,...c.dh].sort()],dw:['평일 대근',c.dw],de:['주말 대근',c.de],dh:['명절·공휴일 대근',c.dh],vac:['연차/휴가',c.vac],edu:['교육',c.edu],req:['연장 기록',c.req],hol:['휴일 출근',c.holWork]}[l];if(!L)return;
   const row=k=>{const d=parse(k),h=l==='req'?dayHours(d):null;return `<button class="mi" data-act="st-go" data-k="${k}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})<small style="margin-left:auto;color:var(--muted)">${esc(shiftLabel(shiftOf(d)))}${h&&h.req?` · +${Math.round(h.req*10)/10}시간`:''}${holName(k)?' · '+esc(holName(k)):''}</small></button>`;};
   openPop(`<div class="mh">${L[0]}<b>${L[1].length}일</b></div><div class="wxlist">${L[1].map(row).join('')||'<div class="mi" style="color:var(--muted)">없어요</div>'}</div><button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);
 }
@@ -6432,7 +6461,7 @@ function typeListHtml(){
     <div class="pg-sec">
       <div class="tchipgrid" id="tlist" style="padding:14px 12px 6px">${S.types.map((x,i)=>`<div class="tl2 tl ${i<quickN()?'top4':''}" data-i="${i}" data-act="type-edit-page" data-s="${esc(x.k)}">${badge(x.k,'sm')}<small>${esc(x.name)}</small></div>`).join('')}<button class="tl2 add" data-act="type-pick-page"><i>＋</i><small>추가</small></button></div>
       <!-- v0.171 근무마다 시간 줄 뺌 (시간 = 근무 칩 → 편집 창 · 출퇴근 시간 · 날씨) -->
-      ${npRow('calendar-days','보이는 개수',`<div class="npseg sm"><button class="${S.quickN?'':'on'}" data-act="quickn" data-v="0">자동</button><button class="${S.quickN===4?'on':''}" data-act="quickn" data-v="4">4개</button><button class="${S.quickN===8?'on':''}" data-act="quickn" data-v="8">8개</button></div>`)}
+      ${npRow('calendar-days','날짜 창 근무 수',`<div class="npseg sm"><button class="${S.quickN?'':'on'}" data-act="quickn" data-v="0">자동</button><button class="${S.quickN===4?'on':''}" data-act="quickn" data-v="4">4개</button><button class="${S.quickN===8?'on':''}" data-act="quickn" data-v="8">8개</button></div>`)}
     </div>`;
 }
 // 근무타입 칩 · 패턴 칸을 꾹 눌러 끌어서 순서 바꾸기 (S.types · S.pattern 순서가 그대로 저장됨 · 바로 반영)
@@ -6471,19 +6500,35 @@ document.addEventListener('pointermove',e=>{
       pos.forEach((ix,i)=>{defs[ix]=objs[i];});
       save();render();openStampPage();return;
     }
-    const a=g.kind==='type'?S.types:S.pattern;a.splice(g.over,0,a.splice(g.from,1)[0]);save();render();}
+    if(g.kind!=='type'){patEdit(a=>a.splice(g.over,0,a.splice(g.from,1)[0]));return;}
+    const a=S.types;a.splice(g.over,0,a.splice(g.from,1)[0]);save();render();}
   if(g.kind==='mslot')openManStkPage();else if(g.kind==='slot'||g.kind==='mine')openStampPage();else openPatternPage();
 },true));
 /* ---- 1번째 칸 시작 날 바꾸기 = 큰일: 자동 백업 + 바꾸기 전 패턴을 "그 날 이전 구간"으로 간직 ---- */
 let patSnap=null,ancNew=null;
+// v0.245 칸 추가 · 빼기 · 바꾸기 · 옮기기는 미리보기만 (patD) → 아래 줄에서 처음부터 / 오늘부터를 고를 때 저장 (달력 · 알람 · 가족 폰은 그때 바뀜)
+let patD=null;
+const patNow=()=>patD||S.pattern;
+const patDirty=()=>!!patD&&patD.join('\u0001')!==S.pattern.join('\u0001');
+function patEdit(fn){const a=patNow().slice();fn(a);patD=a;if(!patDirty())patD=null;openPatternPage();}
+function patApply(today){
+  if(!patDirty())return;ancBackup();
+  if(today){const t=fmt(new Date());S.patOld=(S.patOld||[]).filter(o=>o.until<t);S.patOld.push({until:t,pattern:S.pattern.slice(),anchor:S.anchor});S.patOld.sort((a,b)=>a.until<b.until?-1:1);if(S.patOld.length>20)S.patOld=S.patOld.slice(-20);}
+  S.pattern=patD;patD=null;patSnap={pattern:S.pattern.slice(),anchor:S.anchor};
+  save();render();openPatternPage();toast(today?'오늘부터 바꿨어요':'처음부터 바꿨어요');
+}
+function patBar(){const a=S.pattern.length,b=patNow().length;
+  return patDirty()?`<div class="patbar"><b>${a!==b?`${a}칸 → ${b}칸, 언제부터 바꿀까요?`:'언제부터 바꿀까요?'}</b><div><button class="btn ghost" data-act="pd-drop">취소</button><button class="btn ghost" data-act="pd-all">처음부터</button><button class="btn" data-act="pd-today">오늘부터</button></div></div>`:'';}
+const patHold=()=>{if(!patDirty())return false;toast('바꾼 칸부터 정해 주세요');try{const e=document.querySelector('.patbar');if(e&&!RMq())e.animate([{transform:'none'},{transform:'translateX(-7px)'},{transform:'translateX(6px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:320});}catch(x){}return true;};
 const ANC_KEY='eonjeswieo:before-anchor';
 function askAnchor(nv){
   if(nv===S.anchor){openPatternPage();return;}
+  if(patHold()){openPatternPage();return;}
   ancNew=nv;
   const snap=patSnap||{pattern:S.pattern.slice(),anchor:S.anchor};
   const drop=(S.patOld||[]).filter(o=>o.until>=nv).length;
   const d=parse(nv);
-  openPop(`<div class="mh">시작 날 바꾸기<b>${d.getMonth()+1}월 ${d.getDate()}일부터 1번째 칸</b></div>
+  openPop(`<div class="mh">시작 날 바꾸기<b>${d.getMonth()+1}월 ${d.getDate()}일부터 1번 칸</b></div>
     <div class="mi" style="display:block"><div class="hint" style="padding:0;margin:0">먼저 <b>자동 백업</b>해요. 이 날 이전은 지금까지 쓰던 패턴이 그대로 남아요.${drop?` (이전 구간 ${drop}개 정리)`:''}</div></div>
     <div class="mi" style="gap:8px;flex-direction:column"><button class="btn" style="width:100%" data-act="anc-keep">이 날부터 새 패턴 (이전은 그대로)</button><button class="btn ghost" style="width:100%" data-act="anc-all">처음부터 전부 바꾸기</button><button class="btn ghost" style="width:100%" data-act="anc-cancel">취소</button></div>`);
 }
@@ -6524,13 +6569,15 @@ function openPatOld(){
 // v0.119 근무 패턴에도 위치 (집 · 직장) — 가족 "일정 패턴" 과 같은 자리 · 누르면 출퇴근 날씨 설정
 function patLocHtml(row){if(!wxOn())return '';const h=wxOk(S.wx.home)?wxName(S.wx.home):'',w=wxOk(wxWk())&&wxWk()!==S.wx.home?wxName(wxWk()):'';
   const r=npRow('map-pin','위치',npVal(h?`${esc(h)}${w?` · ${esc(w)}`:''}`:'정하기'),{tap:1,act:'pat-loc'});return row?r:`<div class="pg-sec" style="margin-top:12px">${r}</div>`;}
+let prR=null;   // 되돌릴 기간 {q:고른 칩, s, e}
 function patResetOpen(q){
   const n=new Date(),y=n.getFullYear(),m=n.getMonth(),ks=Object.keys(S.overrides||{}).sort();
-  const r=q==='n'?[fmt(new Date(y,m+1,1)),fmt(new Date(y,m+2,0))]:q==='a'?[ks[0]||fmt(n),ks[ks.length-1]||fmt(n)]:[fmt(new Date(y,m,1)),fmt(new Date(y,m+1,0))];
-  openPop(`<div class="mh">직접 바꾼 근무를 패턴대로 되돌려요<b>패턴 제외 초기화</b></div><div class="mbody">
-    <div class="row" style="gap:8px;margin:10px 0"><input type="date" id="prS" value="${r[0]}" style="flex:1"><span>~</span><input type="date" id="prE" value="${r[1]}" style="flex:1"></div>
+  if(q){const r=q==='n'?[fmt(new Date(y,m+1,1)),fmt(new Date(y,m+2,0))]:q==='a'?[ks[0]||fmt(n),ks[ks.length-1]||fmt(n)]:[fmt(new Date(y,m,1)),fmt(new Date(y,m+1,0))];prR={q,s:r[0],e:r[1]};}
+  q=prR.q;const dsel=(w,v)=>{const d=parse(v);return `<button class="prd" data-act="pr-d" data-v="${w}">${d.getFullYear()!==y?String(d.getFullYear()).slice(2)+'년 ':''}${d.getMonth()+1}월 ${d.getDate()}일</button>`;};
+  openPop(`<div class="mh2">직접 바꾼 날 되돌리기</div><div class="mbody prbox">
+    <div class="row" style="gap:8px;margin:10px 0">${dsel('s',prR.s)}<span>~</span>${dsel('e',prR.e)}</div>
     <div class="chips left">${[['m','이번 달'],['n','다음 달'],['a','전체']].map(([v,l])=>`<button class="${q===v?'on':''}" data-act="pr-q" data-v="${v}">${l}</button>`).join('')}</div>
-    <div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost" style="flex:1" data-act="pop-close">취소</button><button class="btn danger-fill" style="flex:1" data-act="pr-go">초기화</button></div></div>`);
+    <div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost" style="flex:1" data-act="pop-close">취소</button><button class="btn danger-fill" style="flex:1" data-act="pr-go">되돌리기</button></div></div>`);
 }
 // v0.171 동료 근무 화면 (부가 기능): 조별 근무(오늘부터 · 조 맞추기) · 한 달 표 · 조 이름 · 개수 — 근무 패턴 화면에서 옮김
 function teamGridHtml(){
@@ -6566,14 +6613,14 @@ function openColleaguePage(){
 const teamRefresh=()=>{if(pageMode==='colleague')openColleaguePage();else openPatternPage();};
 function openPatternPage(){
   // v0.145 새 모양: 위 칸(근무 이름 · 반복 · 오늘 칸 · 패턴 칸) · 근무 종류 · 패턴 설정 · 조별 근무 · 기타 · 설명 줄 없음
-  const resetRow=npRow('eraser','패턴 제외 초기화',npVal(''),{tap:1,act:'pat-reset'});
+  const resetRow=npRow('eraser','직접 바꾼 날 되돌리기',npVal(''),{tap:1,act:'pat-reset'});
   const persRow=npRow('user','개인 캘린더로 쓰기',npVal(''),{tap:1,act:'personal-on'});
   if(S.noPat){   // 정해진 순서가 없을 때: 순서 만들기 · 칠하기만
     openPage(`${pageHead('근무 패턴')}
       <div class="pg-b np">
         <div class="pg-sec" style="margin-top:8px">
           ${npRow('rotate-ccw',S.myset?'정해진 순서로 만들기':'내 근무표 만들기',npVal(''),{tap:1,act:'redo-onboard'})}
-          ${npRow('paintbrush','달력에 칠하기',npVal(''),{tap:1,act:'paint-open'})}
+          ${npRow('paintbrush','여러 날 칠하기',npVal(''),{tap:1,act:'paint-open'})}
           ${patLocHtml(1)}
           ${Object.keys(S.overrides).length?resetRow:''}
         </div>
@@ -6582,9 +6629,9 @@ function openPatternPage(){
       </div>`,'pattern');
     return;
   }
-  const n=S.pattern.length,t0=new Date(),cp=patPos(t0),lb=posLabels(S.pattern);
+  const P=patNow(),n=P.length,t0=new Date(),cp=((dayNum(t0)-dayNum(parse(S.anchor)))%n+n)%n,lb=posLabels(P);
   const tc=teamCount();
-  const ct=typeOf(S.pattern[cp]),cc=ct&&tColors(ct)?tColors(ct).bg:'var(--accent)';
+  const ct=typeOf(P[cp]),cc=ct&&tColors(ct)?tColors(ct).bg:'var(--accent)';
   const undoA=(()=>{try{return localStorage.getItem(ANC_KEY)?npRow('rotate-ccw','시작 날 바꾸기 전으로',npVal(''),{tap:1,act:'pat-undo-anchor'}):'';}catch(e){return '';}})();
   openPage(`
     ${pageHead('근무 패턴')}
@@ -6594,26 +6641,26 @@ function openPatternPage(){
         <div class="nphn">${esc(S.patternName||'내 근무')}</div>
         <div class="nphs">오늘은 <b>${cp+1}번째 칸</b> · ${esc(lb[cp])}</div>
         ${S.patWeek?`<div class="pgdow">${weekOrder().map(w=>`<span class="${w===0?'su':w===6?'sa':''}">${DOW[w]}</span>`).join('')}</div>`:''}
-        <div class="pgrid ${S.patWeek?'wk7':''}" id="pgrid">${S.patWeek?'<i class="pgb"></i>'.repeat((parse(S.anchor).getDay()-(S.weekStart||0)+7)%7):''}${S.pattern.map((s,i)=>`<button class="pc ${i===cp?'pnow':''}" data-act="pcell" data-i="${i}">${badge(s,'sm')}<small>${i+1}</small></button>`).join('')}</div>
+        <div class="pgrid ${S.patWeek?'wk7':''}" id="pgrid">${S.patWeek?'<i class="pgb"></i>'.repeat((parse(S.anchor).getDay()-(S.weekStart||0)+7)%7):''}${P.map((s,i)=>`<button class="pc ${i===cp?'pnow':''}" data-act="pcell" data-i="${i}">${badge(s,'sm')}<small>${i+1}</small></button>`).join('')}</div>
         <div class="nphb">${n<PAT_MAX?`<button data-act="padd">${npi('plus',16)}칸 추가</button>`:''}${n>2?`<button data-act="pdel">${npi('minus',16)}칸 빼기</button>`:''}</div>
       </section>
       ${typeListHtml()}
       <div class="pg-cap">패턴 설정</div>
       <div class="pg-sec">
         ${npRow('tag','근무 이름',`<input type="text" class="inl" id="patternName" value="${esc(S.patternName||'')}" placeholder="예: 4조2교대" maxlength="20">`)}
-        ${npRow('calendar','1번째 칸 시작 날',tpick('anchor',S.anchor,'','date'))}
+        ${npRow('calendar','1번 칸 날짜',tpick('anchor',S.anchor,'','date'))}
         ${(S.patOld||[]).length?npRow('history','이전 패턴 보기 · 지우기',npVal(S.patOld.length+'개'),{tap:1,act:'pat-old-show'}):''}
         ${undoA}
         ${npRow('calendar-off','공휴일엔 쉬어요',`<label class="sw"><input type="checkbox" id="holRest" ${S.holRest?'checked':''}><i></i></label>`)}
         ${npRow('circle-dot','바꾼 날 빨간 점',`<label class="sw"><input type="checkbox" id="ovDot" ${S.ovDot!==false?'checked':''}><i></i></label>`)}
-        ${npRow('calendar-days','요일 보기',`<label class="sw"><input type="checkbox" id="patWeek" ${S.patWeek?'checked':''}><i></i></label>`)}
-        ${npRow('paintbrush','달력에 칠하기',npVal(''),{tap:1,act:'paint-open'})}
+        ${npRow('calendar-days','요일에 맞춰 보기',`<label class="sw"><input type="checkbox" id="patWeek" ${S.patWeek?'checked':''}><i></i></label>`)}
+        ${npRow('paintbrush','여러 날 칠하기',npVal(''),{tap:1,act:'paint-open'})}
         ${patLocHtml(1)}
         ${resetRow}
       </div>
       <div class="pg-cap">기타</div>
       <div class="pg-sec">${persRow}${npRow('rotate-ccw','처음 시작 설정 다시 하기',npVal(''),{tap:1,act:'redo-onboard'})}</div>
-    </div>`,'pattern');
+    </div>${patBar()}`,'pattern');
 }
 /* 근무 패턴 화면 맨 아래 "🕐 근무 시간 (선택)": 근무 종류마다 출근 → 퇴근 (식사 · 수면 등 자세히는 근무 시간 화면)
  * 정한 시간은 출퇴근 날씨 · 가족 탭 "몇 시 끝" · 가족 폰 · 근무 통계(연장 · 야간 시간)에 쓰여요 */
@@ -6633,9 +6680,9 @@ function patTimesHtml(){
 }
 // 패턴 칸 누르면: 어떤 근무로 할까요?
 function openPatCell(i){
-  const n=S.pattern.length,t0=new Date(),d=addDays(t0,((i-patPos(t0))%n+n)%n);
+  const P=patNow(),n=P.length,t0=new Date(),d=addDays(t0,((i-(dayNum(t0)-dayNum(parse(S.anchor))))%n+n)%n);
   openPop(`<div class="mh">${i+1}번째 칸 (${d.getMonth()+1}/${d.getDate()} ${DOW[d.getDay()]})<b>어떤 근무로 할까요?</b></div>
-    <div class="mi"><div class="tchips">${S.types.map(x=>`<button class="tchip ${S.pattern[i]===x.k?'on':''}" data-act="pset" data-i="${i}" data-s="${esc(x.k)}">${badge(x.k,'tc')}<small>${esc(x.name)}</small></button>`).join('')}</div></div>
+    <div class="mi"><div class="tchips">${S.types.map(x=>`<button class="tchip ${P[i]===x.k?'on':''}" data-act="pset" data-i="${i}" data-s="${esc(x.k)}">${badge(x.k,'tc')}<small>${esc(x.name)}</small></button>`).join('')}</div></div>
     <div class="mi"><button class="btn ghost grow" data-act="pop-close">닫기</button></div>`);
 }
 // 줄 누르면: 오늘 이 조 근무는?
@@ -6780,13 +6827,12 @@ function openBackupPage(){
       <div class="pg-cap">구글 드라이브</div>
       <div class="pg-sec">
         ${!hasBridge('driveBackup')?`<div class="prow"><div class="pl2 muted">앱에서 쓸 수 있어요 (지금은 브라우저 미리보기)</div></div>`:linked?`
-          <div class="prow"><div class="pl2">☁️ 연결됨<small>${esc(S.drive.email||'구글 계정')}</small></div></div>
+          <div class="prow"><div class="pl2">연결됨<small class="keep">${esc(S.drive.email||'구글 계정')}</small></div></div>
           <div class="prow"><div class="pl2">마지막 백업<small>${S.drive.last?new Date(S.drive.last).toLocaleString('ko-KR'):'아직 없어요'}</small></div><button class="btn sm" data-act="drive-backup" ${driveBusy?'disabled':''}>${driveBusy?'백업 중…':'지금 백업하기'}</button></div>
           <div class="prow"><div class="pl2">자동 백업</div><label class="sw"><input type="checkbox" id="driveAuto" ${S.drive.auto?'checked':''}><i></i></label></div>
           ${files.length?files.slice(0,2).map(fileRow).join(''):`<div class="prow"><div class="pl2 muted">${driveFiles?'저장된 백업이 없어요':'백업 목록을 불러오는 중…'}</div></div>`}
           <div class="prow danger-row" data-act="drive-unlink" style="color:var(--muted);font-weight:600">연결 해제</div>`
-        :`<div class="prow"><div class="pl2">구글 드라이브 백업 · 복원</div></div>
-          <div class="prow"><button class="btn" style="width:100%" data-act="drive-link" ${driveBusy?'disabled':''}>${driveBusy?'연결 중…':'구글 계정 연결하기'}</button></div>`}
+        :`<div class="prow"><button class="btn" style="width:100%" data-act="drive-link" ${driveBusy?'disabled':''}>${driveBusy?'연결 중…':'구글 계정 연결하기'}</button></div>`}
       </div>
       <div class="pg-cap">파일</div>
       <div class="pg-sec">
@@ -6928,8 +6974,8 @@ function openPrivacyPage(){
       서버는 구글 클라우드(Firebase)이고, 데이터는 한국(서울) 서버에 저장돼요. 가족방 사람만 읽을 수 있도록 보안 규칙으로 막아 둬요.
       <h4>4. 구글 드라이브 백업 (선택)</h4>켜면 내 구글 드라이브의 "앱 전용 숨김 폴더"에 백업 파일이 저장돼요. 다른 앱이나 저희는 볼 수 없어요.
       <h4>5. 인터넷 사용</h4>공휴일 목록(공공 정보)을 하루 한 번 받아 와요. 이때 사용자 정보는 보내지 않아요.
-      <h4>5-1. 사용 통계 (횟수만)</h4>앱을 더 좋게 만들려고 어떤 기능을 몇 번 쓰는지 <b>횟수와 종류만</b> 구글 분석(Firebase Analytics)으로 모아요(예: 앱을 켰다 · 가족 메모를 보냈다 · 스티커를 만들었다 · 어떤 크기의 위젯을 놓았다). 메모 · 이름 · 날짜 · 근무 내용은 모으지 않고 광고 식별자도 모으지 않아요. 설정 › 사용 통계 보내기를 끄면 모으지 않아요.
-      <h4>5-2. 오류 보고</h4>앱이 멈추거나 화면에 오류가 나면 오류 내용(오류 글자 · 코드 위치) · 폰 기종 · 안드로이드 · 앱 버전을 구글 오류 보고(Firebase Crashlytics)로 보내요. 메모 · 이름 · 근무 내용은 넣지 않아요. 설정 › 사용 통계 · 오류 보고를 끄면 보내지 않아요.
+      <h4>5-1. 사용 통계 (횟수만)</h4>앱을 더 좋게 만들려고 어떤 기능을 몇 번 쓰는지 <b>횟수와 종류만</b> 구글 분석(Firebase Analytics)으로 모아요(예: 앱을 켰다 · 가족 메모를 보냈다 · 스티커를 만들었다 · 어떤 크기의 위젯을 놓았다). 메모 · 이름 · 날짜 · 근무 내용은 모으지 않고 광고 식별자도 모으지 않아요. 설정 › 도움 · 정보 › 사용 통계 · 오류 보고를 끄면 모으지 않아요.
+      <h4>5-2. 오류 보고</h4>앱이 멈추거나 화면에 오류가 나면 오류 내용(오류 글자 · 코드 위치) · 폰 기종 · 안드로이드 · 앱 버전을 구글 오류 보고(Firebase Crashlytics)로 보내요. 메모 · 이름 · 근무 내용은 넣지 않아요. 설정 › 도움 · 정보 › 사용 통계 · 오류 보고를 끄면 보내지 않아요.
       <h4>5-3. 출퇴근 날씨 (선택)</h4>켜면 고른 집 · 직장 지역(시 · 군 · 구)만 서버로 보내 기상청 날씨 · 에어코리아 미세먼지 예보를 받아 와요. 위치(GPS)는 쓰지 않고, 서버는 누가 물어봤는지 저장하지 않아요. 가족 연결을 쓰면 내 직장 지역과 출퇴근 시각이 가족에게도 보여요.
       <h4>6. 제3자 제공 · 국외 이전</h4>구글(Google LLC)이 로그인 · 데이터 저장 · 푸시 알림 · 드라이브 · 구글 로그인 · 오류 보고 서비스를 제공하기 위해 위 정보를 처리해요. 서비스를 쓰는 동안 인터넷으로 전송되고, 구글 서버(한국 · 미국 등)에 보관돼요. 광고나 마케팅 목적으로 다른 곳에 주지 않아요.
       <h4>7. 보관과 지우기</h4>
@@ -6940,7 +6986,7 @@ function openPrivacyPage(){
       <h4>8. 이용자의 권리</h4>언제든 내 정보를 보고, 고치고, 지우고, 처리를 멈춰 달라고 할 수 있어요. 앱 안(설정 › 도움 · 정보 › 내 데이터 모두 지우기, 설정 › 가족 연결)에서 직접 하거나 문의 메일로 요청해 주세요.
       <h4>9. 어린이</h4>만 14세 미만 어린이를 대상으로 하지 않으며, 알면서 어린이의 정보를 받지 않아요.
       <h4>10. 안전하게 지키기</h4>서버 전송은 암호화(HTTPS)되고, 서버 접근은 보안 규칙으로 가족방 사람에게만 열려 있어요. 앱 화면은 외부 스크립트를 막는 보안 설정(CSP)을 켜 두었어요.
-      <h4>11. 문의 · 개인정보 보호책임자</h4>언제쉬어 운영팀 · ${SUPPORT_MAIL}<br>설정 › 문의하기에서도 보낼 수 있어요.
+      <h4>11. 문의 · 개인정보 보호책임자</h4>언제쉬어 운영팀 · ${SUPPORT_MAIL}<br>설정 › 도움 · 정보 › 문의하기에서도 보낼 수 있어요.
       <h4>12. 방침이 바뀔 때</h4>내용이 바뀌면 앱 업데이트와 이 화면 · 웹 주소에 먼저 알려요. 나중에 광고나 결제를 넣게 되면 그 전에 이 글을 먼저 고쳐요.
       <div style="margin-top:14px"><a class="btn ghost" data-act="lnk-go" data-u="${PRIVACY_URL}" style="display:block;text-align:center">웹에서 전체 보기</a></div>
       <div style="margin-top:8px"><a class="btn ghost" data-act="lnk-go" data-u="${DELETE_URL}" style="display:block;text-align:center">계정 · 데이터 삭제 안내 (웹)</a></div>
@@ -7005,7 +7051,7 @@ function wipeLocal(){
   famClear();
   try{Object.keys(localStorage).filter(k=>/^(eonjeswieo|shiftcal):/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(e){}   // 이 앱이 저장한 값 전부 (데이터 · 공휴일 사본 · 오류 기록 · 복원 사본)
   S=defaults();save();
-  try{if(hasBridge('setAlarms'))window.AndroidBridge.setAlarms('[]');}catch(e){}
+  try{if(hasBridge('setAlarms'))window.AndroidBridge.setAlarms('[]');if(hasBridge('cancelSnooze'))window.AndroidBridge.cancelSnooze();}catch(e){}
   closePage();tab='cal';render();startOnboarding();
 }
 async function wipeAll(){
@@ -7364,8 +7410,14 @@ document.addEventListener('click',e=>{
     case 'ot-open':otOpen(t.dataset.k);break;
     case 'ot-add':otAdd(+t.dataset.v);break;
     case 'ot-clear':if(otKey){delete S.ot[otKey];save();otAfter();closePop();}break;
-    case 'page-close':{const b=pageBack;pageBack=null;closePage();if(b&&!pageMode){pgBackNav=true;b();pgBackNav=false;}break;}
-    case 'pop-close':closePop();gAskPop();break;   // (가족방을 새로 만들고 코드 창을 닫으면 → 구글 연결 안내)
+    case 'lv-no':{const g=lvGo;lvGo=null;lvS={o:null,j:''};closePop();if(g)g();break;}
+    case 'lv-ok':{const b=document.querySelector(`#page [data-act="${lvSave}"]`);lvGo=null;closePop();if(b)b.click();break;}
+    case 'page-close':{const again=()=>{const x=document.querySelector('#page.open .pg-h .bk');if(x)x.click();};
+      if(pageMode==='alarm'&&lvAsk(draft,'asave',again))break;
+      if((pageMode==='famedit'||pageMode==='manpat')&&famDraft){famPull();if((pageMode==='famedit'||famDraft._own)&&lvAsk(famDraft,pageMode==='famedit'?'fe-save':'fp-save',again))break;}
+      if(pageMode==='pattern'&&patDirty()){openPop(`<div class="mh2">바꾼 칸을 버릴까요?</div><div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="pd-drop">버리기</button><button class="btn grow" data-act="pop-close">계속 고치기</button></div>`);break;}
+      const b=pageBack;pageBack=null;closePage();if(b&&!pageMode){pgBackNav=true;b();pgBackNav=false;}break;}
+    case 'pop-close':{const bk=tpk&&tpk.back;closePop();if(bk){bk();break;}}gAskPop();break;   // (가족방을 새로 만들고 코드 창을 닫으면 → 구글 연결 안내)
     case 'lnk':if(lnkHeld){lnkHeld=false;break;}e.stopPropagation();lnkOpen(t.dataset.u,!!t.dataset.fam);break;
     case 'nudge-bk':closePop();openBackupPage();break;
     case 'lnk-go':closePop();lnkGo(t.dataset.u);break;
@@ -7446,6 +7498,10 @@ document.addEventListener('click',e=>{
     case 'srch-clear':srchSetQ('');{const f=$('#srchQ');if(f)f.focus();}break;
     case 'srch-rm':{const L=Array.isArray(S.srchRecent)?S.srchRecent:[];L.splice(+t.dataset.i,1);S.srchRecent=L;save();srchRefresh();break;}
     case 'srch-rmall':S.srchRecent=[];save();srchRefresh();break;
+    case 'srch-set':{srchRecentAdd(srch.q);const v=t.dataset.a,q=t.dataset.q,bk=()=>renderSrch();
+      if(v==='tip'){openTipsPage();const d=[...document.querySelectorAll('#page details.tip')].find(x=>x.querySelector('summary').textContent.trim()===q);if(d){d.open=true;const g=d.closest('.tipg');if(g)g.open=true;setTimeout(()=>d.scrollIntoView({block:'center'}),60);}}
+      else{const x=document.createElement('button');x.dataset.act=v;x.hidden=true;document.body.appendChild(x);x.click();x.remove();}
+      pageBack=bk;break;}
     case 'srch-go':{srchRecentAdd(srch.q);const k=t.dataset.k,kind=t.dataset.kind,d=parse(k);closePage();tab='cal';setCur(d.getFullYear(),d.getMonth());render();
       if(kind==='board')openBoard();else{openDay(k);if(kind==='wl')wlOpen(k);}break;}
     case 'pi-carry-skip':boardCarryDo(false);break;
@@ -7621,7 +7677,7 @@ document.addEventListener('click',e=>{
     case 'memo-send':if(memoEdit&&document.querySelector('.mcard.medit')){const id=memoEdit;afterCompose('#memoInput',()=>{const el=$('#memoInput');if(!el||!el.value.trim()){memoSubmit();return;}medCloseFx(()=>{memoSubmit();medDoneFx(id);});});break;}afterCompose('#memoInput',memoSubmit);break;
     case 'memo-detail':openMemoDetail(sheetKey,memoEdit);break;
     case 'memo-chk':{const rm=rmemoOf(t.dataset.mid);if(rm){const k=sheetKey,a=rm.done||[];rm.done=a.includes(k)?a.filter(x=>x!==k):[...a,k].slice(-120);if(!rm.done.length)delete rm.done;save();render();openDay(sheetKey);break;}const m=memosOf(sheetKey).find(x=>x.id===t.dataset.mid);if(m){m.done=!m.done;if(!m.done)delete m.done;save();render();openDay(sheetKey);}break;}
-    case 'md-back':mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';if(!famView())renderFamCalPage();openVcDay(k2);}break;   // v0.242 가족만 보기(달력 탭 = 가족 달력)면 페이지를 새로 열지 않음
+    case 'md-back':mdPull();if(mdDraft&&(mdDraft.text||'').trim()&&lvAsk(mdDraft,'md-save',()=>{const x=document.querySelector('#page [data-act="md-back"]');if(x)x.click();}))break;mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';if(!famView())renderFamCalPage();openVcDay(k2);}break;   // v0.242 가족만 보기(달력 탭 = 가족 달력)면 페이지를 새로 열지 않음
     case 'vc-memo-more':{const k=t.dataset.k,el=$('#vcmemo'),tx=el?el.value:'';mdVc=k;['#sheet','#scrim'].forEach(x=>{const e=$(x);if(e)e.classList.remove('top');});openMemoDetail(k,'');mdDraft.text=tx;mdDraft.shared=true;renderMemoDetail();break;}   // v0.241 가족 달력에서 자세히 (기간 띠 · 띠 색 · 할 일 · 시간)
     case 'md-col':mdPull();mdDraft.color=mdDraft.color===t.dataset.v?'':t.dataset.v;renderMemoDetail();break;
     case 'md-share':mdPull();mdDraft.shared=t.dataset.v==='1';if(mdDraft.shared&&!mdDraft.pc&&mdDraft.color)mdDraft.pc=mdDraft.color;MO.flip($('#page .pg-b'),renderMemoDetail);break;
@@ -7730,6 +7786,7 @@ document.addEventListener('click',e=>{
       const r0=S.requests.find(x=>x.id===t.dataset.id);
       if(r0&&r0.st==='pending'){
         const its=grpItems(r0);
+        if(!confirm('이 요청을 취소할까요?'))break;
         its.forEach(r=>{if(r.st!=='pending')return;r.st='cancelled';r.tu=Date.now();if(r.srv)famReqPush(r,{st:'cancelled'});});
         pushEvent('host','req',r0.date,`⚪ ${its.length>1?dateRangeText(its.map(x=>x.date)):md(r0.date)} ${shiftLabel(r0.want)} 요청이 취소됐어요`);
         save();render();reopen();toast('요청을 취소했어요');
@@ -7812,9 +7869,10 @@ document.addEventListener('click',e=>{
     case 'col-day':{const k=t.dataset.k,d=parse(k);if(pageMode){pageBack=null;closePage();}tab='cal';setCur(d.getFullYear(),d.getMonth());render();reqDraft={want:'휴',msg:''};openDay(k);break;}
 
     /* 알람 */
-    case 'aadd':draft=newAlarm();alSnd=false;openAlarmPage();break;
-    case 'aedit':{if(e.target.closest('.sw'))break;const f=S.alarms.find(x=>x.id===t.dataset.id);if(f){draft=Object.assign({isNew:false},f);alSnd=false;openAlarmPage();}break;}
-    case 'dsnd-open':if(!draft)break;alSnd=!alSnd;openAlarmPage();break;
+    case 'aadd':draft=newAlarm();alSnd='';openAlarmPage();break;
+    case 'aedit':{if(e.target.closest('.sw'))break;const f=S.alarms.find(x=>x.id===t.dataset.id);if(f){draft=Object.assign({isNew:false},f);alSnd='';openAlarmPage();}break;}
+    case 'dsnd-open':if(!draft)break;alSnd=alSnd===t.dataset.v?'':t.dataset.v;openAlarmPage();break;
+    case 'dwho':if(!S.link)break;S.link.al=t.dataset.v;save();if(draft&&!alTypes().some(x=>x.k===draft.shift)&&draft.shift!=='*')draft.shift=(alTypes()[0]||{k:'*'}).k;openAlarmPage();break;
     case 'dshift':if(!draft)break;draft.shift=t.dataset.v;openAlarmPage();break;
     case 'doff':if(!draft)break;draft.offset=Number(t.dataset.v);openAlarmPage();break;
     case 'dsound':if(!draft)break;draft.sound=!draft.sound;openAlarmPage();break;
@@ -7858,7 +7916,8 @@ document.addEventListener('click',e=>{
     case 'askip':{const f=S.alarms.find(x=>x.id===t.dataset.id);if(!f)break;const n=buildSchedule(60,[Object.assign({},f,{skipAt:0})])[0];if(!n)break;f.skipAt=n.at.getTime();save();render();
       const n2=buildSchedule(60,[f])[0];toast(`이번 알람은 안 울려요${n2?` · 다음은 ${remain(n2.at-new Date())} 후`:''}`);break;}
     case 'askip-undo':{const f=S.alarms.find(x=>x.id===t.dataset.id);if(f){f.skipAt=0;save();render();toast('다시 울려요');}break;}
-    case 'alloff':S.alarms.forEach(x=>{x.on=false;});save();render();toast('모든 알람을 껐어요');break;
+    case 'alloff':{const ids=S.alarms.filter(x=>x.on).map(x=>x.id);if(!ids.length)break;S.alarms.forEach(x=>{x.on=false;});save();render();   // v0.245 켜져 있던 것만 되돌림
+      toastUndo('모든 알람을 껐어요',()=>{S.alarms.forEach(x=>{if(ids.includes(x.id))x.on=true;});save();render();toast('다시 켰어요');});break;}
 
     /* 더 보기 */
     case 'more-stats':stYM=null;stSub='';openStatsPage();break;
@@ -7873,7 +7932,7 @@ document.addEventListener('click',e=>{
     case 'slip-del':if(confirm('이 달 명세서 금액을 지울까요?')){delete S.salary.slips[slipYM];save();openSlipPage();}break;
     case 'more-share':shareStart();break;
     case 'more-colors':openColorsPage();break;
-    case 'more-pattern':patSnap={pattern:S.pattern.slice(),anchor:S.anchor};openPatternPage();break;
+    case 'more-pattern':patD=null;patSnap={pattern:S.pattern.slice(),anchor:S.anchor};openPatternPage();break;
     case 'anc-keep':ancApply(true);break;
     case 'anc-all':ancApply(false);break;
     case 'anc-cancel':ancNew=null;closePop();openPatternPage();break;
@@ -7882,8 +7941,7 @@ document.addEventListener('click',e=>{
     case 'pat-old-clear':if(confirm('이전 패턴 기록을 지울까요?\n지난 날짜 근무가 지금 패턴 기준으로 바뀌어요.')){S.patOld=[];save();render();openPatternPage();}break;
     case 'quickn':S.quickN=+t.dataset.v===4?4:+t.dataset.v===8?8:0;save();openPatternPage();break;
     case 'weekstart':S.weekStart=+t.dataset.v===1?1:0;save();render();lookRefresh();break;
-    case 'personal-on':openPersPage('on');break;
-    case 'personal-off':openPersPage('off');break;
+    case 'personal-on':case 'personal-off':if(pageMode==='pattern'){if(patHold())break;pageBack=openPatternPage;}openPersPage(a==='personal-on'?'on':'off');break;
     case 'pers-ok':{const d=($('#persD')||{}).value||fmt(new Date());persApply(persKind,d);break;}
     case 'more-comp':openCompPage();break;
     case 'more-times':openPatTimes();break;
@@ -8054,6 +8112,7 @@ document.addEventListener('click',e=>{
     case 'more-backup':driveFiles=null;openBackupPage();break;
     case 'more-perm':openPermPage();break;
     case 'info-perm':pageBack=openInfoPage;openPermPage();break;
+    case 'notif-perm':pageBack=openNotifPage;openPermPage();break;
     case 'slip-help':openPop(`<div class="mh">명세서로 맞추기<b>이렇게 적어요</b></div><div class="mi" style="display:block;line-height:1.7">· 급여 명세서 한 장의 금액을 그대로 적어요. 그 기간 달력의 연장 · 야간 시간으로 나눠 1시간 금액을 계산해요.<br>· 연장 수당: 특별 · 가산 수당은 빼요.<br>· 연차 수당: 연차를 안 쓰고 받은 돈 · 며칠치인지도 적어요.<br>· 지급 총액: 세전 · 상여 빼고 (예상과 비교용).<br>· 여러 장 적을수록 더 맞아요.</div><button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);break;
     case 'pers-help':openPop(`<div class="mh">${persKind==='on'?'개인 캘린더':'근무표'}<b>${persKind==='on'?'바꾸면 이렇게 돼요':'다시 쓰면 이렇게 돼요'}</b></div><div class="mi" style="display:block;line-height:1.6">${persHelp}</div><button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);break;
     case 'perm-samsung':try{window.AndroidBridge.openSettings('samsung_sleep');}catch(e){}toast('백그라운드 앱 사용 제한 › 자동 절전 예외 앱에서 언제쉬어를 더해 주세요');break;
@@ -8089,14 +8148,14 @@ document.addEventListener('click',e=>{
       if(!adOn(k)){cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}));break;}   // 꺼진 칸 = 켜기
       const g=AD_GO[k];if(g){pageBack=openAddonPage;const x=document.createElement('button');x.dataset.act=g;x.hidden=true;document.body.appendChild(x);x.click();x.remove();}break;}
     case 'tips-open':openTipsPage();break;
-    case 'pat-loc':pageBack=openPatternPage;openWxPage();break;
+    case 'pat-loc':if(patHold())break;pageBack=openPatternPage;openWxPage();break;
     case 'tip-go':tipGo(t.dataset.a||'');break;
     case 'more-notif':closeSheet();openNotifPage();break;
     case 'more-info':closeSheet();openInfoPage();break;
     case 'notif-alarm':closePage();tab='alarm';render();break;
     case 'mcolor':if(t.dataset.v!==S.memoColors[t.dataset.k==='fam'?'my':'fam']||S.memoColors.fam===S.memoColors.my)S.memoColors[t.dataset.k]=t.dataset.v;save();applyTheme();openColorsPage();break;
     case 'mcolor-reset':S.memoColors={fam:'#7b5cf0',my:'#5b8fc7'};save();applyTheme();openColorsPage();break;
-    case 'paint-open':paintStart(t.dataset.k);break;
+    case 'paint-open':if(pageMode==='pattern'&&patHold())break;paintStart(t.dataset.k);break;
     case 'paint-k':paint.k=t.dataset.s;render();break;
     case 'paint-done':{const n=paintChanged();paint=null;render();toast(n?`${n}일을 바꿨어요`:'칠하기를 마쳤어요');break;}
     case 'paint-cancel':{const n=paintChanged();if(n&&paint.snap){S.overrides=JSON.parse(paint.snap);save();}paint=null;render();toast(n?'칠하기를 취소했어요':'칠하기를 마쳤어요');break;}
@@ -8105,13 +8164,17 @@ document.addEventListener('click',e=>{
     case 'fb-test':{FBX.ping=null;const pr=fbPing();openFirebasePage();pr.then(()=>{if(pageMode==='fb')openFirebasePage();});break;}
     case 'fb-out':fbSignOut().then(()=>{if(pageMode==='fb')openFirebasePage();});break;
     case 'pcell':openPatCell(Number(t.dataset.i));break;
-    case 'pset':{const i=Number(t.dataset.i);if(i<S.pattern.length){S.pattern[i]=t.dataset.s;save();}closePop();openPatternPage();break;}
-    case 'padd':if(S.pattern.length<PAT_MAX){S.pattern.push(restKey());save();openPatternPage();try{const l=[...document.querySelectorAll('#pgrid .pc')].pop();if(l&&!RMq())l.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.9,.25,1)'});}catch(e){}}break;   // v0.209 새 칸 톡
-    case 'pdel':if(S.pattern.length>2){const l=[...document.querySelectorAll('#pgrid .pc')].pop(),go=()=>{S.pattern.pop();save();openPatternPage();};if(l&&!RMq()){l.style.pointerEvents='none';l.animate([{transform:'none',opacity:1},{transform:'scale(.3)',opacity:0}],{duration:200,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});setTimeout(go,190);}else go();}break;   // v0.209 마지막 칸 쏙
+    case 'pset':{const i=Number(t.dataset.i),v=t.dataset.s;closePop();if(i<patNow().length)patEdit(a=>{a[i]=v;});break;}
+    case 'padd':if(patNow().length<PAT_MAX){patEdit(a=>a.push(restKey()));try{const l=[...document.querySelectorAll('#pgrid .pc')].pop();if(l&&!RMq())l.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.9,.25,1)'});}catch(e){}}break;   // v0.209 새 칸 톡
+    case 'pdel':if(patNow().length>2){const l=[...document.querySelectorAll('#pgrid .pc')].pop(),go=()=>patEdit(a=>a.pop());if(l&&!RMq()){l.style.pointerEvents='none';l.animate([{transform:'none',opacity:1},{transform:'scale(.3)',opacity:0}],{duration:200,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});setTimeout(go,190);}else go();}break;   // v0.209 마지막 칸 쏙
+    case 'pd-drop':{const pop=$('#pop').classList.contains('open');patD=null;if(pop){closePop();const x=document.querySelector('#page.open .pg-h .bk');if(x)x.click();}else openPatternPage();break;}
+    case 'pd-all':patApply(false);break;
+    case 'pd-today':patApply(true);break;
     case 'drep':if(draft){draft.once=t.dataset.v==='1';const c=document.getElementById('aRepeat');if(c)c.checked=!draft.once;openAlarmPage();}break;   // v0.148 매번 / 한 번만
-    case 'pat-reset':patResetOpen('m');break;   // v0.145 패턴 제외 초기화: 기간 고르기 → 경고 2번
+    case 'pat-reset':if(patHold())break;patResetOpen('m');break;   // v0.145 패턴 제외 초기화: 기간 고르기 → 경고 2번
     case 'pr-q':patResetOpen(t.dataset.v);break;
-    case 'pr-go':{const a=($('#prS')||{}).value,b=($('#prE')||{}).value;if(!/^\d{4}-\d\d-\d\d$/.test(a||'')||!/^\d{4}-\d\d-\d\d$/.test(b||'')||a>b){toast('기간을 다시 골라 주세요');break;}
+    case 'pr-d':{const w=t.dataset.v;openTpkDate(prR[w],v=>{prR[w]=v;prR.q='';patResetOpen();},()=>patResetOpen());break;}
+    case 'pr-go':{const a=prR&&prR.s,b=prR&&prR.e;if(!/^\d{4}-\d\d-\d\d$/.test(a||'')||!/^\d{4}-\d\d-\d\d$/.test(b||'')||a>b){toast('기간을 다시 골라 주세요');break;}
       const ks=Object.keys(S.overrides||{}).filter(k=>k>=a&&k<=b);if(!ks.length){toast('이 기간엔 직접 바꾼 근무가 없어요');break;}
       const f=k=>`${+k.slice(5,7)}/${+k.slice(8)}`;
       if(!confirm(`${f(a)} ~ ${f(b)} 에 직접 바꾼 근무 ${ks.length}일(연차 · 근무 바꾸기 · 가족 요청 포함)을 패턴대로 되돌려요.`))break;
@@ -8314,7 +8377,7 @@ document.addEventListener('change',e=>{
   else if(t.id.startsWith('obOn_')&&ob){const r=obAlarms()[+t.id.slice(5)];if(r)r[1].on=t.checked;}
   else if(t.id==='guestModeToggle'){
     S.syncSettings.isGuestMode=t.checked;save();
-    toast(t.checked?'가족 화면(체험)으로 바꿨어요':'내 화면으로 돌아왔어요');
+    toast(t.checked?'가족 화면으로 바꿨어요':'내 화면으로 돌아왔어요');
     if(pageMode==='famset')openFamSetPage();render();
   }
 });
@@ -8864,6 +8927,7 @@ function famApplyScheds(snap){
     });
   }
   S.fam2.scheds=m;famSaveLocal();famRefreshUi();
+  if(famView())try{pushAlarmsToNative();}catch(e){}   // v0.245 보기만 폰: 가족 근무가 바뀌면 알람도 다시 맞춤
 }
 // 가족이 근무를 바꿨으면 소식 한 줄 (오늘부터 62일 안 날짜만 비교)
 function famSchChange(u,o,n){
@@ -9394,6 +9458,11 @@ function openVcDay(k){
   const sc=$('#sheet').classList.contains('open')&&sheetMode==='vcday'?$('#sheet').scrollTop:0;
   openSheet(vcDayHtml(k),true);dstripCenter(x=>vcGo(x,true),()=>rqD.k);
 }
+// v0.245 보기만 폰에서 날짜로 갈 때: 숨어 있는 내 날짜 창 대신 보고 있는 가족의 날짜 창
+function vcOpenDay(k){
+  if(!famView()||!vcEnsure())return false;
+  const d=parse(k);vcSel.on=false;vcSel.dates=new Set();vcY=d.getFullYear();vcM=d.getMonth();render();openVcDay(k);return true;
+}
 function vcGo(k,quiet){
   const d=parse(k),v=d.getFullYear()*12+d.getMonth();if(v<MIN_M||v>MAX_M)return;
   if(d.getFullYear()!==vcY||d.getMonth()!==vcM){vcY=d.getFullYear();vcM=d.getMonth();vcRerender();}
@@ -9748,6 +9817,20 @@ function srchWords(kind){
   texts.slice(-3000).forEach(t=>{const seen=new Set();String(t||'').split(/[^0-9A-Za-z\uAC00-\uD7A3]+/).forEach(w=>{if(!/[\uAC00-\uD7A3A-Za-z]/.test(w))return;if(w.length>2)w=w.replace(/(에서|으로|에게|하고|이랑|은|는|이|가|을|를|에|도|와|과|로|의|랑)$/,'');if(w.length<2||w.length>8||SR_STOP.has(w)||seen.has(w))return;seen.add(w);c.set(w,(c.get(w)||0)+1);});});
   return [...c].filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,8);
 }
+// v0.245 설정도 같이 찾기: [이름, 같이 걸리는 말, 있는 곳, 여는 버튼]
+const SRSET=[['근무 패턴','조 교대 반복 순서 불규칙 칸 근무표','설정','more-pattern'],['근무 종류 · 색 · 시간','주간 야간 휴무 오전 오후 출근 퇴근 근무타입','근무 패턴','more-pattern'],['1번 칸 날짜','시작 날 조 바꾸기','근무 패턴','more-pattern'],['공휴일엔 쉬어요','빨간 날','근무 패턴','more-pattern'],['바꾼 날 빨간 점','변경 표시','근무 패턴','more-pattern'],['날짜 창 근무 수','보이는 개수 더보기','근무 패턴','more-pattern'],['직접 바꾼 날 되돌리기','초기화 패턴','근무 패턴','more-pattern'],['처음 시작 설정 다시 하기','','근무 패턴','more-pattern'],
+  ['개인 캘린더로 쓰기','휴직 퇴사 근무 없음','근무 패턴','more-pattern'],['스티커','약 운동 이모티콘 반복','설정','stk-board'],['가족','초대 연결 공유 가족방','설정','link-open'],['가족 목록','추가 아이 학교 유치원','설정 › 가족','fam-set'],
+  ['글자 크기','크게 작게 글씨','화면','more-look'],['화면 모드','다크 어둡게 밝게 라이트 야간 모드','화면','more-look'],['배경 또렷하게','진하게 색','화면','more-look'],['달력 모양','칸 채우기 동그라미','화면','more-look'],['오늘 표시','오늘 색','화면','more-look'],['주 시작','일요일 월요일','화면','more-look'],
+  ['위젯','홈 화면 투명 진하기','설정','more-widget'],['이미지 공유','사진 캡처 보내기','설정','more-share'],['부가 기능','','설정','more-addons'],['휴무일 · 기념일','생일 회사 휴무 디데이','부가 기능','more-addons'],['같이 쉬는 날','','부가 기능','more-addons'],['동료 근무','다른 조','부가 기능','more-addons'],['근무 통계 · 수당','월급 연차 연장 대근 급여','부가 기능','more-addons'],['업무 일지','인수인계 업무 메모','부가 기능','more-addons'],['출퇴근 시간 · 날씨','미세먼지 우산 집 직장 지역','부가 기능','more-addons'],
+  ['알림','소리 가족 알림 푸시 포스트잇 알림','설정','more-notif'],['알람이 잘 울리게','권한 배터리 절전','알림','info-perm'],['백업 · 복원','구글 드라이브 폰 바꾸기 파일','설정','more-backup'],['문의하기 · 오류 신고','메일','도움 · 정보','more-info'],['개인정보처리방침','','도움 · 정보','more-privacy'],['앱 정보','버전','도움 · 정보','more-info'],['내 데이터 모두 지우기','삭제 초기화 탈퇴','도움 · 정보','more-info']];
+function srchSet(q){   // 이름에 있는 것 먼저 · 그다음 같이 걸리는 말 · 이럴 땐 이렇게 제목
+  q=String(q||'').replace(/\s+/g,'').toLowerCase();if(!q)return [];
+  const f=x=>x.replace(/\s+/g,'').toLowerCase().includes(q),show=x=>x[3]==='link-open'?role()!=='guest'&&!!fbCfg():x[3]==='more-widget'?hasBridge('setWidgetData'):x[3]==='more-pattern'?role()!=='guest'&&!persAll():true;
+  const L=SRSET.filter(show),a=L.filter(x=>f(x[0])),b=L.filter(x=>!f(x[0])&&f(x[1]));
+  const tips=[];TIPS.forEach(g=>g[2].forEach(x=>{if(f(x[0]))tips.push([x[0],'','이럴 땐 이렇게','tip']);}));
+  return a.concat(b,tips).slice(0,8);
+}
+function srchSetHtml(){const L=srchSet(srch.q);return L.length?`<div class="pg-cap">설정</div><div class="pg-sec" style="margin-top:0">${L.map(x=>`<div class="prow tap" data-act="srch-set" data-a="${x[3]}" data-q="${esc(x[0])}"><div class="pl2">${esc(x[0])}</div>${npVal(esc(x[2]))}</div>`).join('')}</div>`:'';}
 function srchIdleHtml(){
   const rc=Array.isArray(S.srchRecent)?S.srchRecent:[],ws=srchWords(srch.kind);
   if(!rc.length&&!ws.length)return `<div class="npempty" style="padding-top:48px"><div class="ei">${npi('search',26)}</div></div>`;
@@ -9762,16 +9845,17 @@ function srchResHtml(){
   const q=srch.q.trim();
   if(!q)return srchIdleHtml();
   const all=srchRun(q,srch.kind),r=all.slice(0,150);
-  if(!r.length)return `<div class="srnone"><div class="srmag">${npi('search',34)}<i>?</i></div><b>'${esc(q.slice(0,20))}' 없어요</b></div>`;
+  const sets=srchSetHtml();
+  if(!r.length)return sets||`<div class="srnone"><div class="srmag">${npi('search',34)}<i>?</i></div><b>'${esc(q.slice(0,20))}' 없어요</b></div>`;
   const ql=q.toLowerCase(),y0=new Date().getFullYear();
   const hl=t=>{const s=String(t).replace(/\s+/g,' '),i=s.toLowerCase().indexOf(ql);if(i<0)return esc(s.slice(0,90));const a=Math.max(0,i-20);return (a?'…':'')+esc(s.slice(a,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length,i+q.length+70));};
-  return `<div class="pg-cap">${all.length>150?`${all.length}개 중 최근 150개`:`${all.length}개`}</div><div class="pg-sec" style="margin-top:0;padding:0 12px">${r.map(x=>{const d=parse(x.k);
+  return sets+`<div class="pg-cap">${sets?'메모 ':''}${all.length>150?`${all.length}개 중 최근 150개`:`${all.length}개`}</div><div class="pg-sec" style="margin-top:0;padding:0 12px">${r.map(x=>{const d=parse(x.k);
     return `<button class="srow" data-act="srch-go" data-k="${x.k}" data-kind="${x.kind}"><span class="sd">${d.getFullYear()!==y0?d.getFullYear()+'. ':''}${x.kind==='board'&&!x.t.includes('📅')&&x.k.endsWith('-01')?`${d.getMonth()+1}월`:`${d.getMonth()+1}/${d.getDate()} (${DOW[d.getDay()]})`}</span><span class="sg ${x.kind==='wl'?'wk-'+x.sid:''}">${esc(x.tag)}</span><span class="st">${hl(x.t)}</span></button>`;}).join('')}</div>`;
 }
 function renderSrch(focus){
   const q=srch.q.trim();
   const chips=wlOn()?`<div class="npseg">${[['memo','메모'],['wl',wlName()]].map(([v,l])=>`<button class="${srch.kind===v?'on':''}" data-act="srch-kind" data-v="${v}">${esc(l)} <span class="srn">${q?srchRun(q,v).length:''}</span></button>`).join('')}</div>`:'';
-  openPage(`${pageHead(wlOn()?`메모 · ${esc(wlName())} 찾기`:'메모 찾기')}<div class="pg-b np"><div class="srbox"><div class="srfield ${srch.q?'has':''}">${npi('search',20)}<input type="search" id="srchQ" placeholder="찾을 글자" value="${esc(srch.q)}" enterkeyhint="search" aria-label="찾을 글자"><button class="srx" data-act="srch-clear" aria-label="지우기">✕</button></div>${chips}</div><div id="srchRes">${srchResHtml()}</div></div>`,'search');
+  openPage(`${pageHead('찾기')}<div class="pg-b np"><div class="srbox"><div class="srfield ${srch.q?'has':''}">${npi('search',20)}<input type="search" id="srchQ" placeholder="찾을 글자" value="${esc(srch.q)}" enterkeyhint="search" aria-label="찾을 글자"><button class="srx" data-act="srch-clear" aria-label="지우기">✕</button></div>${chips}</div><div id="srchRes">${srchResHtml()}</div></div>`,'search');
   if(focus)setTimeout(()=>{const f=$('#srchQ');if(f)f.focus();},80);
 }
 /* ================= 포스트잇 가족 공유: households/{hid}/board/{내uid_포스트잇id} =================

@@ -4,40 +4,36 @@ function renderAlarm(){
   const sched=buildSchedule(60),n=sched.find(x=>!x.a.wxOnly);
   const nextFire={};
   sched.forEach(x=>{if(!(x.a.id in nextFire))nextFire[x.a.id]=x.at.getTime();});
-  const nextHtml=S.alarms.length?'':`<div class="next alempty"><div class="big">알람이 없어요</div></div>`;
+  const nextHtml=S.alarms.length?'':`<div class="next alempty"><div class="big">알람이 없어요</div><button class="btn" data-act="aadd">알람 추가</button></div>`;
   const now0=Date.now();
   const order=[...S.alarms].sort((x,y)=>(nextFire[x.id]??8.64e15)-(nextFire[y.id]??8.64e15));
   // 근무 색(달력과 같은 색): 주간 하늘 · 야간 살구 … / 매일 · 색 없는 근무는 null
-  const shiftCol=a=>{if(a.shift==='*')return null;const c=tColors(typeOf(a.shift));return c?c.bg:null;};
+  const shiftCol=a=>{if(a.shift==='*')return null;const c=tColors(alType(a.shift));return c?c.bg:null;};
+  const dayOf=at=>{const d0=new Date();d0.setHours(0,0,0,0);const dd=Math.round((new Date(at.getFullYear(),at.getMonth(),at.getDate())-d0)/864e5);return dd===0?'오늘':dd===1?'내일':dd===2?'모레':'';};
   // 맨 위 "다음 알람" 카드: 다음에 울릴 알람 하나를 크게 · 남은 시간은 여기에만
   const nextCard=(()=>{
     if(!n)return '';const a=n.a,at=n.at,t=ampm(a.time),col=shiftCol(a);
-    const d0=new Date();d0.setHours(0,0,0,0);const dd=Math.round((new Date(at.getFullYear(),at.getMonth(),at.getDate())-d0)/864e5);
-    const day=dd===0?'오늘':dd===1?'내일':dd===2?'모레':`${at.getMonth()+1}월 ${at.getDate()}일 (${DOW[at.getDay()]})`;
+    const day=dayOf(at)||`${at.getMonth()+1}월 ${at.getDate()}일 (${DOW[at.getDay()]})`;
     // v0.126 큰 카드 대신 한 줄 (아래 목록이 곧 울리는 순이라 두 번 크게 보일 필요 없음)
     return `<div class="anext1" data-act="aedit" data-id="${a.id}"><span class="nxi">${npi('bell',20)}</span><span class="nxt"><small>다음 알람</small><b>${day} ${t12(a.time)}</b></span><span class="r">${remain(at.getTime()-now0)} 후</span></div>`;   // v0.146 새 모양
   })();
   const cards=order.map(a=>{
     // v0.146 새 모양: 연한 근무 색 바탕 · 왼쪽 띠 · 배지 · 큰 시간(앞 0 없음) · 아래 칩(소리 막대 · 진동 · 날씨 · 한 번만 · 전날/다음날) · 근무 색 없는 알람은 파랑
     const col=shiftCol(a),t=ampm(a.time);
-    const ch=[];
-    if(OFF_NAME[String(a.offset||0)])ch.push(`<span class="cp">${OFF_NAME[String(a.offset||0)]}</span>`);
-    if(a.once){const od=onceDay(a);ch.push(`<span class="cp once">${npi('repeat',13)}한 번만${od?` · ${od}`:''}</span>`);}
-    if(!a.wxOnly){
-      ch.push(a.sound!==false?`<span class="cs">${npi('volume-2',14)}<i class="vb"><i style="width:${Math.max(8,Math.round(a.vol??100))}%"></i></i></span>`:`<span class="cp">${npi('volume-2',13)}무음</span>`);
-      if(a.vib!==false)ch.push(`<span class="cp">진동</span>`);
-    }
-    if(a.wxOnly)ch.push(`<span class="cp w">${npi('cloud-sun',13)}날씨만</span>`);
-    else if(a.wx!==false&&wxOn())ch.push(`<span class="cp w">${npi('cloud-sun',13)}끈 뒤 보기</span>`);
+    // v0.245 (L2) 소리 막대 · 진동 칩 대신 다음에 울리는 날 + 보통과 다른 것만
+    const nd=nextFire[a.id]?new Date(nextFire[a.id]):null;
+    const ex=[nd?`<b>${dayOf(nd)||`${nd.getMonth()+1}/${nd.getDate()} (${DOW[nd.getDay()]})`}</b>`:'',
+      a.offset===1?`${a.shift==='*'?'':esc(alType(a.shift).name)+' '}다음날`:a.offset===-1?`${a.shift==='*'?'':esc(alType(a.shift).name)+' '}전날`:'',
+      a.once?'한 번만':'',a.wxOnly?'날씨만':a.sound===false?(a.vib===false?'무음':'진동만'):'',a.noHol?'공휴일 쉼':''].filter(Boolean).join(' · ');
     const skip=a.on&&a.skipAt>now0?`<span class="askip-l">${(()=>{const x=new Date(a.skipAt);return `${x.getMonth()+1}/${x.getDate()}`;})()} 건너뜀 · <button data-act="askip-undo" data-id="${a.id}">되돌리기</button></span>`
       :a.on&&nextFire[a.id]&&!a.once&&nextFire[a.id]-now0<24*3600e3?`<button class="askip-l" data-act="askip" data-id="${a.id}">이번만 끄기 ›</button>`:'';
-    const why=[a.on&&a.wxOnly&&!wxOn()?'날씨가 꺼져 있어서 안 와요':a.on&&!nextFire[a.id]?'두 달 안에 울릴 날이 없어요':'',a.noHol?'공휴일 쉼':''].filter(Boolean).join(' · ');
+    const why=[a.on&&a.wxOnly&&!wxOn()?'날씨가 꺼져 있어서 안 와요':a.on&&!nextFire[a.id]?'두 달 안에 울릴 날이 없어요':''].filter(Boolean).join(' · ');
     return `
     <div class="acard ac2 ${a.on?'':'off'}" data-act="aedit" data-id="${a.id}"${col?` style="--ac:${col}"`:''}>
       <div class="acard-left">
-        <div class="acard-n">${a.shift==='*'?'<span class="badge sm r">매일</span>':badge(a.shift,'sm','')}<b>${esc(a.label||(a.shift==='*'?'매일 알람':shiftLabel(a.shift)+' 알람'))}</b></div>
+        <div class="acard-n">${a.shift==='*'?'<span class="badge sm r evd">매일</span>':alBadge(a.shift,'sm')}<b>${esc(a.label||(a.shift==='*'?'매일 알람':alType(a.shift).name+' 알람'))}</b></div>
         <div class="acard-top"><span class="ap">${t.ap}</span><span class="tm">${t.tm.replace(/^0(?=\d:)/,'')}</span></div>
-        <div class="icon-row">${ch.join('')}${skip}</div>
+        ${ex||skip?`<div class="icon-row"><span class="anx">${ex}</span>${skip}</div>`:''}
         ${why?`<div class="aleft">${why}</div>`:''}
       </div>
       <label class="sw big"><input type="checkbox" data-act="atoggle" data-id="${a.id}" ${a.on?'checked':''}><i></i></label>
@@ -45,7 +41,7 @@ function renderAlarm(){
   }).join('');
   const issueHtml=nativeIssues().map(k=>`<div class="notice-banner" data-act="nativefix" data-k="${k}" style="margin-top:8px"><span>⚠️ ${ISSUE_TXT[k]||k}</span><b style="font-size:12px;flex:none;margin-left:8px">설정 열기</b></div>`).join('');
   return `<div class="alw">${issueHtml}${nextHtml}${nextCard}
-    ${S.alarms.length?'<div class="list-header"><span>곧 울리는 순</span><span class="all-off" data-act="alloff">전체 끄기</span></div>':''}
+    ${S.alarms.length?`<div class="list-header"><span>곧 울리는 순</span>${S.alarms.some(a=>a.on)?'<button class="all-off" data-act="alloff">전체 끄기</button>':''}</div>`:''}
     <div>${cards}</div></div>`;
 }
 
@@ -169,6 +165,15 @@ Object.assign(NPI,{   // v0.151 옛 화면 새 모양에 쓰는 선 아이콘 (l
   'phone':'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'
 });
 const npVal=v=>`<div class="pv npv">${v||""}${npi("chevron-right",16)}</div>`;
+// v0.245 저장 버튼이 있는 화면에서 바꾸고 ‹ 를 누르면 말없이 버려지던 것 → 바꾼 게 있을 때만 "저장할까요?"
+let lvS={o:null,j:''},lvGo=null,lvSave='';
+const lvJ=o=>JSON.stringify(o,(k,v)=>k[0]==='_'?undefined:v);
+function lvMark(o){if(o&&lvS.o!==o)lvS={o,j:lvJ(o)};}   // 화면을 처음 연 때의 값
+function lvAsk(o,saveAct,go){
+  if(!o||lvS.o!==o||lvJ(o)===lvS.j)return false;
+  lvGo=go;lvSave=saveAct;
+  openPop(`<div class="mh2">저장할까요?</div><div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="lv-no">저장 안 함</button><button class="btn grow" data-act="lv-ok">저장</button></div>`);return true;
+}
 function pageHead(title,right){return `<div class="pg-h"><button class="bk" data-act="page-close" aria-label="뒤로">‹</button><b>${title}</b>${right||'<span style="min-width:56px"></span>'}</div>`;}
 function openPop(html){const was=$('#pop').classList.contains('open');$('#pop').innerHTML=`<div class="menu">${html}</div>`;$('#pop').classList.add('open');popIcons($('#pop'));try{MO.popOpen($('#pop'),was);}catch(e){}}
 // v0.154 작은 창 새 모양: 줄 맨 앞 이모지를 회색 칸 선 아이콘으로 (♥ · 🔒처럼 가족/나만 뜻이 있는 표시는 그대로)

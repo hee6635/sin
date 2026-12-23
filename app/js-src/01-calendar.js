@@ -435,18 +435,18 @@ function plFit(root){
     const h=mcs[0].offsetHeight,fz=parseFloat(getComputedStyle(mcs[0].closest('.pl')).fontSize)||9;
     if(h>0){const k=Math.max(.3,Math.min(1.2,fz*.9/h));mcs.forEach(b=>{const mc=b.parentNode;mc.style.setProperty('--mck',k.toFixed(3));mc.style.setProperty('--mcw',(b.offsetWidth*k+1).toFixed(1)+'px');});}
   }
-  pls.forEach(p=>{
-    const t=p.querySelector('.pt')||p;
-    if(t.dataset.full!=null){t.innerHTML=t.dataset.full;delete t.dataset.full;}t.style.letterSpacing='';   // 다시 맞출 때는 원래 글로
-    const cut=t.clientWidth>0&&t.scrollWidth>t.clientWidth+1;p.classList.toggle('cut',cut);
-    if(cut)plCut(t);
-  });
+  // v0.245 고치기와 재기를 줄마다 번갈아 하면 줄 수만큼 화면을 다시 배치해서 느림 → 되돌리기 → 모두 재기 → 모두 자르기
+  const ts=pls.map(p=>p.querySelector('.pt')||p);
+  ts.forEach(t=>{if(t.dataset.full!=null){t.innerHTML=t.dataset.full;delete t.dataset.full;}if(t.style.letterSpacing)t.style.letterSpacing='';});   // 다시 맞출 때는 원래 글로
+  const cut=ts.map(t=>t.clientWidth>0&&t.scrollWidth>t.clientWidth+1);
+  pls.forEach((p,i)=>{if(p.classList.contains('cut')!==cut[i])p.classList.toggle('cut',cut[i]);});
+  plCut(ts.filter((t,i)=>cut[i]));
 }
 // 잘린 메모 줄: 점 자리를 빼고 다 들어가는 마지막 글자까지만 남김 (반쪽 글자가 안 보이게) → 끝에 점 세 개
-function plCut(t){
-  t.style.letterSpacing='';
-  const cs=getComputedStyle(t),fz=parseFloat(cs.fontSize)||9;
-  const scan=()=>{const r0=t.getBoundingClientRect(),limit=r0.right-fz*.56-1.5;   // v0.243 오른쪽 안쪽 여백까지 써서 점 세 개가 칸 끝에 붙게
+function plCut(ts){   // 여러 줄을 한꺼번에: 재기 → 글자 간격 좁히기 → 다시 재기 → 자르기
+  if(!ts.length)return;
+  const fzs=ts.map(t=>parseFloat(getComputedStyle(t).fontSize)||9);
+  const scan=(t,fz)=>{const r0=t.getBoundingClientRect(),limit=r0.right-fz*.56-1.5;   // v0.243 오른쪽 안쪽 여백까지 써서 점 세 개가 칸 끝에 붙게
     const w=document.createTreeWalker(t,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),rg=document.createRange();let n,cnt=0;
     while((n=w.nextNode())){
       if(n.nodeType===1){if(n.children.length||n.textContent)continue;const b=n.getBoundingClientRect();if(b.width&&b.right>limit)return {at:[n,-1],over:b.right-limit,cnt};cnt++;continue;}   // 그림(이모지 · 아이콘)
@@ -454,16 +454,18 @@ function plCut(t){
       for(let i=0;i<d.length;){const c=d.codePointAt(i),l=c>0xffff?2:1;rg.setStart(n,i);rg.setEnd(n,i+l);const b=rg.getBoundingClientRect();if(b.width&&b.right>limit)return {at:[n,i],over:b.right-limit,cnt};cnt++;i+=l;}
     }
     return null;};
-  t.dataset.full=t.innerHTML;
-  let f=scan();if(!f)return;
-  if(f.over<fz*.6){t.style.letterSpacing=(-fz*.06).toFixed(2)+'px';const g=scan();   // v0.243 한 글자가 조금 모자라 … 옆이 비면 글자 간격을 살짝(0.06em) 좁혀서 한 글자 더
-    if(!g||g.cnt>f.cnt){if(!g)return;f=g;}else t.style.letterSpacing='';}
-  const [node,i]=f.at,rg=document.createRange();
-  let j=i;while(j>0&&/\s/.test(node.data[j-1]))j--;   // 점 앞 빈칸도 숨김
-  if(i<0)rg.setStartBefore(node);else rg.setStart(node,j);
-  rg.setEndAfter(t.lastChild);const rest=rg.extractContents();
-  const e=document.createElement('i');e.className='ell2';t.appendChild(e);
-  const h=document.createElement('span');h.className='pcut';h.hidden=true;h.appendChild(rest);t.appendChild(h);   // 잘린 뒷부분은 지우지 않고 숨김 (글 내용은 그대로)
+  const f=ts.map((t,i)=>scan(t,fzs[i])),near=f.map((x,i)=>!!x&&x.over<fzs[i]*.6);
+  ts.forEach((t,i)=>{t.dataset.full=t.innerHTML;if(near[i])t.style.letterSpacing=(-fzs[i]*.06).toFixed(2)+'px';});   // v0.243 한 글자가 조금 모자라 … 옆이 비면 글자 간격을 살짝(0.06em) 좁혀서 한 글자 더
+  const g=ts.map((t,i)=>near[i]?scan(t,fzs[i]):null);
+  ts.forEach((t,i)=>{let x=f[i];if(!x)return;
+    if(near[i]){if(!g[i])return;if(g[i].cnt>x.cnt)x=g[i];else t.style.letterSpacing='';}
+    const [node,p]=x.at,rg=document.createRange();
+    let j=p;while(j>0&&/\s/.test(node.data[j-1]))j--;   // 점 앞 빈칸도 숨김
+    if(p<0)rg.setStartBefore(node);else rg.setStart(node,j);
+    rg.setEndAfter(t.lastChild);const rest=rg.extractContents();
+    const e=document.createElement('i');e.className='ell2';t.appendChild(e);
+    const h=document.createElement('span');h.className='pcut';h.hidden=true;h.appendChild(rest);t.appendChild(h);   // 잘린 뒷부분은 지우지 않고 숨김 (글 내용은 그대로)
+  });
 }
 function renderCal(){
   const mk=cur.y*12+cur.m;
@@ -832,6 +834,8 @@ function openTpk(id,type){
   else{const [h,mi]=(v||'09:00').split(':').map(Number);tpk={id,type,h:h||0,mi:mi||0};}
   renderTpk();
 }
+// v0.245 작은 창 안에서 날짜 고르기: 고르거나 닫으면 원래 창으로 돌아감
+function openTpkDate(v,cb,back){const d=parse(v);tpk={id:'',type:'date',y:d.getFullYear(),m:d.getMonth(),v,cb,back};renderTpk();}
 function renderTpk(){
   const t=tpk;if(!t)return;
   if(t.type==='date'){
@@ -884,6 +888,7 @@ function tpwSettle(c){
 function tpkOk(){
   if(tpk&&tpk.type==='time')document.querySelectorAll('.tpw-col').forEach(tpwSettle);   // 바퀴가 아직 도는 중이면 지금 가운데 값으로
   const t=tpk;tpk=null;closePop();if(!t)return;
+  if(t.cb){t.cb(t.v);return;}
   const inp=$('#'+t.id);if(!inp)return;
   const v=t.type==='date'?t.v:`${pad(t.h)}:${pad(t.mi)}`;
   if(t.id==='mmDateH'){mmMoveTo(v);return;}

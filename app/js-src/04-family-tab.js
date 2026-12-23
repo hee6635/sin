@@ -361,7 +361,7 @@ function openFamSetPage(){   // v0.147 새 모양
       <div class="pg-cap">보기</div>
       <div class="pg-sec">
         ${npRow('file-text','가족 메모 달력에 표시',tg('receiveFamilyMemo',S.syncSettings.receiveFamilyMemo!==false))}
-        ${npRow('user','가족 보기 (체험)',tg('guestModeToggle',g))}
+        ${npRow('user','가족 화면 미리 보기',tg('guestModeToggle',g))}
         ${npRow('users','가족 연결',npVal(fbCfg()?'':'준비 중'),{tap:1,act:'link-open'})}
       </div>
     </div>`,'famset');
@@ -376,7 +376,7 @@ function openFamEdit(){   // v0.158 새 모양 (시안 design/fam-add): 회색 �
       ${!own&&teamCount()>1?`<div class="chips wlchips">${teamList().map((n,g)=>`<button class="${(m.team??S.myTeam)===g?'on':''}" data-act="fe-team" data-v="${g}">${esc(n)}${g===S.myTeam?' (나랑 같음)':''}</button>`).join('')}</div>`:''}
       ${own?`<div class="pgrid wk7" style="margin-top:12px">${pat.map((k,i)=>`<button class="pc" data-act="fe-pcell" data-i="${i}">${badge(k,'sm')}<small>${i+1}</small></button>`).join('')}</div>
       <div class="row" style="margin-top:10px;gap:8px">${pat.length<PAT_MAX?'<button class="btn ghost sm" data-act="fe-padd">＋ 칸 추가</button>':''}${pat.length>2?'<button class="btn ghost sm" data-act="fe-pdel">－ 칸 빼기</button>':''}</div>
-      <div class="prow" style="padding:10px 0 0;min-height:0"><div class="pl2">1번째 칸 시작 날</div>${tpick('feAnc',m.anc||fmt(new Date()),'','date')}</div>`:''}</div>`;
+      <div class="prow" style="padding:10px 0 0;min-height:0"><div class="pl2">1번 칸 날짜</div>${tpick('feAnc',m.anc||fmt(new Date()),'','date')}</div>`:''}</div>`;
   }
   if(famUsesTypes(m)){   // v0.119 일정(종류 · 시간 · 위치 · 방학 · 구간)은 "일정 패턴" 화면으로
     const L=famTypes(famEra(m,new Date())).filter(t=>!t.rest),loc=famEra(m,new Date()).loc;
@@ -395,7 +395,7 @@ function openFamEdit(){   // v0.158 새 모양 (시안 design/fam-add): 회색 �
       <div class="fkind fk2">${Object.entries(FAM_KIND).map(([k,[e,n]])=>`<button class="${m.kind===k?'on':''}" data-act="fe-kind" data-v="${k}"><span class="npi">${npi(KI[k])}</span><b>${n}</b></button>`).join('')}</div>
       ${extra}
       ${isNew?'':`<div class="pg-sec" style="margin-top:24px">${npRow('trash-2','가족 목록에서 빼기','',{tap:1,act:'fe-del',cls:'danger-row'})}</div>`}
-    </div>`,'famedit');
+    </div>`,'famedit');famPull();lvMark(m);
 }
 /* ---- 직접 추가한 가족 달력 (근무 · 공휴일 + 나만 보는 메모 · 스티커, 이 폰에만 저장: m.notes[날짜]=글, m.stk[날짜]=[스티커 id]) ---- */
 var manId='';
@@ -665,7 +665,7 @@ function openManPat(){hintBump('fep');
   const m=famDraft;if(!m)return;
   pageBack=m._own?()=>{famDraft=null;renderManCalPage();}:()=>openFamEdit();
   openPage(`${pageHead(esc(m.name||'가족')+' 일정 패턴',`<button class="ok" data-act="${m._own?'fp-save':'fp-done'}">${m._own?'저장':'완료'}</button>`)}
-    <div class="pg-b np">${famSchedHtml(m)}</div>`,'manpat');
+    <div class="pg-b np">${famSchedHtml(m)}</div>`,'manpat');if(m._own){famPull();lvMark(m);}
 }
 const famReRender=()=>pageMode==='manpat'?openManPat():openFamEdit();
 const famEdIdx=m=>typeof m._ed==='number'&&m._ed>=0&&(m.eras||[])[m._ed]?m._ed:-1;

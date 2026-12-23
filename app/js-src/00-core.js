@@ -410,7 +410,7 @@ function normalize(o){
   {const a=isObj(s.famAlias)?s.famAlias:{},o={};Object.keys(a).slice(0,20).forEach(k=>{const v=typeof a[k]==='string'?a[k].trim().slice(0,12):'';if(/^[A-Za-z0-9_-]{1,64}$/.test(k)&&v)o[k]=v;});s.famAlias=o;}   // v0.127 부를 이름
   {const h=isObj(s.hints)?s.hints:{},o2={};Object.keys(h).slice(0,30).forEach(k=>{const v=Math.round(+h[k]);if(/^[a-z0-9]{1,12}$/.test(k)&&v>=0&&v<1000)o2[k]=v;});s.hints=o2;}   // v0.126 안내 줄 본 횟수
   s.pushOn=s.pushOn!==false;s.pushQuiet=s.pushQuiet!==false;s.pushBoard=!(o&&o.pushBoard===false);s.lastMemoColor=/^#[0-9a-f]{6}$/i.test((o&&o.lastMemoColor)||'')?o.lastMemoColor:'';s.widget={theme:['light','dark'].includes(o&&o.widget&&o.widget.theme)?o.widget.theme:'system',alpha:Math.max(0,Math.min(100,Math.round(+((o&&o.widget&&o.widget.alpha)??100)))),look:(o&&o.widget&&o.widget.look)==='circle'?'circle':'fill',bg:(o&&o.widget&&['','vivid'].includes(o.widget.bg))?o.widget.bg:'app' };/* v0.171 위젯 배경 따로 · 'app' = 위젯에서 고른 적 없으면 앱 화면 배경을 따라감 */s.tune=tuneAll(o&&o.tune);s.tuneHist=Array.isArray(o&&o.tuneHist)?o.tuneHist.slice(0,5).map(tuneAll):[];s.calLook=(o&&o.calLook)==='fill'||((o&&o.calLook)!=='circle'&&!(o&&o.onboarded))?'fill':'circle';/* v0.97 새로 설치 = 칸 채우기 · 예전부터 쓰던 사람(고른 적 없음 = 동그라미)은 그대로 */s.todayLook=['a','b','c','d'].includes(o&&o.todayLook)?o.todayLook:'b';s.todayColor=(o&&o.todayColor==='shift')?'shift':/^#[0-9a-f]{6}$/i.test((o&&o.todayColor)||'')?o.todayColor.toLowerCase():'';if(!(o&&o.tdcMig)&&!s.todayColor)s.todayColor='shift';s.tdcMig=true;/* v0.155 오늘 표시 기본 = 그날 근무 색 (쉬는 날 회색) · 이미 고른 색은 그대로 */ /* 'shift' = 그날 근무 색 */s.linkLost=(o&&isObj(o.linkLost)&&typeof o.linkLost.hid==='string')?{hid:cutTxt(o.linkLost.hid,128),role:o.linkLost.role==='host'?'host':'guest',name:cutTxt(o.linkLost.name,12),at:+o.linkLost.at||0}:null;s.linkMissAt=+(o&&o.linkMissAt)||0;s.hostSeenAt=+(o&&o.hostSeenAt)||0;s.personal=!!s.personal;s.pers=(Array.isArray(o&&o.pers)?o.pers:[]).filter(p=>p&&/^\d{4}-\d\d-\d\d$/.test(p.f||'')&&(!p.t||/^\d{4}-\d\d-\d\d$/.test(p.t))).map(p=>({f:p.f,t:p.t||''}));if(s.personal&&!s.pers.length)s.pers=[{f:'1900-01-01',t:''}];s.personal=(s.pers||[]).some(p=>p.f<=fmt(new Date())&&(!p.t||fmt(new Date())<p.t));s.fontScale=(+s.fontScale>100)?120:100;s.weekStart=(o&&o.weekStart===1)?1:0;s.memoLines=3;s.quickN=(o&&(o.quickN===4||o.quickN===8))?o.quickN:0;s.famWk=(o&&o.famWk==='w')?'w':'c';s.famSwiped=!!(o&&o.famSwiped);s.myEmo=(o&&Array.isArray(o.myEmo)?o.myEmo:[]).filter(x=>x&&typeof x.e==='string'&&x.e).slice(0,20).map(x=>({e:x.e.slice(0,16),n:String(x.n||'').slice(0,12)}));s.patWeek=!!(o&&o.patWeek);s.seenVer=String((o&&o.seenVer)||'');s.theme=(s.theme==='light'||s.theme==='dark')?s.theme:'system';s.bg=(o&&o.bg==='vivid')?'vivid':'';/* v0.161 종이(paper) 뺌 → 기본 · v0.165 새로 설치도 기본(칸 채우기 + 기본 배경 · 사용자) *//* v0.135 새로 설치 = 또렷하게 */s.stats=!(o&&o.stats===false);s.showBand=(o&&o.showBand!==undefined)?o.showBand!==false:true;s.gAcct=typeof s.gAcct==='string'?s.gAcct.slice(0,80):'';s.gWarnAt=Number.isFinite(+s.gWarnAt)&&+s.gWarnAt>0?+s.gWarnAt:0;s.mineOrd=Array.isArray(s.mineOrd)?s.mineOrd.filter(x=>typeof x==='string').slice(0,80):[];s.srchRecent=Array.isArray(s.srchRecent)?s.srchRecent.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.slice(0,30)).slice(0,8):[];s.holRest=!!s.holRest;s.shareMemo=!!s.shareMemo;s.tipMemo=!!s.tipMemo;s.tipStk=!!s.tipStk;s.togOff=Array.isArray(o&&o.togOff)?o.togOff.filter(x=>typeof x==='string').slice(0,40):[];
-  s.link=(s.link&&typeof s.link==='object'&&s.link.hid&&['host','guest'].includes(s.link.role))?{hid:String(s.link.hid),role:s.link.role,name:String(s.link.name||'').slice(0,12),perm:s.link.perm==='read'?'read':'write',mode:s.link.mode==='view'?'view':'own',stk:!!s.link.stk,stkAsked:s.link.stkAsked?1:0,uid:String(s.link.uid||'').slice(0,128),hash:String(s.link.hash||'').slice(0,16)}:null;
+  s.link=(s.link&&typeof s.link==='object'&&s.link.hid&&['host','guest'].includes(s.link.role))?{hid:String(s.link.hid),role:s.link.role,name:String(s.link.name||'').slice(0,12),perm:s.link.perm==='read'?'read':'write',mode:s.link.mode==='view'?'view':'own',al:String(s.link.al||'').slice(0,128),stk:!!s.link.stk,stkAsked:s.link.stkAsked?1:0,uid:String(s.link.uid||'').slice(0,128),hash:String(s.link.hash||'').slice(0,16)}:null;
   s.memoColors=Object.assign({fam:'#7b5cf0',my:'#5b8fc7'},isObj(o.memoColors)?o.memoColors:{});['fam','my'].forEach(k=>{if(!okHex(s.memoColors[k]))s.memoColors[k]=({fam:'#7b5cf0',my:'#5b8fc7'})[k];});s.memoColors.fam='#7b5cf0';   // v0.151 가족 메모는 보라 고정
   if(!(o&&o.memoMig88)&&s.memoColors.my==='#6b7280')s.memoColors.my='#5b8fc7';s.memoMig88=true;   // v0.88: 내 메모 기본색 회색 → 연한 파랑 (옛 기본값 그대로인 사람만 · 한 번만 — 그 뒤에 회색을 고르면 그대로)
   s.drive=Object.assign(defaults().drive,isObj(o.drive)?o.drive:{});
@@ -603,11 +603,13 @@ function pushAlarmsToNative(){
     if(window.AndroidBridge&&typeof window.AndroidBridge.setAlarms==='function'){
       // col · ico: 끄기 화면을 근무 색으로(주간 하늘 · 야간 살구 …) · 이름 앞 ☀️/🌙. 매일 알람은 빈 값(라벤더)
       const colOf={};   // (근무마다 한 번만 계산 · 주간 · 야간은 앱이 어두운 모드여도 밝은 파스텔 값 — 끄기 화면이 폰 모드에 따라 따로 어둡게 그림)
-      const look=x=>{if(x.a.shift==='*')return {col:'',ico:''};const ty=typeOf(x.sh),h=+String(x.a.time||'0').split(':')[0];
+      const peer=alPeer();
+      if(!peer&&famView()&&S.alarms.some(a=>a.on&&a.shift!=='*'))return;   // 가족 근무표를 아직 못 받음 → 맞춰 둔 알람을 지우지 않고 그대로 둠
+      const look=x=>{if(x.a.shift==='*')return {col:'',ico:''};const ty=alType(x.sh),h=+String(x.a.time||'0').split(':')[0];
         if(!(x.sh in colOf)){const tc=tColors(ty);colOf[x.sh]=ty.color==='v:day'?'#a6c6e2':ty.color==='v:night'?'#e0b8a3':(tc?cssHex(tc.bg):'');}
         return {col:colOf[x.sh],ico:ty.color==='v:night'||h>=15||h<3?'🌙':'☀️'};};
-      const wxq=x=>{if(x.a.wx===false)return {};const w=wxAlarmQ(x);return w?{wx:1,wxq:w.q,wxp:w.p}:{};};
-      const list=buildSchedule(180).filter(x=>!x.a.wxOnly).map(x=>({...wxq(x),...(()=>{const m=alarmMsg(x);return m?{msg:m}:{};})(),id:`${x.a.id}_${fmt(x.d)}`,at:x.at.getTime(),label:x.a.label||'',shift:x.sh,shiftName:shiftLabel(x.sh),time:x.a.time,
+      const wxq=x=>{if(x.a.wx===false||(peer&&x.a.shift!=='*'))return {};const w=wxAlarmQ(x);return w?{wx:1,wxq:w.q,wxp:w.p}:{};};
+      const list=buildSchedule(180).filter(x=>!x.a.wxOnly).map(x=>({...wxq(x),...(()=>{const m=peer?'':alarmMsg(x);return m?{msg:m}:{};})(),id:`${x.a.id}_${fmt(x.d)}`,at:x.at.getTime(),label:x.a.label||'',shift:x.sh||'',shiftName:x.sh?alType(x.sh).name:'',time:x.a.time,
         sound:x.a.sound!==false,vib:x.a.vib!==false,vol:x.a.vol??100,ramp:!!x.a.ramp,tone:x.a.tone||'',snMin:x.a.snMin||5,snMax:x.a.snMax??3,...look(x),pre:!x.a.once&&x.a.pre5!==false&&x.at.getTime()!==x.a.skipAt?1:0}));   // pre: v0.142 5분 전 알림
       window.AndroidBridge.setAlarms(JSON.stringify(list));
       // 반복 알람이 켜져 있으면 폰이 "목록이 끝나기 한 주 전" 알림을 예약 (앱을 한 번도 안 열면 180일 뒤 알람이 끊기므로)
@@ -936,6 +938,12 @@ function expireOnceAlarms(){
   if(ch)save();
 }
 /* 한 번만 울리는 알람: 저장할 때 다음 한 번의 시각을 정해 둔다 */
+// v0.245 "가족 것만 볼래요" 폰의 근무 알람은 이 폰에 남은 옛 패턴이 아니라 보고 있는 가족의 근무로 (여럿이면 고른 사람 · 처음엔 첫 사람)
+function alPeer(){if(!famView())return null;const ps=famPeers();return ps.find(p=>p.uid===S.link.al)||ps[0]||null;}
+const alTypes=()=>{const p=alPeer();return p?(p.sch.types||[]):S.types;};
+const alType=k=>{const p=alPeer();return p?schType(p.sch,k):typeOf(k);};
+const alBadge=(k,c)=>{const p=alPeer();return p?schBadge(p.sch,k,c,''):badge(k,c,'');};
+const alShift=d=>{const p=alPeer();return p?schShift(p.sch,d):famView()?null:shiftOf(d);};
 function firstFire(a){
   const b=Object.assign({},a,{once:false,until:0,on:true});
   const x=buildSchedule(400,[b])[0];
@@ -947,7 +955,7 @@ function buildSchedule(days,only){
   const now=new Date(),out=[],list=only||S.alarms;
   const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   for(let i=-1;i<=days+1;i++){
-    const d=addDays(t0,i),sh=shiftOf(d);
+    const d=addDays(t0,i),sh=alShift(d);
     list.forEach((a,idx)=>{
       if(!a.on)return;
       if(a.wxOnly&&!wxOn())return;   // ☔ 날씨만 알람: 날씨를 끄면 안 울림
@@ -1019,7 +1027,7 @@ function remain(ms){
   const min=Math.floor(ms/60000);
   if(min<1)return '1분 미만';
   const d=Math.floor(min/1440),h=Math.floor(min%1440/60),m=min%60;
-  return d>0?`${d}일 ${h}시간`:h>0?`${h}시간 ${m}분`:`${m}분`;
+  return d>0?`${d}일${h?` ${h}시간`:''}`:h>0?`${h}시간${m?` ${m}분`:''}`:`${m}분`;
 }
 // v0.126 시간 표기 12시간제 통일: "오후 7:30" · short 면 정각은 "오후 7시"
 const t12=(v,short)=>{if(!v||!/^\d{1,2}:\d\d$/.test(v))return v||'';const [h,m]=v.split(':').map(Number);const hh=h%12===0?12:h%12;return `${h<12?'오전':'오후'} ${short&&!m?hh+'시':hh+':'+pad(m)}`;};

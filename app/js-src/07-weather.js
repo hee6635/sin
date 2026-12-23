@@ -453,7 +453,7 @@ function openWxPage(){
         ${npRow('building','직장',npVal(W.work?`<b style="color:var(--fg);font-weight:600">${esc(wxFull(W.work))}</b>`:'고르기'),{tap:1,act:'wx-pick-work'})}
         ${wxNear(W.home,W.work)?npRow('map-pin','같은 지역으로 보기',`<label class="sw"><input type="checkbox" id="wxOne" ${W.one?'checked':''}><i></i></label>`):''}
       </div>
-      <div class="npbtn"><button class="btn" data-act="wx-ok">맞아요</button></div>
+      <div class="npbtn"><button class="btn" data-act="wx-ok">저장</button></div>
     </div>`,'wx');
 }
 let wxPickFor='home';
