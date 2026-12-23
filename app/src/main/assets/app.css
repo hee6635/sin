@@ -163,6 +163,7 @@ button,input,textarea,select{font-family:inherit;letter-spacing:inherit}
 .dn .hn.sm,.hnb.sm{font-size:calc(9.5px*var(--hk,1));letter-spacing:-.6px}
 .dn .hn{margin-left:2px;flex:none}
 .hnb{position:absolute;left:0;right:0;top:calc(var(--dnh) - 2.5px);height:13px;padding-left:5px;line-height:12px;background:var(--hol-bg);pointer-events:none}
+.hnb.s4{font-size:min(10.5px,18.9cqw)}.hnb.sm.s4{font-size:min(9.5px,14.4cqw)}   /* 좁은 폰에서 스티커 3 · 4개인 공휴일: 둘째 줄 스티커에 안 가리게 이름만 살짝 줄임 */
 .dn.dns{padding-right:3px}
 .cell.today{background:var(--today-bg)}
 .cell.today::after{content:'';position:absolute;inset:0;border:3px solid var(--today);pointer-events:none;z-index:2}

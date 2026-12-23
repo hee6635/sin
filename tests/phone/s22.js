@@ -17,7 +17,7 @@ const st={...base,stamps:{defs,log:{'2026-10-09':{a:1}},v3:1,v4:1,lastAt:[]},mem
     const dot=q('2026-10-06').querySelector('.badge .dot').getBoundingClientRect(),bd=q('2026-10-06').querySelector('.bwrap .badge').getBoundingClientRect(),cr=q('2026-10-06').getBoundingClientRect();
     return {sz3:ssz('2026-10-03'),sz5:ssz('2026-10-05'),sz9:ssz('2026-10-09'),sz17:ssz('2026-10-17'),ring:Math.round(q('2026-10-12').querySelector('.bwrap .badge').getBoundingClientRect().width),cw:Math.round(cw),
       dotL:Math.round(dot.left-cr.left),dotR:Math.round(bd.left-dot.right),hb:[...document.querySelectorAll('.track .panel:nth-child(2) .hnb')].map(e=>e.textContent),
-      h1:['2026-10-03','2026-10-05','2026-10-09'].map(k=>{const e=q(k).querySelector('.h1');return e?e.textContent:'-';}),
+      h1:['2026-10-03','2026-10-05','2026-10-09'].map(k=>{const e=q(k).querySelector('.hn');return e?e.textContent:'-';}),
       plh:getComputedStyle(document.documentElement).getPropertyValue('--plh'),plf:getComputedStyle(document.documentElement).getPropertyValue('--plf'),
       pills:q('2026-10-03').querySelectorAll('.pl').length,more:(q('2026-10-03').querySelector('.pl .mc')||{}).textContent||''};});
   console.log(n,JSON.stringify(info));

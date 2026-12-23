@@ -14,32 +14,32 @@ const {chromium,boot,mkT,base}=require('./lib.js');
     const st={...base};delete st.tune;
     const p=await boot(b,{...st,memos:{'2026-10-16':[m('a','첫째'),m('b','둘째'),m('c','셋째')]}},{touch:true});
     await openTune(p);
-    T('슬라이더 46개 · 스티커/주야/메모 묶음(접기) 12개',await p.evaluate(()=>document.querySelectorAll('.tn-r').length===46&&document.querySelectorAll('.tn-d').length===12));
-    T('지금 화면(앱 커버)의 묶음만 펼쳐져 있음',await p.evaluate(()=>{const ds=[...document.querySelectorAll('.tn-d')];return ds.filter(d=>d.open).length===3;}));
-    T('새 값 4개(스티커 좌우 간격 · 상하 간격 · 메모 위치 · 줄 간격)가 있음(앱 · 위젯 모두 메모 위치)',await p.evaluate(()=>['stkGX','stkGY','memoY','memoG'].every(k=>!!document.querySelector(`.tn-r[data-g="appCover"][data-k="${k}"]`))&&!!document.querySelector('.tn-r[data-g="cover"][data-k="memoY"]')));
+    T('슬라이더 26개 · 주야/메모 묶음(접기) 8개',await p.evaluate(()=>document.querySelectorAll('.tn-r').length===26&&document.querySelectorAll('.tn-d').length===8));
+    T('지금 화면(앱 커버)의 묶음만 펼쳐져 있음',await p.evaluate(()=>{const ds=[...document.querySelectorAll('.tn-d')];return ds.filter(d=>d.open).length===2;}));
+    T('메모 위치 · 줄 간격이 있고 스티커 줄은 없음 (v0.249)',await p.evaluate(()=>!document.querySelector('.tn-r[data-k^="stk"]')&&['memoY','memoG'].every(k=>!!document.querySelector(`.tn-r[data-g="appCover"][data-k="${k}"]`))&&!!document.querySelector('.tn-r[data-g="cover"][data-k="memoY"]')));
     T('처음에는 저장된 값 · 저장 버튼 꺼짐 · 되돌리기 꺼짐',await p.evaluate(()=>/저장된 값/.test(document.querySelector('#tnBar').textContent)&&document.querySelector('[data-act="tune-save"]').disabled&&document.querySelector('[data-act="tune-undo"]').disabled));
-    await setR(p,'appCover','stkGX',0.5);await setR(p,'appCover','stkGY',-0.4);await setR(p,'appCover','memoG',0.6);await p.waitForTimeout(300);
-    const css=await p.evaluate(()=>{const s=getComputedStyle(document.documentElement);return ['--tgx','--tgy','--tmg'].map(k=>s.getPropertyValue(k).trim());});
-    T('새 값이 CSS 로 바로 반영',JSON.stringify(css)===JSON.stringify(['0.5','-0.4','0.6']),JSON.stringify(css));
-    T('저장 전에는 저장소가 그대로 · "저장 안 한 값" 표시 · 저장 켜짐',await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eonjeswieo:v1'));return (!s.tune||s.tune.appCover.stkGX===undefined||s.tune.appCover.stkGX===0)&&/저장 안 한/.test(document.querySelector('#tnBar').textContent)&&!document.querySelector('[data-act="tune-save"]').disabled;}));
+    await setR(p,'appCover','inkY',0.5);await setR(p,'appCover','memoG',0.6);await p.waitForTimeout(300);
+    const css=await p.evaluate(()=>{const s=getComputedStyle(document.documentElement);return ['--tinky','--tmg'].map(k=>s.getPropertyValue(k).trim());});
+    T('새 값이 CSS 로 바로 반영',JSON.stringify(css)===JSON.stringify(['0.5','0.6']),JSON.stringify(css));
+    T('저장 전에는 저장소가 그대로 · "저장 안 한 값" 표시 · 저장 켜짐',await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eonjeswieo:v1'));return (!s.tune||s.tune.appCover.inkY===undefined||s.tune.appCover.inkY!==0.5)&&/저장 안 한/.test(document.querySelector('#tnBar').textContent)&&!document.querySelector('[data-act="tune-save"]').disabled;}));
     await p.evaluate(()=>document.querySelector('[data-act="tune-save"]').click());await p.waitForTimeout(300);
     let s=await saved(p);
-    T('저장을 누르면 저장됨 · 이전 값이 기록에 1개',s.tune.appCover.stkGX===0.5&&s.tune.appCover.memoG===0.6&&s.tuneHist.length===1,JSON.stringify(s.tuneHist.length));
-    await setR(p,'appCover','stkGX',-0.8);await p.waitForTimeout(200);
+    T('저장을 누르면 저장됨 · 이전 값이 기록에 1개',s.tune.appCover.inkY===0.5&&s.tune.appCover.memoG===0.6&&s.tuneHist.length===1,JSON.stringify(s.tuneHist.length));
+    await setR(p,'appCover','inkY',-0.8);await p.waitForTimeout(200);
     await p.evaluate(()=>document.querySelector('[data-act="tune-save"]').click());await p.waitForTimeout(300);
-    s=await saved(p);T('두 번째 저장 → 기록 2개',s.tuneHist.length===2&&s.tune.appCover.stkGX===-0.8);
+    s=await saved(p);T('두 번째 저장 → 기록 2개',s.tuneHist.length===2&&s.tune.appCover.inkY===-0.8);
     await p.evaluate(()=>document.querySelector('[data-act="tune-undo"]').click());await p.waitForTimeout(500);
     s=await saved(p);
-    T('이전 저장으로 → 직전 값(0.5)으로 돌아가고 기록은 1개로',s.tune.appCover.stkGX===0.5&&s.tuneHist.length===1&&+(await p.evaluate(()=>document.querySelector('.tn-r[data-g="appCover"][data-k="stkGX"]').value))===0.5);
+    T('이전 저장으로 → 직전 값(0.5)으로 돌아가고 기록은 1개로',s.tune.appCover.inkY===0.5&&s.tuneHist.length===1&&+(await p.evaluate(()=>document.querySelector('.tn-r[data-g="appCover"][data-k="inkY"]').value))===0.5);
     // 저장 안 하고 나가기: 확인창 → 취소하면 그대로 · 확인하면 버림
-    await setR(p,'appCover','stkGX',0.9);
+    await setR(p,'appCover','inkY',0.9);
     let msg='';p.once('dialog',d=>{msg=d.message();d.dismiss();});
     await p.evaluate(()=>document.querySelector('[data-act="page-close"]').click());await p.waitForTimeout(300);
     T('저장 안 하고 나가려 하면 확인창 · 취소하면 화면에 그대로',/저장하지 않은/.test(msg)&&await p.evaluate(()=>!!document.querySelector('#tnPrev')),msg);
     p.once('dialog',d=>d.accept());
     await p.evaluate(()=>document.querySelector('[data-act="page-close"]').click());await p.waitForTimeout(300);
     s=await saved(p);
-    T('나가면 저장 안 한 값은 버려지고 저장된 값(0.5)으로 돌아옴',s.tune.appCover.stkGX===0.5&&await p.evaluate(()=>!document.querySelector('#tnPrev')&&getComputedStyle(document.documentElement).getPropertyValue('--tgx').trim()==='0.5'));
+    T('나가면 저장 안 한 값은 버려지고 저장된 값(0.5)으로 돌아옴',s.tune.appCover.inkY===0.5&&await p.evaluate(()=>!document.querySelector('#tnPrev')&&getComputedStyle(document.documentElement).getPropertyValue('--tinky').trim()==='0.5'));
     T('오류 없음',p.errs.length===0,p.errs.join('|'));await p.close();
   }
   // ── 경고 줄: 메모가 줄어들 때
@@ -54,9 +54,9 @@ const {chromium,boot,mkT,base}=require('./lib.js');
   }
   // ── 접고 펼 때(폭이 바뀔 때) 그 화면 값으로 바로 바뀜
   {
-    const st={...base,tune:{appCover:{...base.tune.appCover,stk:.7},appInner:{...base.tune.appInner,stk:1.4},cover:base.tune.cover,inner:base.tune.inner}};
+    const st={...base,tune:{appCover:{...base.tune.appCover,ink:.7},appInner:{...base.tune.appInner,ink:1.4},cover:base.tune.cover,inner:base.tune.inner}};
     const p=await boot(b,st,{w:390,h:844,touch:true});
-    const g=()=>p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--tstk').trim());
+    const g=()=>p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--tink').trim());
     T('좁은 화면: 커버 값(0.7)',await g()==='0.7');
     await p.setViewportSize({width:820,height:1100});await p.waitForTimeout(600);
     T('폭이 넓어지면(펼침) 새로고침 없이 안쪽 값(1.4)으로 바뀜',await g()==='1.4',await g());
@@ -91,18 +91,6 @@ const {chromium,boot,mkT,base}=require('./lib.js');
       const p=await boot(b,{...base,calLook:'fill',stamps:{defs,log:{},v3:1,v4:1,lastAt:[]}},{w,h:900,touch:true});
       const r=await p.evaluate(()=>['2026-10-12','2026-10-13'].map(k=>{const c=document.querySelector(`.track .panel:nth-child(2) .cell[data-k="${k}"]`);return [c.querySelectorAll('.dn>.stp>*').length,c.querySelectorAll('.s2>*').length];}));
       T(`폭 ${w}: 오늘(12일)도 일반 날(13일)처럼 스티커 2개가 첫 줄`,JSON.stringify(r)==='[[2,0],[2,0]]',JSON.stringify(r));
-      await p.close();
-    }
-  }
-  // ── 모양 조정으로 스티커가 이름 쪽에 다가와도(크기 · 좌우) 겹치지 않게 다시 계산: 2글자 → 1글자 → 스티커 아래 줄
-  {
-    const mk=(id,e,n,x={})=>({id,kind:'mark',emoji:e,name:n,times:1,rep:'none',days:[],dates:[],skip:[],ats:[],...x});
-    const defs=['👟'].map((e,i)=>mk('m'+i,e,'s'+i,{dates:['2026-10-09']}));   // (v0.87: 커버에서 스티커 2개 이상이면 이름은 숫자 아래 → 숫자 옆 겹침 계산은 스티커 1개로 봄)
-    for(const [stk,x] of [[1,0],[1.4,-.6],[1.6,-1],[1.6,-1.6]]){
-      const tune={...base.tune,appCover:{...base.tune.appCover,stk,stkX:x}};
-      const p=await boot(b,{...base,tune,stamps:{defs,log:{},v3:1,v4:1,lastAt:[]}},{w:390,h:844,touch:true});
-      const r=await p.evaluate(()=>{const c=document.querySelector('.track .panel:nth-child(2) .cell[data-k="2026-10-09"]'),h=c.querySelector('.h1'),f=c.querySelector('.dn>.stp>*');const a=h.getBoundingClientRect(),b=f?f.getBoundingClientRect():null;return {name:h.textContent,clash:!!b&&a.right>b.left-.5,s1:c.querySelectorAll('.dn>.stp>*').length,s2:c.querySelectorAll('.s2>*').length,hn:!!c.querySelector('.hnb')};});
-      T(`스티커 크기 ${stk} · 좌우 ${x}: 이름이 스티커와 겹치지 않고 숫자 옆에 있음`,!r.clash&&!r.hn&&r.name.length>=1&&r.s1+r.s2===1,JSON.stringify(r));
       await p.close();
     }
   }

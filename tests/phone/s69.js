@@ -14,7 +14,7 @@ const ONLY=process.env.ONLY||'';
     T('화면 · 도움 줄이 있고, 글자 크기 같은 칩은 첫 화면에 없음 · 근무 띠 없음',r.look&&r.info&&!r.chips&&!r.band,JSON.stringify(r));
     await p.evaluate(()=>document.querySelector('[data-act="more-look"]').click());await p.waitForTimeout(400);
     const lk=await p.evaluate(()=>({font:!!document.querySelector('#page [data-act="font"]'),viv:!!document.querySelector('#page [data-act="bgmode"][data-v="vivid"]'),tune:!!document.querySelector('#page [data-act="tune-open"]'),tdc:!!document.querySelector('#page [data-act="todaycolor"]')}));
-    T('화면 페이지: 글자 크기 · 배경(또렷하게) · 오늘 표시 색 · 모양 세부 조정',lk.font&&lk.viv&&lk.tune&&lk.tdc,JSON.stringify(lk));
+    T('화면 페이지: 글자 크기 · 배경(또렷하게) · 오늘 표시 색 (모양 세부 조정은 개발자 메뉴로)',lk.font&&lk.viv&&!lk.tune&&lk.tdc,JSON.stringify(lk));
     await p.evaluate(()=>document.querySelector('#page [data-act="bgmode"][data-v="vivid"]').click());await p.waitForTimeout(300);
     const v=await p.evaluate(()=>({attr:document.documentElement.getAttribute('data-bg'),on:document.querySelector('#page [data-act="bgmode"][data-v="vivid"]').classList.contains('on'),st:JSON.parse(localStorage.getItem('eonjeswieo:v1')).bg,cbm:getComputedStyle(document.documentElement).getPropertyValue('--cbm').trim()}));
     T('또렷하게: 저장 · 화면에 바로 · 칩 켜짐 · 칸 색 진하게(58%)',v.attr==='vivid'&&v.on&&v.st==='vivid'&&v.cbm==='58%',JSON.stringify(v));

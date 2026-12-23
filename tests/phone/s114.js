@@ -68,7 +68,7 @@ const pat=async p=>(await st(p)).pattern.join('');
   T('글자 → 글자 크기',await p.$eval('#srchRes .prow .pl2',e=>e.textContent)==='글자 크기');await p.click('#srchRes [data-act="srch-set"]');await p.waitForTimeout(350);T('누르면 화면 설정',/화면/.test(await p.textContent('#page .pg-h')));
   await act(p,'page-close');await p.waitForTimeout(350);T('‹ 하면 찾기로',!!await p.$('#srchQ')&&await p.inputValue('#srchQ')==='글자');
   await p.fill('#srchQ','인수인계');await p.waitForTimeout(250);await p.evaluate(()=>{const e=[...document.querySelectorAll('[data-act="srch-set"]')].find(x=>x.dataset.a==='tip');e.click();});await p.waitForTimeout(300);T('팁도 바로 펼쳐짐',await p.evaluate(()=>!!document.querySelector('#page .tipg[open] details.tip[open]')));
-  await go(p,'more-look');T('모양 세부 조정은 아직 화면에 있음 (스티커 크기 자동 맞춤 뒤 뺌)',!!await p.$('#page [data-act="tune-open"]'));
+  await go(p,'more-look');T('모양 세부 조정은 화면에서 빠짐 (v0.249 개발자 메뉴로)',!await p.$('#page [data-act="tune-open"]'));
   T('오류 없음 (설정)',!p.errs.length,p.errs);await p.close();
 }
 { // 보기만 폰

@@ -33,7 +33,7 @@ await p.evaluate(()=>{const b=document.querySelector('[data-act="more-look"]');i
     T('위젯 데이터에 오늘 표시 모양 · 색이 실림(today.look · today.color)',!!w&&w.today&&w.today.look==='b'&&w.today.color==='#1fa971',JSON.stringify(w&&w.today));
     await p.evaluate(()=>document.querySelector('[data-act="page-close"]')&&document.querySelector('[data-act="page-close"]').click());await p.waitForTimeout(250);
     await p.evaluate(()=>{const b=document.querySelector('[data-act="more-look"]');if(b)b.click();});await p.waitForTimeout(300);await p.waitForTimeout(300);
-    await p.evaluate(()=>document.querySelector('[data-act="tune-open"]')&&document.querySelector('[data-act="tune-open"]').click());await p.waitForTimeout(500);
+    await p.evaluate(()=>{const x=document.createElement('button');x.dataset.act='tune-open';document.body.appendChild(x);x.click();x.remove();});await p.waitForTimeout(500);
     T('메모 칸 높이 하한 0.4 (v0.141 띠 색은 설정 › 화면에만)',await p.evaluate(()=>+document.querySelector('.tn-r[data-g="appCover"][data-k="pill"]').min===0.4));
     T('오류 없음',p.errs.length===0,p.errs.join('|'));await p.close();
   }

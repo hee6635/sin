@@ -180,7 +180,7 @@ function capPills(pl,mx){
  * 공휴일 이름: 스티커가 없으면 숫자 바로 옆 · 하나라도 있으면 숫자 아래 (자리는 이 둘뿐 · 글자는 안 줄임) */
 function dnHtml(num,cls,hol,nm,stk){
   const n=nm?esc(nm):'',c=nm&&nm.length>3?' sm':'',a=stk.slice(0,2),b=stk.slice(2,4);
-  return `<div class="dn ${hol?'hol':''} ${cls}${a.length?' dns':''}"><span class="num">${num}</span>${n&&!a.length?`<span class="hn${c}">${n}</span>`:''}${a.length?`<span class="stp">${a.join('')}</span>`:''}</div>${n&&a.length?`<i class="hnb${c}">${n}</i>`:''}${b.length?`<div class="s2">${b.join('')}</div>`:''}`;
+  return `<div class="dn ${hol?'hol':''} ${cls}${a.length?' dns':''}"><span class="num">${num}</span>${n&&!a.length?`<span class="hn${c}">${n}</span>`:''}${a.length?`<span class="stp">${a.join('')}</span>`:''}</div>${n&&a.length?`<i class="hnb${c}${b.length?' s4':''}">${n}</i>`:''}${b.length?`<div class="s2">${b.join('')}</div>`:''}`;
 }
 // 첫 스티커를 붙이거나 다 떼면 이름이 숫자 옆 ↔ 아래로 스르르 옮겨 감
 const hnSnap=v=>{const o={};if(tab==='cal'&&!renderAgain)v.querySelectorAll(`.track .panel[data-mk="${cur.y*12+cur.m}"] .cell :is(.hn,.hnb)`).forEach(e=>{const r=e.getBoundingClientRect();o[e.closest('.cell').dataset.k]=[e.classList.contains('hnb'),r.left+(e.classList.contains('hnb')?parseFloat(getComputedStyle(e).paddingLeft)||0:0),r.top];});return o;};

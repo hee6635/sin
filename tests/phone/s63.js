@@ -84,7 +84,7 @@ const ONLY=process.env.ONLY||'';
     // 모양 조정 화면: 앱 달력에만 슬라이더 · 값 복사에 들어감
     await p.click('#nav [data-tab="set"]');await p.waitForTimeout(250);
     await p.evaluate(()=>{const b=document.querySelector('[data-act="more-look"]');if(b)b.click();});await p.waitForTimeout(300);await p.waitForTimeout(300);
-    await p.evaluate(()=>document.querySelector('[data-act="tune-open"]')&&document.querySelector('[data-act="tune-open"]').click());await p.waitForTimeout(500);
+    await p.evaluate(()=>{const x=document.createElement('button');x.dataset.act='tune-open';document.body.appendChild(x);x.click();x.remove();});await p.waitForTimeout(500);
     const sl=await p.evaluate(()=>['appCover','appInner','cover','inner'].map(g=>!!document.querySelector(`.tn-r[data-g="${g}"][data-k="dotX"]`)));
     T('모양 조정: "빨간 점 좌우" 는 앱 달력 커버 · 안쪽에만 (위젯엔 없음)',JSON.stringify(sl)==='[true,true,false,false]',JSON.stringify(sl));
     T('오류 없음',p.errs.length===0,p.errs.join('|'));await p.close();
@@ -141,7 +141,7 @@ const ONLY=process.env.ONLY||'';
   if(want('fold')){
     const defs=['👟','📖','🏀','🦷'].map((e,i)=>mk('m'+i,e,'s'+i,{dates:['2026-10-09','2026-10-13']}));
     const st=()=>({...base,calLook:'fill',stamps:{defs,log:{},v3:1,v4:1,lastAt:[]}});
-    const stz=p=>p.evaluate(()=>document.documentElement.style.getPropertyValue('--stz'));
+    const stz=p=>p.evaluate(()=>{const x=document.querySelector('#track .panel:nth-child(2) .stp>*');return x?x.getBoundingClientRect().width.toFixed(1):'없음';});
     const fresh={};for(const [w,h] of [[390,844],[820,1100]]){const q=await boot(b,st(),{w,h,touch:true});fresh[w]=await stz(q);await q.close();}
     const p=await boot(b,st(),{w:820,h:1100,touch:true});
     await p.setViewportSize({width:390,height:844});await p.waitForTimeout(1200);
@@ -226,24 +226,14 @@ const ONLY=process.env.ONLY||'';
   // ── 명절 이름: 자리가 되면 전부 → 두 글자 → 한 글자 (스티커가 있으면 이름부터 줄임)
   if(want('holname')){
     const defs=['👟','📖'].map((e,i)=>mk('h'+i,e,'h'+i,{dates:['2026-10-09']}));
-    for(const [w,exp3,exp9] of [[430,'개천절',null],[360,'개천',null],[820,'개천절','한글날']]){
+    for(const [w,exp3,exp9] of [[430,'개천절',null],[360,'개천절',null],[820,'개천절','한글날']]){
       const p=await boot(b,{...base,calLook:'fill',stamps:{defs,log:{},v3:1,v4:1,lastAt:[]}},{w,h:900,touch:true});
       const r=await p.evaluate(()=>{const g=k=>{const c=document.querySelector(`.track .panel:nth-child(2) .cell[data-k="${k}"]`),e=c.querySelector(':scope>.hnb')||c.querySelector('.dn .hn,.dn .h1:not([hidden])');return e?{t:e.textContent,ov:e.scrollWidth>e.clientWidth+.5}:null;};return {d3:g('2026-10-03'),d9:g('2026-10-09')};});
       T(`${w}px: 스티커 없는 개천절 → "${exp3}" (잘리지 않음)`,r.d3&&r.d3.t===exp3&&!r.d3.ov,JSON.stringify(r));
       if(exp9)T(`${w}px: 스티커 2개 있는 한글날도 자리가 되면 전부`,r.d9&&r.d9.t===exp9,JSON.stringify(r));
-      else T(`${w}px(커버): 스티커 2개 있는 한글날은 숫자 아래 두 글자`,r.d9&&r.d9.t==='한글',JSON.stringify(r));
+      else T(`${w}px(커버): 스티커 있는 한글날은 숫자 아래 전체 이름`,r.d9&&r.d9.t==='한글날'&&!r.d9.ov,JSON.stringify(r));
       T(`${w}px: 오류 없음`,p.errs.length===0,p.errs.join('|'));await p.close();
     }
-  }
-  // ── 주야 자리 고정: 스티커 크기(--stz)가 달마다 줄어도 날짜 줄 높이 · 주야 위치는 그대로
-  if(want('stz0')){
-    const p=await boot(b,{...base,calLook:'fill'},{w:430,h:998,touch:true});
-    const pos=()=>p.evaluate(()=>{const c=document.querySelector('#track .panel:nth-child(2) .cell[data-k="2026-10-14"]'),bd=c.querySelector('.bwrap .badge');return [+(bd.getBoundingClientRect().top-c.getBoundingClientRect().top).toFixed(1),c.querySelector('.dn').offsetHeight];});
-    const a=await pos();
-    await p.evaluate(()=>document.documentElement.style.setProperty('--stz','10px'));await p.waitForTimeout(100);
-    const c=await pos();
-    T('스티커를 10px 로 줄여도 주야 위치 · 날짜 줄 높이 그대로',JSON.stringify(a)===JSON.stringify(c),JSON.stringify([a,c]));
-    await p.close();
   }
   // ── v0.89: 근무 종류 파스텔 · 알람 목록(다음 알람 카드 · 근무 색) · 끄기 화면에 근무 색 · 아이콘 전달
   if(want('v89')){
