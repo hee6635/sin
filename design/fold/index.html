@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>언제쉬어 접히는 달력</title>
+<meta name="claude:search" content="교대근무 달력 앱에서 날짜를 누르면 달력이 그 주 한 줄로 접히고 아래에 그날 근무와 메모가 나오는 시안. 폰 모양 화면을 직접 누르고 끌어 보며, 큰 창이 뜨는 지금 방식과 번갈아 비교한다.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Pretendard;font-weight:45 920;font-display:swap;src:url(pretendard.woff2) format("woff2")}
+:root{color-scheme:light dark;--pg:light-dark(#dfe3e9,#0b0c0f);--ink:light-dark(#17191d,#f2f3f5);--mut:light-dark(#565c66,#a4aab4);--pt:light-dark(#1f6fe5,#6da6ff);--e:cubic-bezier(.32,.72,0,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--pg);color:var(--ink);font:16px/1.5 Pretendard,system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;word-break:keep-all;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}:focus-visible{outline:3px solid var(--pt);outline-offset:2px}
+main{max-width:860px;margin:auto;padding:24px 16px 40px;display:grid;justify-items:center;gap:16px}
+h1{font-size:32px;line-height:1.1;margin:0;letter-spacing:-.02em}.tx{width:100%;max-width:390px}
+.sg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:light-dark(rgba(23,25,29,.1),rgba(255,255,255,.12));border-radius:24px;padding:3px;margin-top:14px}.sg i{position:absolute;inset:3px 50% 3px 3px;border-radius:21px;background:var(--pt);transition:transform .32s var(--e)}.sg button{position:relative;height:44px;font-weight:700;color:var(--mut);transition:color .2s}.sg [aria-pressed=true]{color:light-dark(#fff,#08131f)}.sg.r i{transform:translateX(100%)}
+.fr{width:min(100%,390px);aspect-ratio:390/844;position:relative;border-radius:36px;overflow:clip;box-shadow:0 18px 50px rgba(0,0,0,.22);background:#fff}
+.st{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;color:#17191d;color-scheme:light;user-select:none;-webkit-user-select:none}
+.st img{display:block;width:390px;pointer-events:none;-webkit-user-drag:none}
+#top{position:absolute;top:0;left:0;z-index:3}#nav{position:absolute;top:782px;left:0;z-index:4}
+#rows{position:absolute;top:81px;left:0;width:390px;height:701px;z-index:1;will-change:transform}
+#rows button{position:absolute;width:55.13px;height:116.8px}#sel{position:absolute;left:2px;top:0;width:55.13px;height:116.8px;border:2.5px solid #3182f6;border-radius:12px;background:rgba(49,130,246,.09);opacity:0;pointer-events:none}
+#pn{position:absolute;z-index:2;left:0;top:198px;width:390px;height:584px;background:#f4f5f7;border-radius:24px 24px 0 0;box-shadow:0 -4px 22px rgba(20,25,35,.13);transform:translateY(600px);will-change:transform;overflow:hidden;display:flex;flex-direction:column}
+#hd{flex:none;height:62px;width:100%;position:relative;touch-action:none;text-align:left}#hd::before{content:'';position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#c9ced6}#hd b{position:absolute;left:22px;top:24px;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+#bd{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;position:relative}#bd::-webkit-scrollbar{display:none}#bd img{margin-top:-62px}#hd i{position:absolute;right:0;top:18px;width:215px;height:44px;background:0 0/390px auto no-repeat;background-position:-175px -17px}
+#sh{position:absolute;z-index:6;inset:0;background:#fff;border-radius:22px;transform-origin:0 0;visibility:hidden;overflow:hidden}#sh img{opacity:0;transition:opacity .12s}#sh button{position:absolute;left:0;top:0;width:100%;height:88px}
+.tr{transition:transform .42s var(--e)}
+.tip{margin:0;color:var(--mut);text-align:center}
+@media(min-width:800px){main{grid-template-columns:390px minmax(0,1fr);justify-items:start;column-gap:48px;padding-top:40px}.fr{grid-row:1/4;grid-column:1}.tx{grid-column:2;grid-row:1}.tip{grid-column:2;grid-row:2;text-align:left}}
+@media(prefers-reduced-motion:reduce){.tr,.sg i,#sh img{transition-duration:.01ms!important}}
+</style></head><body><main>
+<div class="tx"><h1>접히는 달력</h1><div class="sg r" id="sg"><i></i><button id="m0" aria-pressed="false">지금</button><button id="m1" aria-pressed="true">접히기</button></div></div>
+<div class="fr" id="fr"><div class="st" id="st"><img id="top" src="top.webp" alt="2026년 10월" width="390" height="81"><div id="rows"><img src="rows.webp" alt="" width="390" height="701"><div id="sel"></div></div>
+<section id="pn" aria-live="polite" inert><button id="hd" aria-label="달 펼치기"><b></b><i></i></button><div id="bd"><img alt=""></div></section><img id="nav" src="nav.webp" alt="" width="390" height="62">
+<div id="sh"><img alt="" width="390" height="844"><button id="cl" aria-label="달력으로"></button></div></div></div>
+<p class="tip" id="tip"></p></main>
+<script>{
+const $=i=>document.getElementById(i),W=55.13,H=116.8,PH=584,D='일월화수목금토',rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rows=$('rows'),pn=$('pn'),bd=$('bd'),im=bd.querySelector('img'),sh=$('sh'),si=sh.querySelector('img');
+let mode=1,sel=0,p=0,k=1,busy=false;
+const pos=n=>{const i=n+3;return[Math.floor(i/7),i%7]};
+for(let n=1;n<32;n++){const [r,c]=pos(n),b=document.createElement('button');b.dataset.n=n;b.id='d'+n;b.setAttribute('aria-label',`10월 ${n}일`);b.style.cssText=`left:${2+c*W}px;top:${r*H}px`;rows.append(b)}
+const fit=()=>{k=$('fr').clientWidth/390;$('st').style.transform=`scale(${k})`};fit();addEventListener('resize',fit);
+const draw=(v,tr)=>{p=v;rows.classList.toggle('tr',tr);pn.classList.toggle('tr',tr);const r=sel?pos(sel)[0]:0;rows.style.transform=`translateY(${-r*H*v}px)`;pn.style.transform=`translateY(${v?(1-v)*PH:600}px)`};
+const mark=()=>{const s=$('sel');if(!sel){s.style.opacity=0;return}const [r,c]=pos(sel);const was=+s.style.opacity;s.style.transition=was?'transform .3s cubic-bezier(.32,.72,0,1),opacity .2s':'opacity .2s';s.style.transform=`translate(${c*W}px,${r*H}px)`;s.style.opacity=1};
+const body=dir=>{im.src=`body-${sel}.webp`;im.alt=`10월 ${sel}일 근무와 메모`;$('hd').querySelector('b').textContent=`10월 ${sel}일 (${D[pos(sel)[1]]})`;$('hd').querySelector('i').style.backgroundImage=`url(body-${sel}.webp)`;bd.scrollTop=0;if(dir&&!rm)im.animate([{transform:`translateX(${dir*46}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.2,.9,.25,1)'})};
+const fold=n=>{const on=p>0,dir=on?Math.sign(n-sel):0;sel=n;mark();body(dir);pn.inert=false;draw(1,true)};
+const unfold=()=>{draw(0,true);pn.style.transform=`translateY(${PH+16}px)`;pn.inert=true;sel=0;mark()};
+const big=n=>{if(busy)return;busy=true;const [r,c]=pos(n);si.style.opacity=0;si.src=`now-${n}.webp`;si.alt=`10월 ${n}일 날짜 창`;sh.dataset.n=n;sh.style.visibility='visible';sh.animate([{transform:`translate(${2+c*W}px,${81+r*H}px) scale(${W/390},${H/844})`},{transform:'none'}],{duration:rm?1:380,easing:'cubic-bezier(.2,.9,.25,1)'}).onfinish=()=>setTimeout(()=>{si.style.opacity=1;busy=false},rm?0:90)};
+const small=()=>{if(sh.style.visibility!=='visible'||busy)return;busy=true;const [r,c]=pos(+sh.dataset.n);si.style.opacity=0;sh.animate([{transform:'none'},{transform:`translate(${2+c*W}px,${81+r*H}px) scale(${W/390},${H/844})`}],{duration:rm?1:300,easing:'cubic-bezier(.3,.7,.2,1)'}).onfinish=()=>{sh.style.visibility='hidden';busy=false}};
+rows.onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;if(!mode)big(n);else if(p&&n===sel)unfold();else fold(n)};
+$('cl').onclick=small;
+// 끌기: 위아래 = 접기 · 펼치기(손가락 따라감) / 옆 = 전날 · 다음날
+let g=null,moved=false;
+pn.addEventListener('pointerdown',e=>{g={x:e.clientX,y:e.clientY,t:e.timeStamp,ax:'',ly:e.clientY,lt:e.timeStamp,v:0};moved=false});
+addEventListener('pointermove',e=>{if(!g)return;const dx=(e.clientX-g.x)/k,dy=(e.clientY-g.y)/k;if(!g.ax){if(Math.hypot(dx,dy)<8)return;g.ax=Math.abs(dx)>Math.abs(dy)?'x':dy>0&&bd.scrollTop<=0?'y':'n';moved=true}
+if(g.ax==='y'){const dt=e.timeStamp-g.lt;if(dt>0){g.v=(e.clientY-g.ly)/dt;g.ly=e.clientY;g.lt=e.timeStamp}draw(Math.max(.001,1-Math.max(0,dy)/PH),false)}});
+const end=e=>{if(!g)return;const a=g;g=null;if(a.ax==='y'){if(e.type!=='pointercancel'&&(p<.7||a.v>.55))unfold();else draw(1,true)}else if(a.ax==='x'){const dx=(e.clientX-a.x)/k;if(Math.abs(dx)>50){const n=sel+(dx<0?1:-1);if(n>0&&n<32)fold(n)}}};
+addEventListener('pointerup',end);addEventListener('pointercancel',end);
+bd.addEventListener('touchmove',e=>{if(g&&(g.ax==='y'||g.ax==='x')&&e.cancelable)e.preventDefault()},{passive:false});
+$('hd').onclick=()=>{if(!moved)unfold()};
+const TP=['날짜를 누르면 큰 창이 떠요. 위쪽을 누르면 닫혀요.','날짜를 눌러 보세요. 손잡이를 끌어내리면 달이 다시 펼쳐지고, 옆으로 밀면 다음 날이에요. 그림이라 메모 쓰기는 안 돼요.'];
+const set=m=>{mode=m;$('sg').classList.toggle('r',!!m);$('m0').setAttribute('aria-pressed',!m);$('m1').setAttribute('aria-pressed',!!m);$('tip').textContent=TP[m];if(p)unfold();sh.style.visibility='hidden';busy=false};
+$('m0').onclick=()=>set(0);$('m1').onclick=()=>set(1);set(1);
+addEventListener('load',()=>{for(let n=1;n<32;n++)for(const t of ['body','now'])(new Image).src=`${t}-${n}.webp`});
+}</script></body></html>
