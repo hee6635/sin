@@ -28,6 +28,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
   await p.evaluate(()=>{const c=document.getElementById('ad_colleague');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(450);
   T('동료 근무 켜면 바로 동료 근무 화면 (조별 근무 · 한 달 표 · 조 고치기)',await p.evaluate(()=>__wx.page.pageMode==='colleague'&&!!document.querySelector('#page .tgrid')&&!!document.querySelector('#page .ctbl')&&!!document.querySelector('#page [data-act="tedit"]')));
   const m0=await p.evaluate(()=>document.querySelector('#page .colmh b').textContent);
+  await p.evaluate(()=>{const x=document.querySelector('#pop.open [data-act="tmine"].on');if(x)x.click();});await p.waitForTimeout(350);   // 처음 켜면 "내 조는 어디예요?"부터 물음
   await p.click('#page [data-act="col-mon"][data-v="1"]');await p.waitForTimeout(250);
   T('다음 달로 넘기기',await p.evaluate(m=>document.querySelector('#page .colmh b').textContent!==m,m0));
   await p.evaluate(()=>document.querySelector('#page [data-act="toff"][data-g="0"][data-v="1"]').click());await p.waitForTimeout(250);

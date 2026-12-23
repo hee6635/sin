@@ -3127,7 +3127,7 @@ function icnCats(o){
   const mine=Array.isArray(S.myEmo)?S.myEmo:[];
   const body=t===n?`<div class="icn-lb">내 것</div>${photoGrid(o.icon)}${mine.length?`<div class="sgrid sg4" style="margin-top:12px">${mine.map((x,i)=>`<button class="${o.icon===x.e?'on':''}" data-act="icn-pick" data-mine="1" data-v="${esc(x.e)}" data-n="${esc(x.n||'')}" data-hold="myemo" data-i="${i}"><span class="si">${esc(x.e)}</span><small>${esc(x.n||'')}</small></button>`).join('')}</div>`:''}`
     :`<div class="sgrid sg4">${o.cats[t][1].map(x=>`<button class="${o.icon===x[0]?'on':''}" data-act="icn-pick" data-v="${x[0]}" data-n="${esc(x[1])}"><span class="si">${String(x[0]).startsWith('pill:')?pillSvg(1,1,28,'#ef4d5a',x[0].slice(5)):x[0]}</span><small>${esc(x[1])}</small></button>`).join('')}</div>`;
-  const own=t===n?'':`<div class="icn-ownrow"><input type="text" id="icnOwn" class="icn-own" maxlength="8" placeholder="직접 입력" value="${esc(o.own||'')}">${o.name===null?`<input type="text" id="icnOwnName" class="icn-own2" maxlength="12" placeholder="이름 (선택)" value="${esc(o.ownName||'')}">`:''}${o.instant?'<button class="btn sm" data-act="icn-own-ok">붙이기</button>':''}</div>`;
+  const own=t===n?'':`<div class="icn-ownrow"><input type="text" id="icnOwn" class="icn-own${o.name===null?' nm':''}" maxlength="8" placeholder="${o.name===null?'😀':'직접 입력'}" aria-label="직접 입력" value="${esc(o.own||'')}">${o.name===null?`<input type="text" id="icnOwnName" class="icn-own2" maxlength="12" placeholder="이름" value="${esc(o.ownName||'')}">`:''}${o.instant?'<button class="btn sm" data-act="icn-own-ok">붙이기</button>':''}</div>`;
   return `<div class="icn-tabs">${tabs}</div><div class="mi icn-sec" style="display:block">${body}${own}</div>`;
 }
 function renderIcn(){
@@ -3292,13 +3292,11 @@ function feedBody(){
     </div>`;
   });
   return `
-    <div class="mtabs">
+    <div class="mtabs fdt">
       <button class="${feedTab==='all'?'on':''}" data-act="feed-tab" data-v="all">전체</button>
       <button class="${feedTab==='req'?'on':''}" data-act="feed-tab" data-v="req">근무 요청${nReq?` ${nReq}`:''}</button>
       <button class="${feedTab==='memo'?'on':''}" data-act="feed-tab" data-v="memo">가족 메모${nMemo?` ${nMemo}`:''}</button>
       <button class="${feedTab==='log'?'on':''}" data-act="feed-tab" data-v="log">근무 기록</button>
-      <span class="grow"></span>
-      <button data-act="feed-allread" style="background:none">모두 읽음</button>
     </div>
     ${feedTab==='log'?chLogBody():S.link&&feedTab==='req'?reqTabBody():(rows||'<div class="mempty" style="padding:30px 0;text-align:center">아직 소식이 없어요</div>')}
     <button class="btn ghost" style="width:100%;margin-top:14px" data-act="view-requests">${isHost?'📩 가족 요청 전체 보기':'📩 내 요청 내역'}</button>`;
@@ -3316,7 +3314,7 @@ function chLogBody(){
 // 가족 소식은 이제 "가족" 탭에서 본다
 function openFeed(){
   if(pageMode)closePage();
-  openSheet(`${sheetHead('🔔 가족 소식')}${feedBody()}`);sheetMode='feed';
+  openSheet(`${sheetHead('가족 소식').replace('<button class="ib"',(unseenCount()?'<button class="rdall" data-act="feed-allread">모두 읽음</button>':'')+'<button class="ib"')}${feedBody()}`);sheetMode='feed';
 }
 /* ================= 👪 가족 탭: 지금 · 이번 주 가족 시간표 · 같이 쉬는 날 ================= */
 /* 직접 추가한 가족 S.family = [{id, name, color, kind('shift'|'office'|'student'|'free'), team(같은 패턴의 조),
@@ -3476,12 +3474,13 @@ function cheerList(){return (Array.isArray(S.famCheer)&&S.famCheer.length?S.famC
 function famAv(m,i){const src=isPhoto(m.photo)&&(S.icons||{})[m.photo.slice(1)];return `<i style="background:${m.color||FAM_COL[i%6]}">${src?`<img src="${src}" alt="">`:esc((m.name||'?').slice(0,1))}</i>`;}
 // v0.240 같이 쉬는 날: 달 넘기기 (‹ › · 좌우로 밀기 · 다른 달이면 "이번 달") — 시안 design/review26/7-together-next-month (B)
 let tgOff=0;
+const soloView=()=>{const p=famPeers();return famView()&&!(S.family||[]).length&&p.length===1?p[0]:null;};   // v0.245 보기만 폰에서 보는 사람이 하나 → "아빠 쉬는 날"
 function tgSecHtml(){
   const t0=new Date(),today=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()),first=new Date(t0.getFullYear(),t0.getMonth()+tgOff,1),end=new Date(first.getFullYear(),first.getMonth()+1,0),chips=[];
   for(let d=tgOff?new Date(first):new Date(today);d<=end;d=addDays(d,1)){const g=togetherOn(d);if(g)chips.push([d,g]);}
-  const ch=chips.map(([d,g])=>`<button class="tg-chip ${g}" data-act="fam-day" data-k="${fmt(d)}">${d.getDate()}(${DOW[d.getDay()]})<small>${g==='all'?'종일':'낮'}</small>${wxChipIcon(d)}</button>`).join('');
-  const mo=first.getMonth()+1;
-  return `<div class="fsec tghd"><span>${tgOff?`${mo}월 같이 쉬는 날`:`${mo}월에 남은 같이 쉬는 날`}</span>${tgOff?`<button class="tgnow" data-act="tg-mv" data-v="0">이번 달</button>`:''}<span class="tgnav"><button data-act="tg-mv" data-v="-1" ${tgOff<=0?'disabled':''} aria-label="앞 달">‹</button><button data-act="tg-mv" data-v="1" ${tgOff>=11?'disabled':''} aria-label="다음 달">›</button></span></div>${ch?`<div class="tg-row">${ch}</div>`:`<div class="mempty">${tgOff?'이 달엔 같이 쉬는 날이 없어요':'이번 달엔 남은 날이 없어요'}</div>`}`;
+  const ch=chips.map(([d,g])=>`<button class="tg-chip ${g}" data-act="fam-day" data-k="${fmt(d)}">${d.getDate()}(${DOW[d.getDay()]})${soloView()?'':`<small>${g==='all'?'종일':'낮'}</small>`}${wxChipIcon(d)}</button>`).join('');
+  const mo=first.getMonth()+1,solo=soloView(),what=solo?`${esc(solo.name)} 쉬는 날`:'같이 쉬는 날';
+  return `<div class="fsec tghd"><span>${tgOff?`${mo}월 ${what}`:`${mo}월에 남은 ${what}`}</span>${tgOff?`<button class="tgnow" data-act="tg-mv" data-v="0">이번 달</button>`:''}<span class="tgnav"><button data-act="tg-mv" data-v="-1" ${tgOff<=0?'disabled':''} aria-label="앞 달">‹</button><button data-act="tg-mv" data-v="1" ${tgOff>=11?'disabled':''} aria-label="다음 달">›</button></span></div>${ch?`<div class="tg-row">${ch}</div>`:`<div class="mempty">${tgOff?solo?'이 달엔 쉬는 날이 없어요':'이 달엔 같이 쉬는 날이 없어요':'이번 달엔 남은 날이 없어요'}</div>`}`;
 }
 function tgMove(v,fromX){const n=v===0?0:Math.max(0,Math.min(11,tgOff+v));const b=$('#tgbox');
   const back=()=>{const r=b&&b.querySelector('.tg-row,.mempty');if(r&&fromX)r.animate([{transform:`translateX(${fromX}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.9,.25,1)'});};
@@ -3539,10 +3538,6 @@ function renderFamily(){
   const rowsHtml=rowsDef.map((r,i)=>fcells(r[1],i===rowsDef.length-1)).join('');
   const namesHtml=`<div class="fnh"></div>`+rowsDef.map(r=>r[0]).join('');
   const nShow=days.length;
-  // 이번 달 남은 같이 쉬는 날
-  const end=new Date(t0.getFullYear(),t0.getMonth()+1,0),chips=[];
-  for(let d=new Date(today);d<=end;d=addDays(d,1)){const g=togetherOn(d);if(g)chips.push([d,g]);}
-  const chipHtml=chips.map(([d,g])=>`<button class="tg-chip ${g}" data-act="fam-day" data-k="${fmt(d)}">${d.getDate()}(${DOW[d.getDay()]})<small>${g==='all'?'종일':'낮'}</small>${wxChipIcon(d)}</button>`).join('');
   // 요청
   const pend=S.requests.filter(r=>r.st==='pending').sort((a,b)=>a.date.localeCompare(b.date));
   const myReq=S.requests.filter(r=>r.st==='pending'||r.st==='accepted'||r.st==='rejected').sort((a,b)=>b.t-a.t).slice(0,3);
@@ -3553,13 +3548,13 @@ function renderFamily(){
     <div class="fsec">지금</div>
     ${isHost&&fam.length?`<div class="nowwrap"><div class="now fams">${famView()?'':meCard2}${memCards}</div></div>`:`<div class="now one">${famView()?'':meCard}${isHost?memCards:''}</div>`}
     ${cheerBtns}
-    ${famPeers().length?`<div class="fsec">달력</div><div class="vcrows">${famPeers().map(m=>`<button class="vcr" data-act="fam-viewcal" data-u="${esc(m.uid)}"><span class="vci">${npi('calendar',19)}</span><b>${esc(m.name)} 달력</b><em>${npi('chevron-right',16)}</em></button>`).join('')}</div>`:''}
+    ${famPeers().length&&!soloView()?`<div class="fsec">달력</div><div class="vcrows">${famPeers().map(m=>`<button class="vcr" data-act="fam-viewcal" data-u="${esc(m.uid)}"><span class="vci">${npi('calendar',19)}</span><b>${esc(m.name)} 달력</b><em>${npi('chevron-right',16)}</em></button>`).join('')}</div>`:''}
     <div class="fsec">가족 시간표</div>
     <div class="ftt">
       <div class="fwk"><span id="fwkT" class="fwt"></span><span class="fmode"><button class="${wkMode==='c'?'on':''}" data-act="fam-mode" data-v="c">오늘 가운데</button><button class="${wkMode==='w'?'on':''}" data-act="fam-mode" data-v="w">주 단위</button></span></div>
       <div class="fgw"><div class="fgn">${namesHtml}</div><div class="fgs" id="fgs" data-m="${wkMode}"><div class="fgin" style="--n:${nShow}">${head}${rowsHtml}</div></div></div>
       
-      ${fam.length&&ad('together')?`<div class="flg"><span><b style="background:#ffd966"></b>다 같이 쉼</span>${S.famDayToo!==false?'<span><b style="background:#fff0bf"></b>낮엔 같이 (야간 전)</span>':''}</div>`
+      ${fam.length&&ad('together')?`<div class="flg"><span><b style="background:#ffd966"></b>${soloView()?'쉬는 날':'다 같이 쉼'}</span>${S.famDayToo!==false&&!famView()?'<span><b style="background:#fff0bf"></b>낮엔 같이 (야간 전)</span>':''}</div>`
         :fam.length?'':`${!S.link||S.link.role==='host'?`<button class="paint-btn finv" data-act="link-invite">${npi('user-plus',18)}<b>가족 초대하기</b><i>›</i></button>`:''}<button class="fempty" data-act="fam-add">${!S.link||S.link.role==='host'?'내 폰에만 적어 두기':'👪 가족 추가하기'} ›</button>`}
     </div>
     ${fam.length&&ad('together')?`<div class="tgbox" id="tgbox">${tgSecHtml()}</div>`:''}
@@ -5839,7 +5834,7 @@ function wxPopHtml(title,sub,c,extra,dz,hr,rs){
   const wpool=(cs.some(x=>x.w&&!x.past)?cs.filter(x=>x.w&&!x.past):cs.filter(x=>x.w)).filter(x=>x.tp!=null),wcold=wpool.slice().sort((a,b)=>a.tp-b.tp)[0];
   const wgap=wpool.length>1?Math.max(...wpool.map(x=>x.tp))-Math.min(...wpool.map(x=>x.tp)):0;
   const otip=c.ot||(wgap>=8?'낮엔 따뜻해요 · 안에 얇게 입고 겉옷은 벗기 쉽게':'');   // v0.127 옷 아래 상황 문구 (출퇴근 기온차 · 추위 · 더위 · 눈)
-  const all=wcold?`<div class="wxrw all">${wxImg(wcold.w)}<div><small>오늘 옷</small><b>${esc(wcold.wt.replace(/ · /g,' + '))}</b><small class="ot">${esc(otip||`${wcold.l.split(' ')[0]} ${wcold.tp}° 기준`)}</small></div></div>`:'';
+  const all=wcold?`<div class="wxrw all">${wxImg(wcold.w)}<div><small>옷차림</small><b>${esc(wcold.wt.replace(/ · /g,' + '))}</b><small class="ot">${esc(otip||`${wcold.l.split(' ')[0]} ${wcold.tp}° 기준`)}</small></div></div>`:'';
   const b=(c.b||[]).length?`<div class="wxrw"><span class="k">챙길 것</span>${c.b.map(x=>wxImg(x.i)).join('')}<span class="n">${esc(c.b.map(x=>x.n).join(' · '))}</span></div>`
     :cs.length?`<div class="wxrw nob"><span class="k">챙길 것</span><span class="n">없어요</span>${wxImg('misc/smile','sm')}</div>`:'';   // v0.127 없는 날도 자리 (높이 통일)
   const z=(c.dz||[]).slice().sort((x,y)=>y.g-x.g||y.lv-x.lv),w0=z[0],w1=z[1],two=w0&&w1&&w1.g!==w0.g;
@@ -7936,7 +7931,7 @@ document.addEventListener('click',e=>{
     case 'anc-keep':ancApply(true);break;
     case 'anc-all':ancApply(false);break;
     case 'anc-cancel':ancNew=null;closePop();openPatternPage();break;
-    case 'pat-undo-anchor':restoreAnchorBackup();break;
+    case 'pat-undo-anchor':if(patHold())break;restoreAnchorBackup();break;
     case 'pat-old-show':openPatOld();break;
     case 'pat-old-clear':if(confirm('이전 패턴 기록을 지울까요?\n지난 날짜 근무가 지금 패턴 기준으로 바뀌어요.')){S.patOld=[];save();render();openPatternPage();}break;
     case 'quickn':S.quickN=+t.dataset.v===4?4:+t.dataset.v===8?8:0;save();openPatternPage();break;
@@ -8191,7 +8186,7 @@ document.addEventListener('click',e=>{
     case 'ted-add':if(tEd.rows.length<TEAM_MAX)teamEdAdd();break;
     case 'ted-save':teamEdSave();break;
     case 'tdel':teamDel(Number(t.dataset.g));break;
-    case 'redo-onboard':closePage();startOnboarding({entry:'later'});break;
+    case 'redo-onboard':if(pageMode==='pattern'&&patHold())break;closePage();startOnboarding({entry:'later'});break;
     case 'mk-sched':if(pageMode)closePage();startOnboarding({entry:'later'});break;
     case 'comp-open':chOpen=true;openCompPage();break;
     case 'comp-add':{

@@ -1,6 +1,6 @@
 const {chromium,boot,mkT,base}=require('./lib.js');
 (async()=>{const b=await chromium.launch();const T=mkT();
- const photo=require('fs').readFileSync('/tmp/ph.b64','utf8');
+ const photo=(require('fs').existsSync('/tmp/ph.b64')?require('fs').readFileSync('/tmp/ph.b64','utf8'):require('fs').readFileSync(__dirname+'/ph.b64','utf8'));
  const p=await boot(b,{...base,icons:{ph1:photo}},{touch:true});
  const S=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('eonjeswieo:v1')));
  const cell=k=>`.track .panel:nth-child(2) .cell[data-k="${k}"]`;

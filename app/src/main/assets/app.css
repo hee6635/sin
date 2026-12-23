@@ -1226,7 +1226,8 @@ button.tbtn{cursor:pointer}
 .icn-hint{flex:1;font-size:13px;color:var(--muted)}
 .icn-sec{flex-direction:column;align-items:stretch!important;gap:8px!important}
 .icn-lb{font-size:12px;font-weight:800;color:var(--muted)}.icn-lb small{font-weight:600;margin-left:4px;opacity:.8}
-.icn-own{width:58px!important;flex:none!important;height:42px;padding:0 6px!important;text-align:center;font-size:18px;border-radius:12px}
+.icn-own.nm{width:58px!important;flex:none!important}
+.icn-own{height:42px;padding:0 6px!important;text-align:center;font-size:18px;border-radius:12px}
 .phg{display:flex;flex-wrap:wrap;gap:8px}
 .phg button{width:46px;height:46px;border-radius:50%;flex:none;overflow:hidden;background:var(--surface);-webkit-touch-callout:none}
 .phg .pha{border:2px dashed color-mix(in srgb,var(--fam) 55%,transparent);background:var(--bg);color:var(--fam);font-size:16px;font-weight:800;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -1715,7 +1716,7 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 #pop .wxp{font-family:Pretendard,sans-serif}
 #pop .wxp .wxc .l{color:var(--fg)}
 #pop .wxp .wxrw{border-top-color:color-mix(in srgb,var(--line) 70%,transparent);padding-top:16px;padding-bottom:16px}
-#pop .wxp .wxrw .k{font-size:13px;color:var(--muted);font-weight:600}
+#pop .wxp .wxrw .k{font-size:14px;color:var(--muted);font-weight:400}
 #pop .wxp .wxk{border-radius:20px}
 #pop .wxp .wxweb{display:none}
 #pop .wxp .wsrc{opacity:.7}
@@ -2125,3 +2126,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .adr .pl2 svg{vertical-align:-3px;margin-left:4px;color:var(--muted)}
 .tchip.otc .otb{display:inline-flex;align-items:center;justify-content:center}
 .mtips+.mtips{margin-top:10px}
+/* 요청 링 칸: 동그라미가 작아져도 근무 줄 높이는 다른 칸과 같게 → 기간 띠 · 메모 줄이 안 어긋남 */
+html:not([data-cal="fill"]) .cell[class*="rq-"]:not(.pers) .bwrap{height:calc(min(calc(max(30px,min(84cqw,44px,calc(100cqh - 68px)))*.84),calc((100cqw - 22px) / var(--tink,1))) + 2px)}
+.mtabs.fdt{overflow-x:auto;scrollbar-width:none;margin:4px -16px 6px;padding:0 16px}.mtabs.fdt::-webkit-scrollbar{display:none}.mtabs.fdt button{flex:none;white-space:nowrap}
+.rdall{flex:none;font-size:14px;font-weight:600;color:var(--muted);padding:10px 8px;margin:-10px 4px -10px 0;background:none}

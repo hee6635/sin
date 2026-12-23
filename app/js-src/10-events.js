@@ -598,7 +598,7 @@ document.addEventListener('click',e=>{
     case 'anc-keep':ancApply(true);break;
     case 'anc-all':ancApply(false);break;
     case 'anc-cancel':ancNew=null;closePop();openPatternPage();break;
-    case 'pat-undo-anchor':restoreAnchorBackup();break;
+    case 'pat-undo-anchor':if(patHold())break;restoreAnchorBackup();break;
     case 'pat-old-show':openPatOld();break;
     case 'pat-old-clear':if(confirm('이전 패턴 기록을 지울까요?\n지난 날짜 근무가 지금 패턴 기준으로 바뀌어요.')){S.patOld=[];save();render();openPatternPage();}break;
     case 'quickn':S.quickN=+t.dataset.v===4?4:+t.dataset.v===8?8:0;save();openPatternPage();break;
@@ -853,7 +853,7 @@ document.addEventListener('click',e=>{
     case 'ted-add':if(tEd.rows.length<TEAM_MAX)teamEdAdd();break;
     case 'ted-save':teamEdSave();break;
     case 'tdel':teamDel(Number(t.dataset.g));break;
-    case 'redo-onboard':closePage();startOnboarding({entry:'later'});break;
+    case 'redo-onboard':if(pageMode==='pattern'&&patHold())break;closePage();startOnboarding({entry:'later'});break;
     case 'mk-sched':if(pageMode)closePage();startOnboarding({entry:'later'});break;
     case 'comp-open':chOpen=true;openCompPage();break;
     case 'comp-add':{

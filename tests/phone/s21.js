@@ -18,12 +18,12 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  // 짧게 눌러서는 편집(끌기 아님)
  const pat0=await p.evaluate(()=>[...document.querySelectorAll('#pgrid .pc .badge')].map(e=>e.textContent.trim()).join(''));
  await drag('#pgrid .pc[data-i="0"]','#pgrid .pc[data-i="3"]');
- const pat1=(await S()).pattern.join('');
- console.log(pat0,'→',pat1);T('패턴 칸 끌어서 순서 바뀜(바로 저장)',pat0!==pat1&&pat1[3]===pat0[0]);
+ const same0=(await S()).pattern.join('')===pat0;await p.click('.patbar [data-act="pd-all"]');await p.waitForTimeout(200);const pat1=(await S()).pattern.join('');T('끌어도 정하기 전엔 저장 안 됨 (v0.245)',same0);
+ console.log(pat0,'→',pat1);T('패턴 칸 끌어서 순서 바뀜(처음부터)',pat0!==pat1&&pat1[3]===pat0[0]);
  T('칸 누르기는 그대로 팝업',await (async()=>{await p.click('#pgrid .pc[data-i="1"]');await p.waitForTimeout(250);const o=await p.$('#pop [data-act="pset"]');await p.click('#pop [data-act="pop-close"]');await p.waitForTimeout(200);return !!o;})());
  // 시작 날 바꾸기
  const old=await S();
- const curPat=old.pattern.slice(),oldPat=['주','야','휴','휴'],oldAnc=old.anchor;   // 옛 구간은 '패턴 화면에 들어올 때' 패턴(칸을 끌기 전)
+ const curPat=old.pattern.slice(),oldPat=curPat,oldAnc=old.anchor;   // v0.245 끌고 '처음부터'를 골랐으니 옛 구간도 그 패턴
  await p.evaluate(()=>{const i=document.getElementById('anchor');i.value='2026-10-10';i.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(300);
  T('확인창: 이 날부터 새 패턴 / 처음부터 전부',await p.evaluate(()=>!!document.querySelector('#pop [data-act="anc-keep"]')&&!!document.querySelector('#pop [data-act="anc-all"]')));
  await p.click('#pop [data-act="anc-keep"]');await p.waitForTimeout(400);
