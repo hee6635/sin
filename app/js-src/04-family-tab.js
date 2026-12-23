@@ -401,7 +401,7 @@ function manLabel(m,d){if(m.kind==='shift')return shiftLabel(famShift(m,d));cons
 const famLbl=m=>{if(famUsesTypes(m)){const t=famWorkType(famEra(m,new Date()));if(t&&t.name)return t.name;}return String((m&&m.label)||'').trim()||(m&&m.kind==='student'?'학교':m&&m.kind==='free'?'일정':'회사');};   // 가는 곳 이름 (v0.113: 바꿀 수 있음)
 const famLblCol=m=>m.kind==='student'?['#a3d4b5','#16301f']:['#b9c2ce','#1f2731'];   // 내 근무 색(--day)과 같은 진하기 → 칸 채우기에서도 보임
 // 가족 달력 칸 동그라미: 내 달력처럼 화면 모드(동그라미 · 칸 채우기 · 또렷하게)를 따라감. 쉬는 날 = 휴, 그 밖 = 가는 곳 첫 글자
-function ftBadge(t,cls,dot){const ab=ftAb(t),two=[...ab].length>1?' two':'';if(t.rest)return `<span class="badge r${two} ${cls||''}">${esc(ab)}${dot||''}</span>`;return `<span class="badge c${two} ${cls||''}" style="--tb:${okHex(t.color)?t.color:'#a3d4b5'};--tf:#1d2a22">${esc(ab)}${dot||''}</span>`;}
+function ftBadge(t,cls,dot){const pc=noPic(cls)?'':picOf(t);if(pc)return picBadge(pc,t,cls,dot);const ab=ftAb(t),two=[...ab].length>1?' two':'';if(t.rest)return `<span class="badge r${two} ${cls||''}">${esc(ab)}${dot||''}</span>`;return `<span class="badge c${two} ${cls||''}" style="--tb:${okHex(t.color)?t.color:'#a3d4b5'};--tf:#1d2a22">${esc(ab)}${dot||''}</span>`;}
 function manBadge(m,d,dot,cls){
   if(m.kind==='shift')return badge(famShift(m,d),cls||'',dot);
   return ftBadge(famTypeAt(m,d),cls,dot);

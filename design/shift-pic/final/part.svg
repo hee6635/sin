@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="단시간 / 파트">
+  <path d="M14.5 11h19M14.5 37h19" stroke="#0284C7" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M17 11v4.2c0 3.6 3.2 6.8 7 8.8 3.8-2 7-5.2 7-8.8V11" fill="none" stroke="#0284C7" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M17 37v-4.2c0-3.6 3.2-6.8 7-8.8 3.8 2 7 5.2 7 8.8V37" fill="none" stroke="#0284C7" stroke-width="2.8" stroke-linejoin="round"/>
+  <polygon points="19.5,14.5 28.5,14.5 24,19.8" fill="#0284C7"/>
+  <polygon points="19.2,34.5 28.8,34.5 24,28.8" fill="#0284C7"/>
+</svg>

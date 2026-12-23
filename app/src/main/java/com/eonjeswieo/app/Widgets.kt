@@ -584,6 +584,8 @@ object WidgetRenderer {
             val t = sArr?.optString(i, "") ?: ""
             if (t.isNotEmpty()) {
                 o.put("t", t)
+                val pc = p.optJSONObject("pm")?.optString(t, "") ?: ""
+                if (pc.isNotEmpty()) o.put("pc", pc)
                 val leg = tMap?.optJSONArray(t)
                 if (leg != null && leg.length() >= 2) { o.put("bg", leg.optString(0, "")); o.put("fg", leg.optString(1, "")) }
             }
@@ -810,7 +812,11 @@ object WidgetRenderer {
             cpaint.typeface = WFont.bold
             cpaint.textAlign = Paint.Align.CENTER
             cpaint.textSize = rad * 1.0f
-            if (fill) {   // 칸 채우기: 동그라미 없이 글자만 (일하는 날 = 근무 색을 진하게 · 쉬는 날 = 장미색)
+            val picD = if (big) Math.min(rad * 2f, cw - row.padX * 2f) else rad * 2.1f
+            val pic = ShiftPic.draw(cv, d.optString("pc", ""), cx, cyc, picD, bg.isEmpty(), night)   // v0.248 근무 그림
+            if (pic) {
+                cpaint.textSize = picD * 0.5f
+            } else if (fill) {   // 칸 채우기: 동그라미 없이 글자만 (일하는 날 = 근무 색을 진하게 · 쉬는 날 = 장미색)
                 cpaint.typeface = WFont.bold
                 cpaint.textSize = if (big) rad * 1.9f else rad * 1.12f   // "휴"도 근무 글자와 같은 크기
                 cpaint.color = if (bg.isNotEmpty()) (if (MonthRenderer.vivid || night) MonthRenderer.vividInk(MonthRenderer.inkOf(parseColor(bg, pal.pill), night), night) else MonthRenderer.mixRgb(MonthRenderer.inkOf(parseColor(bg, pal.pill), night), 0xFF000000.toInt(), 0.8f)) else MonthRenderer.restInk(true, night)
@@ -825,7 +831,7 @@ object WidgetRenderer {
                 cpaint.typeface = WFont.bold
                 cpaint.color = if (MonthRenderer.vivid) MonthRenderer.restInk(false, pal === DARK) else if (night) 0xFFE5484D.toInt() else 0xFFC23A5A.toInt()   // 휴무: 색 없이 붉은 글자
             }
-            cv.drawText(label, cx, cyc + cpaint.textSize * 0.36f, cpaint)
+            if (!pic) cv.drawText(label, cx, cyc + cpaint.textSize * 0.36f, cpaint)
             if (tomH > 0f) {
                 val tp2 = TextPaint(Paint.ANTI_ALIAS_FLAG)
                 tp2.typeface = WFont.med
@@ -837,7 +843,7 @@ object WidgetRenderer {
             if (d.optBoolean("ov", false)) {   // 근무를 바꾼 날: 붉은 점 — 칸 채우기는 글자 바로 왼쪽 (v0.161) · 동그라미는 동그라미 왼쪽
                 val dp = Paint(Paint.ANTI_ALIAS_FLAG)
                 dp.color = 0xFFE5322D.toInt()
-                val half = if (fill) cpaint.measureText(label) / 2f else rad
+                val half = if (pic) picD * 0.45f else if (fill) cpaint.measureText(label) / 2f else rad
                 val dx = Math.max(x0 + row.padX * 0.8f + 3.2f * dens, cx - half - 7f * dens)
                 cv.drawCircle(dx, cyc, 3.2f * dens, dp)
             }

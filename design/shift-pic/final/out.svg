@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="외근">
+  <path d="M12.5 22l3.8-8.2c.8-1.7 2.4-2.8 4.3-2.8h9.2c1.9 0 3.6 1.1 4.4 2.8l3.3 8.2h2.2c2.1 0 3.8 1.7 3.8 3.8v5.2c0 1.4-1.1 2.5-2.5 2.5H7c-1.4 0-2.5-1.1-2.5-2.5v-5.2c0-2.1 1.7-3.8 3.8-3.8h4.2z" fill="#45A863"/>
+  <path d="M16 21.5l2.6-5.8c.4-.9 1.3-1.5 2.3-1.5h7.8c1 0 1.9.6 2.3 1.5l2.3 5.8H16z" fill="#DDF5E4"/>
+  <circle cx="14.5" cy="33.5" r="4.6" fill="#2A6E3F"/>
+  <circle cx="14.5" cy="33.5" r="2" fill="#FFFFFF"/>
+  <circle cx="34" cy="33.5" r="4.6" fill="#2A6E3F"/>
+  <circle cx="34" cy="33.5" r="2" fill="#FFFFFF"/>
+</svg>

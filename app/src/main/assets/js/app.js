@@ -40,7 +40,7 @@ function famCleanSched(v){   // 가족 근무표 한 건 → 모양이 맞는 �
   if(!isObj(v)||!okDate(v.anchor))return null;
   const pat=(Array.isArray(v.pattern)?v.pattern:[]).slice(0,60).map(x=>cutTxt(x,6));
   const o={v:1,patternName:cutTxt(v.patternName,20),teamName:cutTxt(v.teamName,10),pattern:pat.length?pat:[''],anchor:v.anchor,types:[],overrides:{},holRest:!!v.holRest,updatedAt:+v.updatedAt||0};
-  (Array.isArray(v.types)?v.types:[]).slice(0,24).forEach(t=>{if(isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6)o.types.push({k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,12),color:safeColor(t.color,''),rest:!!t.rest});});
+  (Array.isArray(v.types)?v.types:[]).slice(0,24).forEach(t=>{if(isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6)o.types.push({k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,12),color:safeColor(t.color,''),rest:!!t.rest,...(PIC_N[t.pic]||t.pic==='-'?{pic:t.pic}:{})});});
   if(isObj(v.overrides)){let n=0;for(const k of Object.keys(v.overrides)){const x=v.overrides[k];if(okDate(k)&&typeof x==='string'&&x.length<=6&&n++<520)o.overrides[k]=x;}}
   if(isObj(v.wx)&&typeof v.wx.w==='string'&&/^\d{5}(\d{5})?$/.test(v.wx.w)){   // 출퇴근 날씨: 직장 지역 + 근무별 출퇴근 시각
     o.wx={w:v.wx.w,tm:{},...(typeof v.wx.h==='string'&&/^\d{5}(\d{5})?$/.test(v.wx.h)?{h:v.wx.h}:{})};
@@ -258,11 +258,30 @@ function tColors(t){
   const h=c.replace('#',''),R=parseInt(h.slice(0,2),16),G=parseInt(h.slice(2,4),16),B=parseInt(h.slice(4,6),16);
   return {bg:c,fg:(R*299+G*587+B*114)/1000>150?'#1f2328':'#ffffff'};
 }
+/* ---- 근무 그림 (v0.248 · 설정 › 화면 › 근무 표시 = 그림일 때만 · 기본은 글자) ----
+ * assets/shift/*.png 30개 (원본 design/shift-pic/final · 만들기 scripts/shift-pics.mjs) · 앱과 위젯이 같은 파일을 씀
+ * [번호, 이름, 저절로 짝지을 이름] 짝짓기는 위에서부터 — 고르는 창은 PIC_ORD 차례(자주 쓰는 것 먼저). t.pic: 직접 고른 그림 · '-' = 글자로 */
+const PICS=[['full','종일',/24 ?시간|종일|격일|풀타임|풀근무/],['early','조근',/조근|조출|새벽/],['half','반차',/반차|반오프|반휴|^반$/],['duty','당직',/당직|숙직|일직|^당$/],['duty2','당직 2',null],
+  ['extra','특근',/특근|휴일 ?근무|주말 ?근무|^특$/],['over','잔업',/잔업|추가 ?근무|연장/],['sub','대근',/대근|대체 ?근무|^대$/],['help','지원',/지원|파견/],
+  ['gong','공가',/공가|훈련|예비군|민방위|검진/],['sick','병가',/병가|^병$/],['event','경조',/경조/],['vac','연차',/연차|월차|연가|휴가|^연$/],
+  ['sleep','비번',/비번|수면|^비$/],['call','대기',/대기|온콜|호출|^콜$/],['keep','고정',/고정|킵|전담/],['want','신청',/신청|원티드/],
+  ['part','단시간',/단시간|파트|알바/],['home','재택',/재택|방문/],['clinic','외래',/외래/],['move','이송',/이송|구급/],['lab','연구',/연구|실험/],
+  ['out','외근',/외근|출장|^출$/],['edu','교육',/교육|연수|^교$/],['school','학교',/학교|유치원|어린이집/],
+  ['eve','오후',/오후|이브닝|중번|^오$|^e$|^eve$/],['mid','중간',/중간|미드|^m$|^mid$/],['night','야간',/야간|야근|나이트|심야|^야$|^n$|^night$/],['day','주간',/주간|데이|오전|^주$|^d$|^day$/],['off','휴무',/휴무|오프|지휴|보휴|대휴|휴일|쉬는|쉼|^휴$|^o$|^off$/]];
+const PIC_N=Object.assign(Object.create(null),Object.fromEntries(PICS.map(x=>[x[0],x[1]])));
+const PIC_ORD=['day','night','eve','mid','off','sleep','vac','half','duty','edu','sub','extra','over','early','full','call','keep','out','help','part','home','sick','event','gong','want','school','duty2','clinic','move','lab'];
+const picMem=Object.create(null);
+const picGuess=(k,name)=>{const s=String(name||k||'').trim().toLowerCase();if(picMem[s]===undefined){const h=PICS.find(x=>x[2]&&x[2].test(s));picMem[s]=h?h[0]:'';}return picMem[s];};
+const picOf=t=>!S||!S.shiftPic||!t||t.k===NONE_K||t.k===''?'':t.pic==='-'?'':PIC_N[t.pic]?t.pic:picGuess(t.k,t.name);
+const picImg=p=>`<img class="bpi" src="shift/${p}.png" alt="" decoding="sync" draggable="false">`;
+const picBadge=(p,t,extra,inner)=>`<span class="badge pic${t.rest?' r':''} ${extra||''}" role="img" aria-label="${esc(t.name||t.k)}">${picImg(p)}${inner||''}</span>`;
+const noPic=x=>/(^|\s)(xs|nopic)(\s|$)/.test(x||'');   // 아주 작은 칸(동료 근무표)은 글자 그대로
 /* 근무 동그라미 html. extra: 'sm' 등 추가 클래스 */
 function badge(k,extra,inner){
   if(k===NONE_K)return noneBadge(extra,inner);
   if(k==='')return `<span class="badge r ${extra||''} blankb">·${inner||''}</span>`;
-  const t=typeOf(k),c=tColors(t),two=String(k).length>2?' two three':String(k).length>1?' two':'';
+  const t=typeOf(k),pc=noPic(extra)?'':picOf(t);if(pc)return picBadge(pc,t,extra,inner);
+  const c=tColors(t),two=String(k).length>2?' two three':String(k).length>1?' two':'';
   if(!c)return `<span class="badge r${two} ${extra||''}">${esc(k)}${inner||''}</span>`;
   return `<span class="badge c${two} ${extra||''}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}${inner||''}</span>`;
 }
@@ -305,6 +324,7 @@ document.addEventListener('touchstart',()=>pf('손가락 닿음'),{capture:true,
 document.addEventListener('touchend',()=>pf('손가락 뗌'),{capture:true,passive:true});
 const KEY='eonjeswieo:v1', OLD_KEY='shiftcal:v9';
 const defaults=()=>({
+  shiftPic:false,          // v0.248 근무 표시: 글자(기본) · 그림
   calLook:'fill',          // v0.97 새로 설치하면 칸 채우기 (예전 사용자는 normalize 가 동그라미 그대로)
   onboarded:false,         // 처음 시작 설정을 마쳤는지
   myset:false,             // 내 근무표를 만들었는지 (아니면 가족에게 근무표를 올리지 않음 · 예전 사용자는 true)
@@ -399,6 +419,7 @@ function normalize(o){
 
   if(!Array.isArray(s.types))s.types=[];
   s.types=s.types.filter(t=>isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6).map(t=>Object.assign({},t,{k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,20),color:safeColor(t.color,''),rest:!!t.rest}));
+  s.types.forEach(t=>{if(t.pic!==undefined&&!PIC_N[t.pic]&&t.pic!=='-')delete t.pic;});s.shiftPic=!!(o&&o.shiftPic===true);
   if(!s.types.length)s.types=DEFAULT_TYPES();
   BUILTIN.forEach((k,i)=>{if(!s.types.some(t=>t.k===k))s.types.splice(i,0,DEFAULT_TYPES()[i]);});
   if(!Array.isArray(s.teamOffsets)||!s.teamOffsets.length||s.teamOffsets.length>8)s.teamOffsets=[6,4,0,2];
@@ -674,7 +695,7 @@ function widgetJson(){
       }else if(famUsesTypes(m)){const t=famTypeAt(m,d);key=ftAb(t);col=t.rest?[]:[okHex(t.color)?t.color:'#a3d4b5','#1d2a22'];}
       else if(memberOff(m,d)){key='휴';col=[];}
       else{key=m.kind==='student'?'학교':m.kind==='free'?'일정':'회사';col=['#d9dee5','#2b3340'];}
-      if(key&&!p.t[key])p.t[key]=col;
+      if(key&&!p.t[key]){p.t[key]=col;const pc=S.shiftPic?picOf(m.kind==='sched'?schType(m.sch,key):m.kind==='shift'?typeOf(key):famUsesTypes(m)?famTypeAt(m,d):{k:key,name:key}):'';if(pc)(p.pm=p.pm||{})[key]=pc;}
       p.s.push(key);
       if(m.kind==='sched'){const sk=schStk(m.sch,k).slice(0,4).map(stkD);if(sk.length)p.k[k]=sk;}
       // v0.134 위젯 날짜 창도 내 것처럼: 직접 추가한 가족 = 일정 · 스티커(체크) · 메모 · 날씨 / 근무표 올린 가족 = 날씨
@@ -693,7 +714,7 @@ function widgetJson(){
     });
     const rq0=rqRing((S.requests||[]).filter(r=>r.date===k&&(!r.srv||r.dir==='in')).map(r=>r.st==='applied'?{...r,st:'accepted'}:r)).slice(3),   // 요청 링 (한 달 위젯 · 칸 채우기 모양): ask · hold · ok · no — 달력과 같은 기준(답한 요청은 3일 뒤 사라짐)
       nfm=vm.filter(x=>x.shared&&!x.till&&x.text.trim()).length,   // 메모 줄 맨 앞 nfm 개가 가족 메모(♥) — 위젯이 연보라 칸으로 그림
-      base={k,w:d.getDay(),m:d.getMonth()+1,d:d.getDate(),ov:!pers&&S.ovDot!==false&&!!(S.overrides&&S.overrides[k]),hol:hol||'',...holPair(hol),t:(c||rest)?sh:'',...((c||rest)?{tn:String(typeOf(sh).name||sh).slice(0,5)}:{}),bg:c?cssHex(c.bg):'',fg:c?cssHex(c.fg):'',...(rq0?{rq:rq0}:{}),...(nfm?{nf:Math.min(nfm,4)}:{}),...(pl?{pl}:{}),...(pl?{mk:mk.join('')}:{}),...(wl1?{wl:1,wlr:{n:wlName(),c:wlCounts(k).map(([sc,n])=>`${sc.n} ${n}`).join(' · '),s:wlSecTexts(k)}}:{}),...(c&&!rest&&timesCustom(sh)?{wt:`${timesOf(sh).start}~${timesOf(sh).end}`,wn:shiftLabel(sh)}:{})};   // wt · wn: 근무 시간을 정해 둔 근무 날 — 위젯 날짜 창에 "주간 06:00~18:00"
+      base={k,w:d.getDay(),m:d.getMonth()+1,d:d.getDate(),ov:!pers&&S.ovDot!==false&&!!(S.overrides&&S.overrides[k]),hol:hol||'',...holPair(hol),t:(c||rest)?sh:'',...((c||rest)?{tn:String(typeOf(sh).name||sh).slice(0,5)}:{}),...((c||rest)&&picOf(typeOf(sh))?{pc:picOf(typeOf(sh))}:{}),bg:c?cssHex(c.bg):'',fg:c?cssHex(c.fg):'',...(rq0?{rq:rq0}:{}),...(nfm?{nf:Math.min(nfm,4)}:{}),...(pl?{pl}:{}),...(pl?{mk:mk.join('')}:{}),...(wl1?{wl:1,wlr:{n:wlName(),c:wlCounts(k).map(([sc,n])=>`${sc.n} ${n}`).join(' · '),s:wlSecTexts(k)}}:{}),...(c&&!rest&&timesCustom(sh)?{wt:`${timesOf(sh).start}~${timesOf(sh).end}`,wn:shiftLabel(sh)}:{})};   // wt · wn: 근무 시간을 정해 둔 근무 날 — 위젯 날짜 창에 "주간 06:00~18:00"
     if(i<-6||i>=14){const chf=compHol(k),anf=ddayHits(k);days.push({...base,far:i<-6?2:1,stk:stampsOn(k).slice(0,4).map(x=>{const o=mapStk(x);delete o.id;delete o.b;return o;}),ms:ml.slice(0,3+(pl?pl.length:0)).map(x=>String(x||'').slice(0,40)),...(mld.some(i=>i<3+(pl?pl.length:0))?{msd:mld.filter(i=>i<3+(pl?pl.length:0))}:{}),
       ...(fm.length?{fm}:{}),...(chf?{ch:String(chf).slice(0,30)}:{}),...(anf.length?{an:anf.slice(0,4).map(x=>(icoTxt(x.emoji||'⭐','⭐')+' '+x.name).slice(0,36))}:{})});continue;}   // 먼 날(지난 날 · 2주 뒤부터): 큰 창에는 스티커 · 메모를 안 싣고 앱에서 보게 함
     const sa=stampsOn(k).slice(0,12).map(mapStk);
@@ -1922,7 +1943,7 @@ function renderColleague(y0,m0){
   for(let i=1;i<=days;i++){
     const d=new Date(y,m,i),k=fmt(d),w=d.getDay(),hol=holName(k),ch=compHol(k);
     const cls=hol?'hol':ch?'chol':w===0?'sun':w===6?'sat':'';
-    h+=`<div class="crow ${k===tk?'today':''}"><div class="dt ${cls}" data-act="col-day" data-k="${k}">${i}.${DOW[w]}</div>${teamList().map((n,g)=>`<div class="${g===S.myTeam?'me':''}">${badge(teamShift(d,g),'sm')}</div>`).join('')}</div>`;
+    h+=`<div class="crow ${k===tk?'today':''}"><div class="dt ${cls}" data-act="col-day" data-k="${k}">${i}.${DOW[w]}</div>${teamList().map((n,g)=>`<div class="${g===S.myTeam?'me':''}">${badge(teamShift(d,g),'sm nopic')}</div>`).join('')}</div>`;
   }
   return `<div class="ctbl" style="--tc:${teamCount()}">${h}</div><div style="height:20px"></div>`;
 }
@@ -3761,7 +3782,7 @@ function manLabel(m,d){if(m.kind==='shift')return shiftLabel(famShift(m,d));cons
 const famLbl=m=>{if(famUsesTypes(m)){const t=famWorkType(famEra(m,new Date()));if(t&&t.name)return t.name;}return String((m&&m.label)||'').trim()||(m&&m.kind==='student'?'학교':m&&m.kind==='free'?'일정':'회사');};   // 가는 곳 이름 (v0.113: 바꿀 수 있음)
 const famLblCol=m=>m.kind==='student'?['#a3d4b5','#16301f']:['#b9c2ce','#1f2731'];   // 내 근무 색(--day)과 같은 진하기 → 칸 채우기에서도 보임
 // 가족 달력 칸 동그라미: 내 달력처럼 화면 모드(동그라미 · 칸 채우기 · 또렷하게)를 따라감. 쉬는 날 = 휴, 그 밖 = 가는 곳 첫 글자
-function ftBadge(t,cls,dot){const ab=ftAb(t),two=[...ab].length>1?' two':'';if(t.rest)return `<span class="badge r${two} ${cls||''}">${esc(ab)}${dot||''}</span>`;return `<span class="badge c${two} ${cls||''}" style="--tb:${okHex(t.color)?t.color:'#a3d4b5'};--tf:#1d2a22">${esc(ab)}${dot||''}</span>`;}
+function ftBadge(t,cls,dot){const pc=noPic(cls)?'':picOf(t);if(pc)return picBadge(pc,t,cls,dot);const ab=ftAb(t),two=[...ab].length>1?' two':'';if(t.rest)return `<span class="badge r${two} ${cls||''}">${esc(ab)}${dot||''}</span>`;return `<span class="badge c${two} ${cls||''}" style="--tb:${okHex(t.color)?t.color:'#a3d4b5'};--tf:#1d2a22">${esc(ab)}${dot||''}</span>`;}
 function manBadge(m,d,dot,cls){
   if(m.kind==='shift')return badge(famShift(m,d),cls||'',dot);
   return ftBadge(famTypeAt(m,d),cls,dot);
@@ -5106,11 +5127,19 @@ function filterTypePick(q){
   q=q.trim();
   document.querySelectorAll('#pkList .pk-i').forEach(b=>{b.style.display=!q||b.dataset.q.includes(q)?'':'none';});
 }
+// 근무 종류 고치기를 여는 값 (어디서 열어도 같은 것 · 무급 · 그림도 그대로)
+const typeDraftOf=x=>({isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest:!!x.rest,unpaid:!!x.unpaid,pic:x.pic||''});
 function typePreview(){
   const t=typeDraft,c=tColors(t),k=t.k||'?';
   if(t.k===NONE_K)return `<span id="tdPrev" class="badge r big nonb ph">없음</span>`;
+  const pc=picOf({k:t.k||'?',name:t.name,pic:t.pic});if(pc)return `<span id="tdPrev" class="badge pic big">${picImg(pc)}</span>`;
   const tw=k.length>2?' two three':'';
   return c?`<span id="tdPrev" class="badge c big${tw}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`:`<span id="tdPrev" class="badge r big${tw}">${esc(k)}</span>`;
+}
+// 그림 고르기 (근무 표시 = 그림일 때만): 이름과 맞는 그림이 맨 앞 · 옆으로 밀어서 봄
+function typePicRow(){
+  const t=typeDraft;if(!S.shiftPic||t.k===NONE_K)return '';const g=picGuess(t.k,t.name),on=picOf({k:t.k||'?',name:t.name,pic:t.pic}),L=g?[g,...PIC_ORD.filter(x=>x!==g)]:PIC_ORD;
+  return `<div class="lbl">그림</div><div class="picrow noswipe">${[...L.slice(0,1),'-',...L.slice(1)].map(x=>`<button class="${(x==='-'?'':x)===on?'on':''}" data-act="type-pic" data-v="${x}">${x==='-'?`<b>${esc(t.k||'가')}</b><small>글자</small>`:`${picImg(x)}<small>${PIC_N[x]}</small>`}</button>`).join('')}</div>`;
 }
 function openTypeEdit(){
   const t=typeDraft;
@@ -5133,19 +5162,20 @@ function openTypeEdit(){
     </div>
 ${!t.rest?(()=>{const d=timesOf(t.orig||t.k),s0=t.ts||d.start,e0=t.te||d.end;return `<div class="lbl">근무 시간</div>
       <div class="tdtm">${tpick('tdS',s0,'big')}<em>→</em>${tpick('tdE',e0,'big'+(tm2m(e0)<=tm2m(s0)?' nx':''))}</div><div class="tdtot">총 <b>${totH(s0,e0)}</b> 근무</div>`;})():''}
-    <div class="lbl">색</div>
+    ${typePicRow()}<div class="lbl">색</div>
     <div class="pal">
       <button class="sw0 ${!t.color?'on':''}" data-act="type-color" data-c="" title="색 없음(빨간 글자)">${esc(t.k&&t.k!==NONE_K?t.k:'휴')}</button>
       ${PALETTE.map(c=>`<button class="${t.color===c?'on':''}" data-act="type-color" data-c="${c}" style="background:${c}"></button>`).join('')}
     </div>${t.rest&&ad('stats')?`<div class="prow" style="padding:14px 0 0"><div class="pl2">무급</div><label class="sw"><input type="checkbox" id="tdUnpaid" ${t.unpaid?'checked':''}><i></i></label></div>`:''}`}
     ${t.isNew||BUILTIN.includes(t.orig)?'':`<button class="btn ghost danger" data-act="type-del" style="width:100%;margin-top:18px" ${used?'disabled':''}>${used?'근무표에서 쓰는 중이라 삭제할 수 없어요':'이 근무타입 삭제'}</button>`}`);
+  const r=document.querySelector('.picrow'),b=r&&r.querySelector('.on');if(b&&b.offsetLeft+b.offsetWidth>r.clientWidth)r.scrollLeft=b.offsetLeft-r.clientWidth/2+30;   // 고른 그림이 보이게
 }
 function saveType(){
   const t=typeDraft;if(!t)return;
   const k=(t.k||'').trim(),name=(t.name||'').trim()||k;
   if(!k){toast('달력에 보일 글자를 넣어주세요 (한글 2자 · 영문 3자)');return;}
   if(S.types.some(x=>x.k===k&&x.k!==t.orig)){toast('이미 있는 글자예요');return;}
-  const item={k,name,color:t.color,rest:!!t.rest,...(t.rest&&t.unpaid?{unpaid:true}:{})};
+  const item={k,name,color:t.color,rest:!!t.rest,...(t.rest&&t.unpaid?{unpaid:true}:{}),...(t.pic?{pic:t.pic}:{})};
   if(t.isNew)item.noGuess=true;   // 새 타입은 이름으로 주/야를 맞히지 않고 모두 같은 기본값(아침 출근)으로 시작
   if(t.isNew){
     S.types.push(item);typeDraft=null;
@@ -5184,7 +5214,7 @@ document.addEventListener('pointerdown',e=>{
     if(b.dataset.hold==='type-edit'){
       const x=typeOf(b.dataset.s);
       typeReturn=b.dataset.ret||'day';
-      typeDraft={isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest:!!x.rest,unpaid:!!x.unpaid};
+      typeDraft=typeDraftOf(x);
       openTypeEdit();
     }else if(b.dataset.hold==='memo'){
       openMemoMenu(b.dataset.mid);
@@ -5469,6 +5499,7 @@ function openLookPage(){   // v0.146 새 모양
     <div class="pg-cap">달력</div>
     <div class="pg-sec">
       ${npRow('grid','달력 모양',seg([['circle','동그라미'],['fill','칸 채우기']],S.calLook==='fill'?'fill':'circle','callook'))}
+      ${npRow('image','근무 표시',seg([['0','글자'],['1','그림']],S.shiftPic?'1':'0','shiftpic'))}
       <div class="prow pcol tdc-line"><div class="pl2" style="display:flex;align-items:center;gap:12px"><span class="npi">${npi('circle-dot')}</span>오늘 표시</div>${todayColorRow()}</div>
       ${npRow('calendar','주 시작',seg([[0,'일'],[1,'월']],S.weekStart===1?1:0,'weekstart'))}
     </div>
@@ -6739,7 +6770,7 @@ let patTmOpen=false;
 function openPatTimes(back){   // v0.109: 근무 시간은 근무타입 편집 창 — 지금(또는 다음) 근무의 편집 창을 바로 엶
   const d=new Date();let k=shiftOf(d);for(let i=0;i<14&&isRest(k);i++)k=shiftOf(addDays(d,i+1));
   const wt=workTypes(),x=!isRest(k)?typeOf(k):wt[0];if(!x){openPatternPage();return;}
-  typeReturn='time';typeDraft={isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest:!!x.rest};openTypeEdit();
+  typeReturn='time';typeDraft=typeDraftOf(x);openTypeEdit();
 }
 function patTimesHtml(){
   const wt=workTypes();if(!wt.length||!S.myset)return '';
@@ -6940,7 +6971,7 @@ function exportBad(){
   if(hasBridge('shareFile')){try{window.AndroidBridge.shareFile(name,raw);return;}catch(e){}}
   toast('앱에서만 보낼 수 있어요');
 }
-const BACKUP_KEYS=['stzMode','ovDot','chLog','famAlias','onboarded','myset','noPat','addons','pattern','anchor','patOld','overrides','memos','alarms','tune','calLook','todayLook','todayColor','requests','board','syncSettings','pay','myTeam','teamOffsets','teamStyle','teamNames','holRest','shareMemo','patternName','types','ddays','companyHols','compHolAsHoliday','memoColors','fontScale','theme','bg','showBand','personal','pers','widget','weekStart','memoLines','quickN','patWeek','myEmo','famWk','seenVer','lastMemoColor','shiftTimes','status','family','famCheer','togOff','famDayToo','stamps','icons','wx','ot','salary'];
+const BACKUP_KEYS=['shiftPic','stzMode','ovDot','chLog','famAlias','onboarded','myset','noPat','addons','pattern','anchor','patOld','overrides','memos','alarms','tune','calLook','todayLook','todayColor','requests','board','syncSettings','pay','myTeam','teamOffsets','teamStyle','teamNames','holRest','shareMemo','patternName','types','ddays','companyHols','compHolAsHoliday','memoColors','fontScale','theme','bg','showBand','personal','pers','widget','weekStart','memoLines','quickN','patWeek','myEmo','famWk','seenVer','lastMemoColor','shiftTimes','status','family','famCheer','togOff','famDayToo','stamps','icons','wx','ot','salary'];
 function backupData(){const data={app:'eonjeswieo',ver:4,at:new Date().toISOString()};BACKUP_KEYS.forEach(k=>{data[k]=S[k];});if(S.wlog&&S.wlog.backup)data.wlog=S.wlog;try{const h=wxHist();if(Object.keys(h).length)data.wxh=h;}catch(e){}return data;}   // v0.127 지난 날 날씨 기록도   // 업무 일지는 "백업에 넣기"를 켠 사람만
 function backupMeta(){
   let mc=0;Object.values(S.memos).forEach(l=>mc+=l.length);
@@ -7933,8 +7964,9 @@ document.addEventListener('click',e=>{
       break;}
     case 'type-new':typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};openTypeEdit();break;
     case 'type-new-page':typeReturn='page';typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};openTypeEdit();break;
-    case 'type-edit-page':{typeReturn='page';const x=typeOf(t.dataset.s);typeDraft={isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest:!!x.rest};openTypeEdit();break;}
+    case 'type-edit-page':{typeReturn='page';const x=typeOf(t.dataset.s);typeDraft=typeDraftOf(x);openTypeEdit();break;}
     case 'type-color':if(typeDraft){typeDraft.color=t.dataset.c;openTypeEdit();}break;
+    case 'type-pic':if(typeDraft){const g=picGuess(typeDraft.k,typeDraft.name),v=t.dataset.v;typeDraft.pic=v===g||(v==='-'&&!g)?'':v;const y=(document.querySelector('.picrow')||{}).scrollLeft||0;openTypeEdit();const r=document.querySelector('.picrow');if(r)r.scrollLeft=y;}break;
     case 'type-kind':if(typeDraft){typeDraft.rest=t.dataset.v==='1';openTypeEdit();}break;
     case 'type-save':saveType();break;
     case 'type-del':deleteType();break;
@@ -8210,6 +8242,7 @@ document.addEventListener('click',e=>{
     case 'todaycolor':S.todayColor=t.dataset.v==='shift'?'shift':/^#[0-9a-f]{6}$/i.test(t.dataset.v||'')?t.dataset.v:'';save();applyTune();if(pageMode==='tune')openTunePage();else{render();lookRefresh();}break;
     case 'todaylook':S.todayLook=['a','b','c','d'].includes(t.dataset.v)?t.dataset.v:'b';save();applyTune();if(pageMode==='tune')openTunePage();else lookRefresh();break;
     case 'tn-wk':tnWeek=Math.max(0,Math.min(tnRows-1,(tnWeek==null?tnBest:tnWeek)+(+t.dataset.d||0)));tunePrev();break;
+    case 'shiftpic':S.shiftPic=t.dataset.v==='1';save();render();lookRefresh();break;
     case 'callook':S.calLook=t.dataset.v==='fill'?'fill':'circle';save();applyTune();if(pageMode==='tune')openTunePage();else{render();lookRefresh();}break;
     case 'tune-open':pageBack=pageMode==='look'?openLookPage:null;openTunePage();break;
     case 'tune-reset':tuneDraft=tuneAll(null);applyTune();openTunePage();toast('처음 값으로 돌렸어요 · 저장해야 반영돼요');break;
@@ -8464,7 +8497,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='joinCode'){const n=famNorm(t.value).slice(0,8);t.value=n.length>4?n.slice(0,4)+'-'+n.slice(4):n;}
   else if((t.id==='piText'||t.id==='piTitle')&&piEd){const n=piTarget();if(n){piPull();const sg=$('#piSug');if(sg)sg.innerHTML=piSug(n);}}
   else if(t.id==='tdK'&&typeDraft){typeDraft.k=kCut(t.value);if(t.value.trim()!==typeDraft.k)t.value=typeDraft.k;const pv=$('#tdPrev');if(pv)pv.outerHTML=typePreview();const w0=document.querySelector('.pal .sw0');if(w0)w0.textContent=typeDraft.k||'휴';}   // 흰 바탕(색 없음) 칸에도 내가 쓴 글자
-  else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;}
+  else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;if(S.shiftPic){const pv=$('#tdPrev'),r=$('.picrow');if(pv)pv.outerHTML=typePreview();if(r)r.outerHTML=typePicRow().replace(/^<div class="lbl">그림<\/div>/,'');}}   // 이름과 맞는 그림이 바로 바뀜
   else if(t.dataset&&t.dataset.obn&&ob){const v=kCut(t.value);if(t.dataset.obn==='r')ob.rk=v;else ob.wk[+t.dataset.obn.slice(1)]=v;}
   else if(t.id==='typeSearch'){filterTypePick(t.value);}
   else if(t.id==='rqm'){reqDraft.msg=t.value;}
@@ -8931,7 +8964,7 @@ function famPayload(){
   const ks=Object.keys(ov);if(ks.length>500)ks.slice(0,ks.length-500).forEach(k=>delete ov[k]);
   return {v:1,patternName:String(S.patternName||'교대근무').slice(0,20),teamName:String(S.noPat?'':(myTeamLabel()||'')).slice(0,10),
     pattern:S.noPat?['']:S.pattern.slice(0,60).map(String),anchor:String(S.anchor),
-    types:(S.types||[]).slice(0,24).map(t=>({k:String(t.k),name:String(t.name||t.k).slice(0,12),color:String(t.color||''),rest:!!t.rest})),
+    types:(S.types||[]).slice(0,24).map(t=>({k:String(t.k),name:String(t.name||t.k).slice(0,12),color:String(t.color||''),rest:!!t.rest,...(PIC_N[t.pic]||t.pic==='-'?{pic:t.pic}:{})})),
     overrides:ov,holRest:!!S.holRest,...(S.link&&S.link.stk?famStkPayload():{}),...(wxShare()?{wx:wxShare()}:{}),...famTimesPayload()};
 }
 // 내 근무 시간(근무 종류별) + ⏱ 연장으로 바꾼 날의 실제 시각(어제 ~ 60일 뒤) — 가족 탭 "몇 시 끝" · 가족 날씨용
@@ -9345,7 +9378,8 @@ const stampIconD=(d,n,px)=>d.k==='p'?pillSvg(d.t,n,px,d.c,({r:'round',t:'tab',d:
 function schBadge(sch,k,extra,inner){
   if(k===NONE_K)return noneBadge(extra,inner);
   if(k==='')return `<span class="badge r ${extra||''} blankb">·${inner||''}</span>`;
-  const t=schType(sch,k),c=tColors(t),two=String(k).length>2?' two three':String(k).length>1?' two':'';
+  const t=schType(sch,k),pc=noPic(extra)?'':picOf(t);if(pc)return picBadge(pc,t,extra,inner);
+  const c=tColors(t),two=String(k).length>2?' two three':String(k).length>1?' two':'';
   if(!c)return `<span class="badge r${two} ${extra||''}">${esc(k)}${inner||''}</span>`;
   return `<span class="badge c${two} ${extra||''}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}${inner||''}</span>`;
 }

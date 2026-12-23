@@ -1058,11 +1058,19 @@ function filterTypePick(q){
   q=q.trim();
   document.querySelectorAll('#pkList .pk-i').forEach(b=>{b.style.display=!q||b.dataset.q.includes(q)?'':'none';});
 }
+// 근무 종류 고치기를 여는 값 (어디서 열어도 같은 것 · 무급 · 그림도 그대로)
+const typeDraftOf=x=>({isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest:!!x.rest,unpaid:!!x.unpaid,pic:x.pic||''});
 function typePreview(){
   const t=typeDraft,c=tColors(t),k=t.k||'?';
   if(t.k===NONE_K)return `<span id="tdPrev" class="badge r big nonb ph">없음</span>`;
+  const pc=picOf({k:t.k||'?',name:t.name,pic:t.pic});if(pc)return `<span id="tdPrev" class="badge pic big">${picImg(pc)}</span>`;
   const tw=k.length>2?' two three':'';
   return c?`<span id="tdPrev" class="badge c big${tw}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`:`<span id="tdPrev" class="badge r big${tw}">${esc(k)}</span>`;
+}
+// 그림 고르기 (근무 표시 = 그림일 때만): 이름과 맞는 그림이 맨 앞 · 옆으로 밀어서 봄
+function typePicRow(){
+  const t=typeDraft;if(!S.shiftPic||t.k===NONE_K)return '';const g=picGuess(t.k,t.name),on=picOf({k:t.k||'?',name:t.name,pic:t.pic}),L=g?[g,...PIC_ORD.filter(x=>x!==g)]:PIC_ORD;
+  return `<div class="lbl">그림</div><div class="picrow noswipe">${[...L.slice(0,1),'-',...L.slice(1)].map(x=>`<button class="${(x==='-'?'':x)===on?'on':''}" data-act="type-pic" data-v="${x}">${x==='-'?`<b>${esc(t.k||'가')}</b><small>글자</small>`:`${picImg(x)}<small>${PIC_N[x]}</small>`}</button>`).join('')}</div>`;
 }
 function openTypeEdit(){
   const t=typeDraft;
@@ -1085,19 +1093,20 @@ function openTypeEdit(){
     </div>
 ${!t.rest?(()=>{const d=timesOf(t.orig||t.k),s0=t.ts||d.start,e0=t.te||d.end;return `<div class="lbl">근무 시간</div>
       <div class="tdtm">${tpick('tdS',s0,'big')}<em>→</em>${tpick('tdE',e0,'big'+(tm2m(e0)<=tm2m(s0)?' nx':''))}</div><div class="tdtot">총 <b>${totH(s0,e0)}</b> 근무</div>`;})():''}
-    <div class="lbl">색</div>
+    ${typePicRow()}<div class="lbl">색</div>
     <div class="pal">
       <button class="sw0 ${!t.color?'on':''}" data-act="type-color" data-c="" title="색 없음(빨간 글자)">${esc(t.k&&t.k!==NONE_K?t.k:'휴')}</button>
       ${PALETTE.map(c=>`<button class="${t.color===c?'on':''}" data-act="type-color" data-c="${c}" style="background:${c}"></button>`).join('')}
     </div>${t.rest&&ad('stats')?`<div class="prow" style="padding:14px 0 0"><div class="pl2">무급</div><label class="sw"><input type="checkbox" id="tdUnpaid" ${t.unpaid?'checked':''}><i></i></label></div>`:''}`}
     ${t.isNew||BUILTIN.includes(t.orig)?'':`<button class="btn ghost danger" data-act="type-del" style="width:100%;margin-top:18px" ${used?'disabled':''}>${used?'근무표에서 쓰는 중이라 삭제할 수 없어요':'이 근무타입 삭제'}</button>`}`);
+  const r=document.querySelector('.picrow'),b=r&&r.querySelector('.on');if(b&&b.offsetLeft+b.offsetWidth>r.clientWidth)r.scrollLeft=b.offsetLeft-r.clientWidth/2+30;   // 고른 그림이 보이게
 }
 function saveType(){
   const t=typeDraft;if(!t)return;
   const k=(t.k||'').trim(),name=(t.name||'').trim()||k;
   if(!k){toast('달력에 보일 글자를 넣어주세요 (한글 2자 · 영문 3자)');return;}
   if(S.types.some(x=>x.k===k&&x.k!==t.orig)){toast('이미 있는 글자예요');return;}
-  const item={k,name,color:t.color,rest:!!t.rest,...(t.rest&&t.unpaid?{unpaid:true}:{})};
+  const item={k,name,color:t.color,rest:!!t.rest,...(t.rest&&t.unpaid?{unpaid:true}:{}),...(t.pic?{pic:t.pic}:{})};
   if(t.isNew)item.noGuess=true;   // 새 타입은 이름으로 주/야를 맞히지 않고 모두 같은 기본값(아침 출근)으로 시작
   if(t.isNew){
     S.types.push(item);typeDraft=null;
@@ -1136,7 +1145,7 @@ document.addEventListener('pointerdown',e=>{
     if(b.dataset.hold==='type-edit'){
       const x=typeOf(b.dataset.s);
       typeReturn=b.dataset.ret||'day';
-      typeDraft={isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest:!!x.rest,unpaid:!!x.unpaid};
+      typeDraft=typeDraftOf(x);
       openTypeEdit();
     }else if(b.dataset.hold==='memo'){
       openMemoMenu(b.dataset.mid);

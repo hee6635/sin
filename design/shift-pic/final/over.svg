@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="연장 / 추가">
+  <circle cx="22" cy="24" r="12.5" fill="none" stroke="#D98218" stroke-width="3"/>
+  <path d="M22 16.5V24l5.2 3.2" fill="none" stroke="#D98218" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="33.5" cy="33.5" r="7.5" fill="#FFFFFF" stroke="#D98218" stroke-width="2.4"/>
+  <path d="M33.5 29.8v7.4M29.8 33.5h7.4" stroke="#D98218" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

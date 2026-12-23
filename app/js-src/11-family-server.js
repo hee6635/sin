@@ -362,7 +362,7 @@ function famPayload(){
   const ks=Object.keys(ov);if(ks.length>500)ks.slice(0,ks.length-500).forEach(k=>delete ov[k]);
   return {v:1,patternName:String(S.patternName||'교대근무').slice(0,20),teamName:String(S.noPat?'':(myTeamLabel()||'')).slice(0,10),
     pattern:S.noPat?['']:S.pattern.slice(0,60).map(String),anchor:String(S.anchor),
-    types:(S.types||[]).slice(0,24).map(t=>({k:String(t.k),name:String(t.name||t.k).slice(0,12),color:String(t.color||''),rest:!!t.rest})),
+    types:(S.types||[]).slice(0,24).map(t=>({k:String(t.k),name:String(t.name||t.k).slice(0,12),color:String(t.color||''),rest:!!t.rest,...(PIC_N[t.pic]||t.pic==='-'?{pic:t.pic}:{})})),
     overrides:ov,holRest:!!S.holRest,...(S.link&&S.link.stk?famStkPayload():{}),...(wxShare()?{wx:wxShare()}:{}),...famTimesPayload()};
 }
 // 내 근무 시간(근무 종류별) + ⏱ 연장으로 바꾼 날의 실제 시각(어제 ~ 60일 뒤) — 가족 탭 "몇 시 끝" · 가족 날씨용
@@ -776,7 +776,8 @@ const stampIconD=(d,n,px)=>d.k==='p'?pillSvg(d.t,n,px,d.c,({r:'round',t:'tab',d:
 function schBadge(sch,k,extra,inner){
   if(k===NONE_K)return noneBadge(extra,inner);
   if(k==='')return `<span class="badge r ${extra||''} blankb">·${inner||''}</span>`;
-  const t=schType(sch,k),c=tColors(t),two=String(k).length>2?' two three':String(k).length>1?' two':'';
+  const t=schType(sch,k),pc=noPic(extra)?'':picOf(t);if(pc)return picBadge(pc,t,extra,inner);
+  const c=tColors(t),two=String(k).length>2?' two three':String(k).length>1?' two':'';
   if(!c)return `<span class="badge r${two} ${extra||''}">${esc(k)}${inner||''}</span>`;
   return `<span class="badge c${two} ${extra||''}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}${inner||''}</span>`;
 }

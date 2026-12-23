@@ -730,7 +730,7 @@ function renderColleague(y0,m0){
   for(let i=1;i<=days;i++){
     const d=new Date(y,m,i),k=fmt(d),w=d.getDay(),hol=holName(k),ch=compHol(k);
     const cls=hol?'hol':ch?'chol':w===0?'sun':w===6?'sat':'';
-    h+=`<div class="crow ${k===tk?'today':''}"><div class="dt ${cls}" data-act="col-day" data-k="${k}">${i}.${DOW[w]}</div>${teamList().map((n,g)=>`<div class="${g===S.myTeam?'me':''}">${badge(teamShift(d,g),'sm')}</div>`).join('')}</div>`;
+    h+=`<div class="crow ${k===tk?'today':''}"><div class="dt ${cls}" data-act="col-day" data-k="${k}">${i}.${DOW[w]}</div>${teamList().map((n,g)=>`<div class="${g===S.myTeam?'me':''}">${badge(teamShift(d,g),'sm nopic')}</div>`).join('')}</div>`;
   }
   return `<div class="ctbl" style="--tc:${teamCount()}">${h}</div><div style="height:20px"></div>`;
 }

@@ -254,6 +254,7 @@ function openLookPage(){   // v0.146 새 모양
     <div class="pg-cap">달력</div>
     <div class="pg-sec">
       ${npRow('grid','달력 모양',seg([['circle','동그라미'],['fill','칸 채우기']],S.calLook==='fill'?'fill':'circle','callook'))}
+      ${npRow('image','근무 표시',seg([['0','글자'],['1','그림']],S.shiftPic?'1':'0','shiftpic'))}
       <div class="prow pcol tdc-line"><div class="pl2" style="display:flex;align-items:center;gap:12px"><span class="npi">${npi('circle-dot')}</span>오늘 표시</div>${todayColorRow()}</div>
       ${npRow('calendar','주 시작',seg([[0,'일'],[1,'월']],S.weekStart===1?1:0,'weekstart'))}
     </div>

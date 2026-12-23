@@ -13,6 +13,22 @@ import javax.imageio.ImageIO
 
 private var fails = 0
 
+/** 근무 그림(assets/shift): 컴퓨터에는 안드로이드 AssetManager 가 없어서 파일을 바로 읽어 넣어 줌 */
+private fun loadPics() {
+    val dir = File(System.getProperty("assets", "app/src/main/assets"), "shift")
+    val o = Class.forName("com.eonjeswieo.app.ShiftPic")
+    val self = o.getField("INSTANCE").get(null)
+    @Suppress("UNCHECKED_CAST")
+    val mem = o.getDeclaredField("mem").apply { isAccessible = true }.get(self) as HashMap<String, Bitmap?>
+    dir.listFiles()?.filter { it.name.endsWith(".png") }?.forEach { f ->
+        val im = ImageIO.read(f)
+        val b = Bitmap.createBitmap(im.width, im.height, Bitmap.Config.ARGB_8888)
+        val dst = b.javaClass.getField("img").get(b) as BufferedImage
+        dst.createGraphics().drawImage(im, 0, 0, null)
+        mem[f.name.removeSuffix(".png")] = b
+    }
+}
+
 private fun render(data: JSONObject, name: String, wDp: Int, hDp: Int, offset: Int, who: Int, dark: Boolean, out: File): Boolean {
     val u = 2.75f
     return try {
@@ -133,6 +149,7 @@ private fun small(data: JSONObject, name: String, wDp: Int, hDp: Int, count: Int
 }
 
 fun main(args: Array<String>) {
+    loadPics()
     com.eonjeswieo.app.WFont.reg = android.graphics.Typeface.createFromAsset(null, "fonts/w_r.ttf")   // v0.150 위젯 글꼴 Pretendard
     com.eonjeswieo.app.WFont.med = android.graphics.Typeface.createFromAsset(null, "fonts/w_m.ttf")
     com.eonjeswieo.app.WFont.bold = android.graphics.Typeface.createFromAsset(null, "fonts/w_b.ttf")

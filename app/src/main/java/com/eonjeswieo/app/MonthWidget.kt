@@ -244,7 +244,9 @@ object MonthRenderer {
         /** 근무 요청 링: "" · ask(답할 요청) · hold(보류) · ok(승인) · no(거절) */
         val rq: String,
         /** 메모 줄 맨 앞 nf 개가 가족 메모 (가족 달력 보기에서는 전부) */
-        val nf: Int
+        val nf: Int,
+        /** 근무 그림 이름 (글자로 볼 때는 빈 글자) */
+        val pic: String = ""
     )
 
     /** 모양 조정(앱 숨은 화면)에서 정한 배율 · 위치: 위젯 가로 폭이 440dp 보다 좁으면 "커버" 값 · 넓으면 "안쪽" 값. 없으면 전부 기본(1 · 0) */
@@ -298,9 +300,11 @@ object MonthRenderer {
             var memos: List<String> = emptyList()
             var rq = ""
             var nf = 0
+            var pic = ""
             if (d != null) {
                 if (person == null) {
                     shift = d.optString("t", "")
+                    pic = d.optString("pc", "")
                     val bgs = d.optString("bg", "")
                     if (shift.isNotEmpty()) {
                         if (bgs.isNotEmpty()) {
@@ -322,6 +326,7 @@ object MonthRenderer {
                     val leg = if (k2.isNotEmpty()) tMap?.optJSONArray(k2) else null
                     if (leg != null) {
                         shift = k2
+                        pic = person.optJSONObject("pm")?.optString(k2, "") ?: ""
                         if (leg.length() >= 2) {
                             circle = true
                             bg = WidgetRenderer.parseColor(leg.optString(0, ""), pal.pill)
@@ -343,7 +348,7 @@ object MonthRenderer {
                     nf = ml.size
                 }
             }
-            out.add(Info(key, cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.DAY_OF_WEEK) - 1, cal.get(Calendar.MONTH) == grid.month0, d, shift, circle, rest, bg, fg, ov, stk, memos, rq, nf))
+            out.add(Info(key, cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.DAY_OF_WEEK) - 1, cal.get(Calendar.MONTH) == grid.month0, d, shift, circle, rest, bg, fg, ov, stk, memos, rq, nf, pic))
             cal.add(Calendar.DAY_OF_MONTH, 1)
         }
         return out
@@ -1128,8 +1133,11 @@ object MonthRenderer {
             val rad = plan.circleD / 2f
             paint.typeface = WFont.bold
             paint.textAlign = Paint.Align.CENTER
-            var circR = 0f   // v0.184 동그라미 모양: 근무 동그라미 반지름 (빨간 점을 그 바로 왼쪽에)
-            if (f.circle) {
+            val picD = Math.min(Math.min(rad * 2.2f * tn.ink, rad * 2.5f), cw - 16f * u)
+            val pic = ShiftPic.draw(cv, f.pic, cx, cy, picD, f.rest, night)   // v0.248 근무 그림
+            var circR = if (pic) picD * 0.45f else 0f   // v0.184 동그라미 모양: 근무 동그라미 반지름 (빨간 점을 그 바로 왼쪽에)
+            if (pic) {
+            } else if (f.circle) {
                 if (fill) {   // 칸 채우기: 동그라미 없이 근무 색을 진하게 한 글자
                     paint.color = if (vivid || night) vividInk(inkOf(f.bg, night), night) else mixRgb(inkOf(f.bg, night), 0xFF000000.toInt(), 0.8f)
                     paint.typeface = WFont.bold
@@ -1151,7 +1159,7 @@ object MonthRenderer {
                 paint.textSize = (if (fill) rad * 1.12f else rad * 1.24f) * tn.ink   // v0.97 칸 채우기: "휴"도 근무 글자와 같은 크기
                 fitText(paint, f.shift, plan.circleD * (if (fill) 0.9f else 1.1f) * tn.ink)
             }
-            cv.drawText(f.shift, cx, cy + paint.textSize * 0.36f, paint)
+            if (!pic) cv.drawText(f.shift, cx, cy + paint.textSize * 0.36f, paint)
             if (f.rq.isNotEmpty()) {   // 근무 요청 링 (답할 요청 주황 · 보류 청록 · 승인 초록 · 거절 빨강 — 앱 달력과 같은 색)
                 val rp = Paint(Paint.ANTI_ALIAS_FLAG)
                 rp.style = Paint.Style.STROKE

@@ -2240,3 +2240,16 @@ html:not([data-cal="fill"]) .cell[class*="rq-"]:not(.pers) .bwrap{height:calc(mi
 .fhd .dft b{font-weight:800;letter-spacing:-.02em}.fhd .sh-pill{flex:none;max-width:58%;min-height:38px;overflow:hidden}
 #sheet.fold .dsbody{min-height:0;padding-top:2px}#sheet.fold .shsec{margin-top:0}#sheet.fold .shsec.open{margin-bottom:12px}
 @media (prefers-reduced-motion:reduce){#app #sheet.fold,#app.fold .calwrap .grid,#app.fold .calwrap::before,#app.fold .calwrap::after{transition:none!important}}
+
+/* ---- v0.248 근무 그림 ---- */
+.badge.pic,.badge.pic.r{background:none!important;border-radius:50%;filter:none!important}
+.badge.pic>.bpi{width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}
+.badge.pic.tc{opacity:.9}.tchip.on .badge.pic.tc{opacity:1}
+.badge.pic.big{width:72px;height:72px}
+html[data-theme="dark"] .bpi{filter:brightness(1.18)}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]) .bpi{filter:brightness(1.18)}}
+.picrow{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:60px;gap:8px 6px;overflow-x:auto;margin:0 -16px;padding:3px 16px 4px;scrollbar-width:none}
+.picrow button{height:66px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--surface)}
+.picrow .bpi{width:32px;height:32px}.picrow b{height:32px;display:grid;place-items:center;font-size:16px;font-weight:700}
+.picrow small{font-size:11.5px;color:var(--muted);line-height:1.2}
+.picrow button.on{background:var(--bg);box-shadow:inset 0 0 0 2px var(--accent)}.picrow button.on small{color:var(--accent);font-weight:700}

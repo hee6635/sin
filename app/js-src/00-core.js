@@ -40,7 +40,7 @@ function famCleanSched(v){   // 가족 근무표 한 건 → 모양이 맞는 �
   if(!isObj(v)||!okDate(v.anchor))return null;
   const pat=(Array.isArray(v.pattern)?v.pattern:[]).slice(0,60).map(x=>cutTxt(x,6));
   const o={v:1,patternName:cutTxt(v.patternName,20),teamName:cutTxt(v.teamName,10),pattern:pat.length?pat:[''],anchor:v.anchor,types:[],overrides:{},holRest:!!v.holRest,updatedAt:+v.updatedAt||0};
-  (Array.isArray(v.types)?v.types:[]).slice(0,24).forEach(t=>{if(isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6)o.types.push({k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,12),color:safeColor(t.color,''),rest:!!t.rest});});
+  (Array.isArray(v.types)?v.types:[]).slice(0,24).forEach(t=>{if(isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6)o.types.push({k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,12),color:safeColor(t.color,''),rest:!!t.rest,...(PIC_N[t.pic]||t.pic==='-'?{pic:t.pic}:{})});});
   if(isObj(v.overrides)){let n=0;for(const k of Object.keys(v.overrides)){const x=v.overrides[k];if(okDate(k)&&typeof x==='string'&&x.length<=6&&n++<520)o.overrides[k]=x;}}
   if(isObj(v.wx)&&typeof v.wx.w==='string'&&/^\d{5}(\d{5})?$/.test(v.wx.w)){   // 출퇴근 날씨: 직장 지역 + 근무별 출퇴근 시각
     o.wx={w:v.wx.w,tm:{},...(typeof v.wx.h==='string'&&/^\d{5}(\d{5})?$/.test(v.wx.h)?{h:v.wx.h}:{})};
@@ -258,11 +258,30 @@ function tColors(t){
   const h=c.replace('#',''),R=parseInt(h.slice(0,2),16),G=parseInt(h.slice(2,4),16),B=parseInt(h.slice(4,6),16);
   return {bg:c,fg:(R*299+G*587+B*114)/1000>150?'#1f2328':'#ffffff'};
 }
+/* ---- 근무 그림 (v0.248 · 설정 › 화면 › 근무 표시 = 그림일 때만 · 기본은 글자) ----
+ * assets/shift/*.png 30개 (원본 design/shift-pic/final · 만들기 scripts/shift-pics.mjs) · 앱과 위젯이 같은 파일을 씀
+ * [번호, 이름, 저절로 짝지을 이름] 짝짓기는 위에서부터 — 고르는 창은 PIC_ORD 차례(자주 쓰는 것 먼저). t.pic: 직접 고른 그림 · '-' = 글자로 */
+const PICS=[['full','종일',/24 ?시간|종일|격일|풀타임|풀근무/],['early','조근',/조근|조출|새벽/],['half','반차',/반차|반오프|반휴|^반$/],['duty','당직',/당직|숙직|일직|^당$/],['duty2','당직 2',null],
+  ['extra','특근',/특근|휴일 ?근무|주말 ?근무|^특$/],['over','잔업',/잔업|추가 ?근무|연장/],['sub','대근',/대근|대체 ?근무|^대$/],['help','지원',/지원|파견/],
+  ['gong','공가',/공가|훈련|예비군|민방위|검진/],['sick','병가',/병가|^병$/],['event','경조',/경조/],['vac','연차',/연차|월차|연가|휴가|^연$/],
+  ['sleep','비번',/비번|수면|^비$/],['call','대기',/대기|온콜|호출|^콜$/],['keep','고정',/고정|킵|전담/],['want','신청',/신청|원티드/],
+  ['part','단시간',/단시간|파트|알바/],['home','재택',/재택|방문/],['clinic','외래',/외래/],['move','이송',/이송|구급/],['lab','연구',/연구|실험/],
+  ['out','외근',/외근|출장|^출$/],['edu','교육',/교육|연수|^교$/],['school','학교',/학교|유치원|어린이집/],
+  ['eve','오후',/오후|이브닝|중번|^오$|^e$|^eve$/],['mid','중간',/중간|미드|^m$|^mid$/],['night','야간',/야간|야근|나이트|심야|^야$|^n$|^night$/],['day','주간',/주간|데이|오전|^주$|^d$|^day$/],['off','휴무',/휴무|오프|지휴|보휴|대휴|휴일|쉬는|쉼|^휴$|^o$|^off$/]];
+const PIC_N=Object.assign(Object.create(null),Object.fromEntries(PICS.map(x=>[x[0],x[1]])));
+const PIC_ORD=['day','night','eve','mid','off','sleep','vac','half','duty','edu','sub','extra','over','early','full','call','keep','out','help','part','home','sick','event','gong','want','school','duty2','clinic','move','lab'];
+const picMem=Object.create(null);
+const picGuess=(k,name)=>{const s=String(name||k||'').trim().toLowerCase();if(picMem[s]===undefined){const h=PICS.find(x=>x[2]&&x[2].test(s));picMem[s]=h?h[0]:'';}return picMem[s];};
+const picOf=t=>!S||!S.shiftPic||!t||t.k===NONE_K||t.k===''?'':t.pic==='-'?'':PIC_N[t.pic]?t.pic:picGuess(t.k,t.name);
+const picImg=p=>`<img class="bpi" src="shift/${p}.png" alt="" decoding="sync" draggable="false">`;
+const picBadge=(p,t,extra,inner)=>`<span class="badge pic${t.rest?' r':''} ${extra||''}" role="img" aria-label="${esc(t.name||t.k)}">${picImg(p)}${inner||''}</span>`;
+const noPic=x=>/(^|\s)(xs|nopic)(\s|$)/.test(x||'');   // 아주 작은 칸(동료 근무표)은 글자 그대로
 /* 근무 동그라미 html. extra: 'sm' 등 추가 클래스 */
 function badge(k,extra,inner){
   if(k===NONE_K)return noneBadge(extra,inner);
   if(k==='')return `<span class="badge r ${extra||''} blankb">·${inner||''}</span>`;
-  const t=typeOf(k),c=tColors(t),two=String(k).length>2?' two three':String(k).length>1?' two':'';
+  const t=typeOf(k),pc=noPic(extra)?'':picOf(t);if(pc)return picBadge(pc,t,extra,inner);
+  const c=tColors(t),two=String(k).length>2?' two three':String(k).length>1?' two':'';
   if(!c)return `<span class="badge r${two} ${extra||''}">${esc(k)}${inner||''}</span>`;
   return `<span class="badge c${two} ${extra||''}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}${inner||''}</span>`;
 }
@@ -305,6 +324,7 @@ document.addEventListener('touchstart',()=>pf('손가락 닿음'),{capture:true,
 document.addEventListener('touchend',()=>pf('손가락 뗌'),{capture:true,passive:true});
 const KEY='eonjeswieo:v1', OLD_KEY='shiftcal:v9';
 const defaults=()=>({
+  shiftPic:false,          // v0.248 근무 표시: 글자(기본) · 그림
   calLook:'fill',          // v0.97 새로 설치하면 칸 채우기 (예전 사용자는 normalize 가 동그라미 그대로)
   onboarded:false,         // 처음 시작 설정을 마쳤는지
   myset:false,             // 내 근무표를 만들었는지 (아니면 가족에게 근무표를 올리지 않음 · 예전 사용자는 true)
@@ -399,6 +419,7 @@ function normalize(o){
 
   if(!Array.isArray(s.types))s.types=[];
   s.types=s.types.filter(t=>isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6).map(t=>Object.assign({},t,{k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,20),color:safeColor(t.color,''),rest:!!t.rest}));
+  s.types.forEach(t=>{if(t.pic!==undefined&&!PIC_N[t.pic]&&t.pic!=='-')delete t.pic;});s.shiftPic=!!(o&&o.shiftPic===true);
   if(!s.types.length)s.types=DEFAULT_TYPES();
   BUILTIN.forEach((k,i)=>{if(!s.types.some(t=>t.k===k))s.types.splice(i,0,DEFAULT_TYPES()[i]);});
   if(!Array.isArray(s.teamOffsets)||!s.teamOffsets.length||s.teamOffsets.length>8)s.teamOffsets=[6,4,0,2];
@@ -674,7 +695,7 @@ function widgetJson(){
       }else if(famUsesTypes(m)){const t=famTypeAt(m,d);key=ftAb(t);col=t.rest?[]:[okHex(t.color)?t.color:'#a3d4b5','#1d2a22'];}
       else if(memberOff(m,d)){key='휴';col=[];}
       else{key=m.kind==='student'?'학교':m.kind==='free'?'일정':'회사';col=['#d9dee5','#2b3340'];}
-      if(key&&!p.t[key])p.t[key]=col;
+      if(key&&!p.t[key]){p.t[key]=col;const pc=S.shiftPic?picOf(m.kind==='sched'?schType(m.sch,key):m.kind==='shift'?typeOf(key):famUsesTypes(m)?famTypeAt(m,d):{k:key,name:key}):'';if(pc)(p.pm=p.pm||{})[key]=pc;}
       p.s.push(key);
       if(m.kind==='sched'){const sk=schStk(m.sch,k).slice(0,4).map(stkD);if(sk.length)p.k[k]=sk;}
       // v0.134 위젯 날짜 창도 내 것처럼: 직접 추가한 가족 = 일정 · 스티커(체크) · 메모 · 날씨 / 근무표 올린 가족 = 날씨
@@ -693,7 +714,7 @@ function widgetJson(){
     });
     const rq0=rqRing((S.requests||[]).filter(r=>r.date===k&&(!r.srv||r.dir==='in')).map(r=>r.st==='applied'?{...r,st:'accepted'}:r)).slice(3),   // 요청 링 (한 달 위젯 · 칸 채우기 모양): ask · hold · ok · no — 달력과 같은 기준(답한 요청은 3일 뒤 사라짐)
       nfm=vm.filter(x=>x.shared&&!x.till&&x.text.trim()).length,   // 메모 줄 맨 앞 nfm 개가 가족 메모(♥) — 위젯이 연보라 칸으로 그림
-      base={k,w:d.getDay(),m:d.getMonth()+1,d:d.getDate(),ov:!pers&&S.ovDot!==false&&!!(S.overrides&&S.overrides[k]),hol:hol||'',...holPair(hol),t:(c||rest)?sh:'',...((c||rest)?{tn:String(typeOf(sh).name||sh).slice(0,5)}:{}),bg:c?cssHex(c.bg):'',fg:c?cssHex(c.fg):'',...(rq0?{rq:rq0}:{}),...(nfm?{nf:Math.min(nfm,4)}:{}),...(pl?{pl}:{}),...(pl?{mk:mk.join('')}:{}),...(wl1?{wl:1,wlr:{n:wlName(),c:wlCounts(k).map(([sc,n])=>`${sc.n} ${n}`).join(' · '),s:wlSecTexts(k)}}:{}),...(c&&!rest&&timesCustom(sh)?{wt:`${timesOf(sh).start}~${timesOf(sh).end}`,wn:shiftLabel(sh)}:{})};   // wt · wn: 근무 시간을 정해 둔 근무 날 — 위젯 날짜 창에 "주간 06:00~18:00"
+      base={k,w:d.getDay(),m:d.getMonth()+1,d:d.getDate(),ov:!pers&&S.ovDot!==false&&!!(S.overrides&&S.overrides[k]),hol:hol||'',...holPair(hol),t:(c||rest)?sh:'',...((c||rest)?{tn:String(typeOf(sh).name||sh).slice(0,5)}:{}),...((c||rest)&&picOf(typeOf(sh))?{pc:picOf(typeOf(sh))}:{}),bg:c?cssHex(c.bg):'',fg:c?cssHex(c.fg):'',...(rq0?{rq:rq0}:{}),...(nfm?{nf:Math.min(nfm,4)}:{}),...(pl?{pl}:{}),...(pl?{mk:mk.join('')}:{}),...(wl1?{wl:1,wlr:{n:wlName(),c:wlCounts(k).map(([sc,n])=>`${sc.n} ${n}`).join(' · '),s:wlSecTexts(k)}}:{}),...(c&&!rest&&timesCustom(sh)?{wt:`${timesOf(sh).start}~${timesOf(sh).end}`,wn:shiftLabel(sh)}:{})};   // wt · wn: 근무 시간을 정해 둔 근무 날 — 위젯 날짜 창에 "주간 06:00~18:00"
     if(i<-6||i>=14){const chf=compHol(k),anf=ddayHits(k);days.push({...base,far:i<-6?2:1,stk:stampsOn(k).slice(0,4).map(x=>{const o=mapStk(x);delete o.id;delete o.b;return o;}),ms:ml.slice(0,3+(pl?pl.length:0)).map(x=>String(x||'').slice(0,40)),...(mld.some(i=>i<3+(pl?pl.length:0))?{msd:mld.filter(i=>i<3+(pl?pl.length:0))}:{}),
       ...(fm.length?{fm}:{}),...(chf?{ch:String(chf).slice(0,30)}:{}),...(anf.length?{an:anf.slice(0,4).map(x=>(icoTxt(x.emoji||'⭐','⭐')+' '+x.name).slice(0,36))}:{})});continue;}   // 먼 날(지난 날 · 2주 뒤부터): 큰 창에는 스티커 · 메모를 안 싣고 앱에서 보게 함
     const sa=stampsOn(k).slice(0,12).map(mapStk);

@@ -42,6 +42,9 @@ public class Paint {
     public boolean isStrikeThruText() { return strike; }
     public void setStrikeThruText(boolean s) { strike = s; }
     public void setAntiAlias(boolean b) {}
+    ColorFilter cf;   // (색 필터는 컴퓨터 그림에는 안 나옴)
+    public ColorFilter getColorFilter() { return cf; }
+    public ColorFilter setColorFilter(ColorFilter f) { cf = f; return f; }
 
     Font font() { if (typeface != null && typeface.awt != null) return typeface.awt.deriveFont(textSize); return new Font("SansSerif", typeface != null && typeface.bold ? Font.BOLD : Font.PLAIN, 12).deriveFont(textSize); }
     public float measureText(String s) { return (float) font().getStringBounds(s, FRC).getWidth(); }

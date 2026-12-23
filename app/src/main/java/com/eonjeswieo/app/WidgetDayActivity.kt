@@ -341,21 +341,30 @@ class WidgetDayActivity : Activity() {
             var wk = day.optString("t", "")
             var wbg = day.optString("bg", "")
             var wfg = day.optString("fg", "")
+            var wpc = day.optString("pc", "")
             if (pj != null) {   // 가족 달력: 그 사람의 근무 (앱 가족 탭과 같은 글자 · 색)
                 wk = ""
                 wbg = ""
                 wfg = ""
+                wpc = ""
                 val sKey = pj.optJSONArray("s")?.optString(indexOfKey(data), "") ?: ""
                 val leg = if (sKey.isNotEmpty()) pj.optJSONObject("t")?.optJSONArray(sKey) else null
                 if (leg != null) {
                     wk = sKey
+                    wpc = pj.optJSONObject("pm")?.optString(sKey, "") ?: ""
                     if (leg.length() >= 2) {
                         wbg = leg.optString(0, "")
                         wfg = leg.optString(1, "")
                     }
                 }
             }
-            if (wk.isNotEmpty()) {
+            val wbm = if (wk.isEmpty()) null else ShiftPic.bmp(wpc)   // v0.248 근무 그림
+            if (wbm != null) {
+                val iv = ImageView(this)
+                iv.setImageBitmap(wbm)
+                iv.contentDescription = day.optString("tn", wk)
+                head.addView(iv, LinearLayout.LayoutParams(dp(40), dp(40)))
+            } else if (wk.isNotEmpty()) {
                 val viv = vivid()
                 val badge = tv(wk, 16f, if (wbg.isEmpty()) (if (viv) (if (dark) 0xFFFF7088.toInt() else 0xFFC8102E.toInt()) else 0xFFE5484D.toInt()) else if (viv) Color.WHITE else parse(wfg, pal.fg), true)
                 badge.gravity = Gravity.CENTER
