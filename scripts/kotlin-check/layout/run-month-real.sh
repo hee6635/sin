@@ -28,7 +28,7 @@ open(sys.argv[2],'w').write('\n'.join(out))
 PY
 javac -cp $ANDROID -d $W/shim $(find $D/shim -name '*.java') 2>&1 | grep -v "^Picked up" || true
 # 위젯 그리기에 필요한 것만 (알람 · 구글 로그인 쪽은 빼고) — 더 필요한 파일은 EXTRA="AlarmReceiver.kt ..." 로
-FILES="$SRC/WidgetFont.kt $SRC/WidgetLayout.kt $SRC/Widgets.kt $SRC/MonthWidget.kt $SRC/WidgetDayActivity.kt $SRC/AlarmScheduler.kt $SRC/AlarmReceiver.kt $SRC/AlarmService.kt $SRC/AlarmActivity.kt $SRC/Reminders.kt $D/FakeMain.kt"
+FILES="$SRC/AlarmVolume.kt $SRC/PreAlarmReceiver.kt $SRC/Weather.kt $SRC/InAppWeb.kt $SRC/WidgetFont.kt $SRC/WidgetLayout.kt $SRC/Widgets.kt $SRC/MonthWidget.kt $SRC/WidgetDayActivity.kt $SRC/AlarmScheduler.kt $SRC/AlarmReceiver.kt $SRC/AlarmService.kt $SRC/AlarmActivity.kt $SRC/Reminders.kt $D/FakeMain.kt"
 EXTRA=${EXTRA:-}
 for f in $EXTRA; do FILES="$FILES $SRC/$f"; done
 java -Dfile.encoding=UTF-8 -cp $CP org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Xjvm-default=all \
