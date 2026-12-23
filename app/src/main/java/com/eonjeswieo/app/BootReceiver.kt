@@ -10,6 +10,7 @@ import android.content.Intent
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        AlarmVolume.restore(context)   // 울리던 중에 폰이 꺼졌으면 올려 둔 알람 볼륨을 되돌림
         try {
             AlarmScheduler.rescheduleAll(context)
         } catch (e: Exception) {

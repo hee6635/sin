@@ -42,6 +42,7 @@ class AlarmService : Service() {
             i.putExtra(AlarmActivity.EXTRA_SNOOZE_MIN, if (AlarmScheduler.canSnooze(r)) r.snMin else 0)
             i.putExtra(AlarmActivity.EXTRA_COLOR, r.col)
             i.putExtra(AlarmActivity.EXTRA_ICON, r.ico)
+            i.putExtra(AlarmActivity.EXTRA_KEY, if (r.col.isNotEmpty()) r.shift else "")
             i.putExtra(AlarmActivity.EXTRA_SHIFT, if (r.col.isNotEmpty()) r.shiftName else "")
             i.putExtra(AlarmActivity.EXTRA_SN_MAX, r.snMax)
             i.putExtra(AlarmActivity.EXTRA_SN_COUNT, r.snCount)
@@ -89,7 +90,20 @@ class AlarmService : Service() {
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private val handler = Handler(Looper.getMainLooper())
-    private val autoStop = Runnable { stopAlarm() }
+    // 3분 동안 아무도 안 끄면: 미루기가 남았으면 저절로 미루고, 다 썼으면 "놓친 알람" 을 남김 (전엔 말없이 끝났음)
+    private val autoStop = Runnable {
+        val r = cur
+        if (r != null) {
+            val auto = AlarmScheduler.canSnooze(r) && r.snCount < 3   // "제한 없음"이어도 저절로 미루는 건 세 번까지
+            if (auto) snoozeNow(r) else PreAlarmReceiver.missed(this, r)
+        }
+        stopAlarm()
+    }
+
+    private fun snoozeNow(r: Ring) {
+        val at = AlarmScheduler.snooze(this, r)
+        if (at > 0L) PreAlarmReceiver.snoozed(this, r, at)
+    }
     private var rampStart = 0L
     private var target = 1f
 
@@ -112,7 +126,7 @@ class AlarmService : Service() {
         when (intent?.action) {
             ACTION_STOP -> { stopAlarm(); return START_NOT_STICKY }
             ACTION_SNOOZE -> {
-                cur?.let { AlarmScheduler.snooze(this, it) }
+                cur?.let { snoozeNow(it) }
                 stopAlarm()
                 return START_NOT_STICKY
             }
@@ -123,6 +137,7 @@ class AlarmService : Service() {
             Ring("x", System.currentTimeMillis(), "알람", "")
         }
         cur = ring
+        PreAlarmReceiver.cancelSnoozed(this)   // 미룬 알람이 다시 울리면 "다시 울려요" 알림은 사라짐
 
         showNotification(ring)
         startSoundAndVibration(ring)
@@ -198,6 +213,7 @@ class AlarmService : Service() {
         stopSound()
         if (r.sound && r.vol > 0) {
             target = r.vol / 100f
+            AlarmVolume.raise(this)
             val attrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -225,7 +241,10 @@ class AlarmService : Service() {
         }
         if (r.vib) try {
             val v = getSystemService(Vibrator::class.java)
-            v?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 600), 0))
+            // 알람 진동이라고 알려 줘야 절전 · 방해 금지에서도 울림
+            val va = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+            @Suppress("DEPRECATION")
+            v?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 600), 0), va)
             vibrator = v
         } catch (e: Exception) {
         }
@@ -239,6 +258,7 @@ class AlarmService : Service() {
         }
         player?.release()
         player = null
+        AlarmVolume.restore(this)
         vibrator?.cancel()
         vibrator = null
     }

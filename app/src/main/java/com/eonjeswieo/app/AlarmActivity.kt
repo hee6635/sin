@@ -25,6 +25,7 @@ class AlarmActivity : Activity() {
         const val EXTRA_SNOOZE_MIN = "snoozeMin"   // 0 이면 다시 울림 버튼 숨김 (최대 횟수 다 씀)
         const val EXTRA_COLOR = "col"      // 근무 색 #rrggbb (빈 값 = 라벤더)
         const val EXTRA_ICON = "ico"       // 이름 앞 아이콘
+        const val EXTRA_KEY = "shiftKey"   // 근무 글자(주 · 야) — 이름 앞 동그라미
         const val EXTRA_SHIFT = "shiftName" // 이름 옆 작은 근무 표시 (근무 색 알람만)
         const val EXTRA_SN_MAX = "snMax"   // 다시 울림 최대 횟수 (-1 = 제한 없음)
         const val EXTRA_SN_COUNT = "snCount" // 지금까지 다시 울린 횟수
@@ -53,9 +54,28 @@ class AlarmActivity : Activity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     private var breathe: android.animation.ValueAnimator? = null
 
+    /** 뒤로가기: 울리는 동안엔 무시(화면만 닫히고 소리는 계속 나던 문제) · 날씨 카드에서는 닫힘 */
+    private fun handleBack() {
+        if (showingCard) finish()
+    }
+
+    @Deprecated("안드로이드 12 이하 · 13부터는 onCreate 에서 등록한 콜백")
+    override fun onBackPressed() {
+        handleBack()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("card", showingCard)
+    }
+
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
+        }
+        WFont.init(this)
 
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
@@ -74,6 +94,14 @@ class AlarmActivity : Activity() {
         val colHex = intent.getStringExtra(EXTRA_COLOR) ?: ""
         val icon = intent.getStringExtra(EXTRA_ICON) ?: ""
         val shiftName = intent.getStringExtra(EXTRA_SHIFT) ?: ""
+        val shiftKey = (intent.getStringExtra(EXTRA_KEY) ?: "").trim()
+        // 낮은 화면(옆으로 누운 폰 · 나눠 보기 · 접는 폰 커버): 시계 왼쪽 + 버튼 오른쪽, 폭도 좁으면 모두 작게 — 전엔 버튼이 화면 밖으로 나갔음
+        val hDp = resources.configuration.screenHeightDp
+        val wDp = resources.configuration.screenWidthDp
+        val low = hDp < 600
+        val wide = low && wDp > hDp && wDp >= 480
+        val ringDp = if (wide) (hDp - 170).coerceIn(120, 200) else if (low) Math.round(hDp * 0.34f).coerceIn(110, 250) else 250
+        val btnK = if (low && !wide) (hDp / 600f).coerceIn(0.62f, 1f) else if (wide) (hDp / 330f).coerceIn(0.62f, 1f) else 1f
         val snMax = intent.getIntExtra(EXTRA_SN_MAX, 3)
         val snCount = intent.getIntExtra(EXTRA_SN_COUNT, 0)
         wxq = intent.getStringExtra(EXTRA_WXQ) ?: ""
@@ -135,8 +163,20 @@ class AlarmActivity : Activity() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.gravity = Gravity.CENTER_HORIZONTAL
-        root.setPadding(dp(24), dp(24), dp(24), dp(40))
-        frame.addView(root, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.setPadding(dp(24), dp(if (low) 14 else 24), dp(24), dp(if (low) 14 else 40))
+        // 넓고 낮은 화면이면 버튼을 담을 오른쪽 칸
+        val side = if (wide) LinearLayout(this).also {
+            it.orientation = LinearLayout.HORIZONTAL
+            it.gravity = Gravity.CENTER
+        } else null
+        if (side != null) {
+            val two = LinearLayout(this)
+            two.orientation = LinearLayout.HORIZONTAL
+            two.clipChildren = false
+            two.addView(root, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            two.addView(side, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+            frame.addView(two, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        } else frame.addView(root, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         fun lp(w: Int, h: Int) = LinearLayout.LayoutParams(w, h)
         val top = android.widget.Space(this)
@@ -148,6 +188,7 @@ class AlarmActivity : Activity() {
         val dateView = TextView(this)
         dateView.text = "${cal.get(java.util.Calendar.MONTH) + 1}월 ${cal.get(java.util.Calendar.DAY_OF_MONTH)}일 ${dow}요일"
         dateView.textSize = 16f
+        dateView.typeface = WFont.med
         dateView.setTextColor(sub)
         dateView.gravity = Gravity.CENTER
         root.addView(dateView, lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -157,9 +198,11 @@ class AlarmActivity : Activity() {
         val ap = if (parts.size == 2) parts[0] else ""
         val clock = (if (parts.size == 2) parts[1] else time).let { if (it.length == 5 && it.startsWith("0")) it.substring(1) else it }
         val box = android.widget.FrameLayout(this)
-        val boxSize = dp(250)
+        val boxSize = dp(ringDp)
+        val rk = ringDp / 250f
+        val px = android.util.TypedValue.COMPLEX_UNIT_PX   // 시계는 폰 글자 크기를 따라가지 않음 (원 밖으로 나감)
         val rings = ArrayList<android.view.View>()
-        for ((k, inset) in listOf(Pair(0, dp(18)), Pair(1, dp(4)), Pair(2, -dp(12)))) {
+        for ((k, inset) in listOf(Pair(0, (dp(18) * rk).toInt()), Pair(1, (dp(4) * rk).toInt()), Pair(2, -(dp(12) * rk).toInt()))) {
             val v = android.view.View(this)
             val d = android.graphics.drawable.GradientDrawable()
             d.shape = android.graphics.drawable.GradientDrawable.OVAL
@@ -177,24 +220,24 @@ class AlarmActivity : Activity() {
         if (ap.isNotEmpty()) {
             val apView = TextView(this)
             apView.text = ap
-            apView.textSize = 20f
+            apView.setTextSize(px, dp(20) * rk)
             apView.setTextColor(sub)
-            apView.typeface = Typeface.DEFAULT_BOLD
+            apView.typeface = WFont.bold
             apView.gravity = Gravity.CENTER
             tcol.addView(apView)
         }
         val timeView = TextView(this)
         timeView.text = clock
-        timeView.textSize = 66f
+        timeView.setTextSize(px, dp(66) * rk)
         timeView.setTextColor(ink)
-        timeView.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        timeView.typeface = WFont.bold
         timeView.gravity = Gravity.CENTER
         timeView.includeFontPadding = false
         tcol.addView(timeView)
         box.addView(tcol, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         box.clipChildren = false
         val boxLp = lp(boxSize, boxSize)
-        boxLp.topMargin = dp(26)
+        boxLp.topMargin = if (low) (dp(26) * rk).toInt() else dp(26)
         root.addView(box, boxLp)
         root.clipChildren = false
         if (animOn) {
@@ -220,40 +263,46 @@ class AlarmActivity : Activity() {
         val chipRow = LinearLayout(this)
         chipRow.orientation = LinearLayout.HORIZONTAL
         chipRow.gravity = Gravity.CENTER_VERTICAL
-        chipRow.setPadding(dp(18), dp(8), dp(18), dp(8))
+        val badge = shiftKey.isNotEmpty() && shiftCol != 0
+        chipRow.setPadding(dp(if (badge) 8 else 18), dp(if (badge) 7 else 8), dp(18), dp(if (badge) 7 else 8))
         val chip = android.graphics.drawable.GradientDrawable()
         chip.cornerRadius = dp(24).toFloat()
         chip.setColor(chipBg)
         chipRow.background = chip
+        if (badge) {   // 앱과 같은 근무 동그라미 (전엔 ☀️/🌙 이모지 + "주간" 꼬리표)
+            val b = TextView(this)
+            b.text = shiftKey.take(2)
+            b.setTextSize(px, dp(if (shiftKey.length > 1) 12 else 15).toFloat())
+            b.setTextColor(darker(shiftCol, 0.22f))
+            b.typeface = WFont.bold
+            b.gravity = Gravity.CENTER
+            b.includeFontPadding = false
+            b.contentDescription = shiftName
+            val bd = android.graphics.drawable.GradientDrawable()
+            bd.shape = android.graphics.drawable.GradientDrawable.OVAL
+            bd.setColor(shiftCol)
+            b.background = bd
+            val bl = LinearLayout.LayoutParams(dp(30), dp(30))
+            bl.rightMargin = dp(9)
+            chipRow.addView(b, bl)
+        }
         val titleView = TextView(this)
-        titleView.text = (if (icon.isNotEmpty()) "$icon " else "") + title
+        titleView.text = (if (icon.isNotEmpty() && !badge) "$icon " else "") + title
+        titleView.maxLines = 1
+        titleView.ellipsize = android.text.TextUtils.TruncateAt.END
         titleView.textSize = 18f
         titleView.setTextColor(ink)
-        titleView.typeface = Typeface.DEFAULT_BOLD
+        titleView.typeface = WFont.bold
         chipRow.addView(titleView)
-        if (shiftName.isNotEmpty()) {
-            val tag = TextView(this)
-            tag.text = shiftName
-            tag.textSize = 12f
-            tag.setTextColor(Color.WHITE)
-            tag.typeface = Typeface.DEFAULT_BOLD
-            tag.setPadding(dp(8), dp(2), dp(8), dp(3))
-            val tb = android.graphics.drawable.GradientDrawable()
-            tb.cornerRadius = dp(10).toFloat()
-            tb.setColor(darker(accent, 0.82f))
-            tag.background = tb
-            val tl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            tl.leftMargin = dp(8)
-            chipRow.addView(tag, tl)
-        }
         val chipLp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        chipLp.topMargin = dp(24)
+        chipLp.topMargin = dp(if (low) 14 else 24)
         root.addView(chipRow, chipLp)
         val msg = intent.getStringExtra(EXTRA_MSG) ?: ""
-        if (msg.isNotBlank()) {   // v0.126 문구 한 줄 (작게)
+        if (msg.isNotBlank() && !low) {   // v0.126 문구 한 줄 (작게)
             val mv = TextView(this)
             mv.text = msg.take(60)
             mv.textSize = 15f
+            mv.typeface = WFont.med
             mv.setTextColor(ink)
             mv.alpha = 0.78f
             mv.gravity = Gravity.CENTER
@@ -268,7 +317,8 @@ class AlarmActivity : Activity() {
         root.addView(mid, LinearLayout.LayoutParams(1, 0, 1.4f))
 
         // 둥근 버튼 두 개: 미루기(작게, 아래에 남은 횟수 — 점 ●●○ · 마지막이면 "마지막" · 4번 이상이면 "n번 남음") · 끄기(크게, 바깥 얇은 고리)
-        fun roundBtn(label: String, size: Int, bg: Int, fg: Int, textSp: Float, action: String, extra: android.view.View?, ring: Boolean): android.view.View {
+        fun roundBtn(label: String, size0: Int, bg: Int, fg: Int, textDp: Float, action: String, extra: android.view.View?, ring: Boolean): android.view.View {
+            val size = (size0 * btnK).toInt()
             val c = LinearLayout(this)
             c.orientation = LinearLayout.VERTICAL
             c.gravity = Gravity.CENTER
@@ -280,13 +330,20 @@ class AlarmActivity : Activity() {
             c.contentDescription = label
             val t = TextView(this)
             t.text = label
-            t.textSize = textSp
+            t.setTextSize(px, textDp * resources.displayMetrics.density * btnK)   // 동그라미 안 글자라 크기 고정
             t.setTextColor(fg)
-            t.typeface = Typeface.DEFAULT_BOLD
+            t.typeface = WFont.bold
             t.gravity = Gravity.CENTER
             c.addView(t)
             if (extra != null) c.addView(extra)
             c.setOnClickListener { sendToService(action) }
+            c.setOnTouchListener { v, ev ->   // 누르는 순간 살짝 눌림
+                when (ev.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.94f).scaleY(0.94f).setDuration(90).start()
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> v.animate().scaleX(1f).scaleY(1f).setDuration(180).start()
+                }
+                false
+            }
             if (!ring) { c.layoutParams = lp(size, size); return c }
             val wrap = android.widget.FrameLayout(this)
             val halo = android.view.View(this)
@@ -328,10 +385,10 @@ class AlarmActivity : Activity() {
             }
             row.addView(roundBtn("미루기", dp(104), snoozeBg, snoozeInk, 18f, AlarmService.ACTION_SNOOZE, extra, false))
             val gap = android.widget.Space(this)
-            row.addView(gap, LinearLayout.LayoutParams(dp(28), 1))
+            row.addView(gap, LinearLayout.LayoutParams(dp(if (wDp >= 350) 44 else 24), 1))
         }
         row.addView(roundBtn("끄기", dp(132), stopBg, stopInk, 26f, AlarmService.ACTION_STOP, null, true))
-        root.addView(row, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        (side ?: root).addView(row, lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val bottom = android.widget.Space(this)
         root.addView(bottom, LinearLayout.LayoutParams(1, 0, 0.5f))
@@ -343,6 +400,10 @@ class AlarmActivity : Activity() {
             registerReceiver(stopped, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(stopped, filter)
+        }
+        if (savedInstanceState?.getBoolean("card") == true) {   // 날씨 카드를 보던 중에 폰을 돌림 → 다시 카드로 (알람은 이미 꺼짐)
+            showingCard = true
+            showCard()
         }
     }
 

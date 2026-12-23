@@ -20,10 +20,67 @@ class PreAlarmReceiver : BroadcastReceiver() {
         fun cancel(ctx: Context) {
             try { ctx.getSystemService(NotificationManager::class.java)?.cancel(NOTIF_ID) } catch (e: Exception) {}
         }
+
+        // ── v0.245 미룬 알람 · 놓친 알람 알림 (소리 없음) ──
+        const val ACTION_SNOOZE_OFF = "com.eonjeswieo.app.SNOOZE_OFF"
+        private const val SNOOZE_ID = 4247
+        private const val MISSED_ID = 4248
+
+        private fun quiet(ctx: Context, id: String, name: String): Notification.Builder {
+            val ch = NotificationChannel(id, name, NotificationManager.IMPORTANCE_LOW)
+            ch.setSound(null, null)
+            ch.enableVibration(false)
+            ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            ctx.getSystemService(NotificationManager::class.java)?.createNotificationChannel(ch)
+            val open = PendingIntent.getActivity(ctx, 4246, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            return Notification.Builder(ctx, id).setSmallIcon(R.drawable.ic_stat_notify).setContentIntent(open).setVisibility(Notification.VISIBILITY_PUBLIC)
+        }
+
+        private fun hm(at: Long): String = java.text.SimpleDateFormat("a h:mm", java.util.Locale.KOREA).format(java.util.Date(at))
+
+        /** 미룬 동안 떠 있는 알림: "오전 5:35 에 다시 울려요" [끄기] */
+        fun snoozed(ctx: Context, r: Ring, at: Long) {
+            try {
+                val off = PendingIntent.getBroadcast(ctx, 4249, Intent(ctx, PreAlarmReceiver::class.java).setAction(ACTION_SNOOZE_OFF), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                val n = quiet(ctx, "eonjeswieo_snooze", "미룬 알람")
+                    .setContentTitle("${hm(at)}에 다시 울려요")
+                    .setContentText(AlarmScheduler.title(r))
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setTimeoutAfter(at - System.currentTimeMillis() + 20_000L)
+                    .addAction(Notification.Action.Builder(null, "끄기", off).build())
+                    .build()
+                ctx.getSystemService(NotificationManager::class.java)?.notify(SNOOZE_ID, n)
+            } catch (e: Exception) {
+            }
+        }
+
+        fun cancelSnoozed(ctx: Context) {
+            try { ctx.getSystemService(NotificationManager::class.java)?.cancel(SNOOZE_ID) } catch (e: Exception) {}
+        }
+
+        /** 끝까지 못 끈 알람: "놓친 알람 · 오전 5:30" */
+        fun missed(ctx: Context, r: Ring) {
+            try {
+                val n = quiet(ctx, "eonjeswieo_missed", "놓친 알람")
+                    .setContentTitle("놓친 알람 · ${hm(r.at)}")
+                    .setContentText(AlarmScheduler.title(r))
+                    .setAutoCancel(true)
+                    .build()
+                ctx.getSystemService(NotificationManager::class.java)?.notify(MISSED_ID, n)
+            } catch (e: Exception) {
+            }
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         val ctx = context.applicationContext ?: context
+        if (intent.action == ACTION_SNOOZE_OFF) {
+            AlarmScheduler.cancelSnooze(ctx)
+            cancelSnoozed(ctx)
+            try { WidgetRefresher.refreshAll(ctx) } catch (e: Exception) {}
+            return
+        }
         val id = intent.getStringExtra("id") ?: return
         val at = intent.getLongExtra(AlarmScheduler.EXTRA_AT, 0L)
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return

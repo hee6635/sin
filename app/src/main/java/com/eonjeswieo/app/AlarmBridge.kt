@@ -281,6 +281,13 @@ class AlarmBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun takeSkips(): String = AlarmScheduler.takeSkips(context)
 
+    /** v0.245 미뤄 둔 알람 취소 (기록을 모두 지울 때) */
+    @JavascriptInterface
+    fun cancelSnooze() {
+        AlarmScheduler.cancelSnooze(context)
+        PreAlarmReceiver.cancelSnoozed(context)
+    }
+
     /** 반복 알람이 켜져 있는지: 켜져 있으면 목록이 끝나기 한 주 전에 "앱을 열어 주세요" 알림을 예약 */
     @JavascriptInterface
     fun setAlarmsCont(cont: Boolean) {

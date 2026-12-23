@@ -36,6 +36,7 @@ class Ring(
     val wx: Int = 0,        // 1 = 끄기를 누르면 출퇴근 날씨 카드
     val wxq: String = "",   // 날씨를 새로 물어볼 서버 주소 (앱이 만들어 줌)
     val wxp: String = "",   // 인터넷이 안 될 때 쓸 예비 날씨 문구(JSON, 앱이 가진 예보로 미리 만든 것)
+    val pre: Int = 0,       // v0.245 1 = 5분 전 "이번만 끄기" 알림을 띄울 알람 (전엔 여기서 빠져서 첫 알람 뒤로 끊겼음)
     val msg: String = ""    // v0.126 끄기 화면 문구 한 줄 (근무 · 할 일 · 근무 요청 …, 앱이 미리 만듦)
 ) {
     fun toJson(): JSONObject = JSONObject()
@@ -43,7 +44,7 @@ class Ring(
         .put("sound", sound).put("vib", vib).put("shiftName", shiftName)
         .put("vol", vol).put("ramp", ramp).put("tone", tone)
         .put("snMin", snMin).put("snMax", snMax).put("snCount", snCount).put("col", col).put("ico", ico)
-        .put("wx", wx).put("wxq", wxq).put("wxp", wxp).put("msg", msg)
+        .put("wx", wx).put("wxq", wxq).put("wxp", wxp).put("pre", pre).put("msg", msg)
 
     companion object {
         fun from(o: JSONObject) = Ring(
@@ -52,7 +53,7 @@ class Ring(
             o.optInt("vol", 100).coerceIn(0, 100), o.optBoolean("ramp", false), o.optString("tone", ""),
             o.optInt("snMin", 5).coerceIn(1, 60), o.optInt("snMax", 3), o.optInt("snCount", 0),
             o.optString("col", "").let { if (Regex("^#[0-9a-fA-F]{6}$").matches(it)) it else "" }, o.optString("ico", "").take(4),
-            o.optInt("wx", 0), o.optString("wxq", "").take(400), o.optString("wxp", "").take(4000),
+            o.optInt("wx", 0), o.optString("wxq", "").take(400), o.optString("wxp", "").take(4000), o.optInt("pre", 0),
             o.optString("msg", "").take(80)
         )
     }
@@ -184,17 +185,24 @@ object AlarmScheduler {
     fun canSnooze(r: Ring): Boolean = r.snMax < 0 || r.snCount < r.snMax
 
     /** 지금 울린 알람을 [Ring.snMin]분 뒤에 한 번 더 울리게 예약 */
-    fun snooze(ctx: Context, r: Ring) {
-        if (!canSnooze(r)) return
+    fun snooze(ctx: Context, r: Ring): Long {
+        if (!canSnooze(r)) return 0L
         val at = System.currentTimeMillis() + r.snMin * 60_000L
         val list = readKey(ctx, KEY_SNOOZE).filter { it.at > System.currentTimeMillis() }.toMutableList()
         list.add(
             Ring(
                 "snooze_$at", at, r.label, r.shift, r.sound, r.vib, r.shiftName,
-                r.vol, r.ramp, r.tone, r.snMin, r.snMax, r.snCount + 1, r.col, r.ico, r.wx, r.wxq, r.wxp, r.msg
+                r.vol, r.ramp, r.tone, r.snMin, r.snMax, r.snCount + 1, r.col, r.ico, r.wx, r.wxq, r.wxp, 0, r.msg
             )
         )
         writeKey(ctx, KEY_SNOOZE, list)
+        scheduleNext(ctx)
+        return at
+    }
+
+    /** v0.245 미룬 알람 취소 ("5분 뒤 다시 울려요" 알림의 끄기 · 기록 지우기) */
+    fun cancelSnooze(ctx: Context) {
+        writeKey(ctx, KEY_SNOOZE, emptyList())
         scheduleNext(ctx)
     }
 
@@ -309,7 +317,7 @@ object AlarmScheduler {
             due.any { it.sound }, due.any { it.vib }, first.shiftName,
             due.maxOf { it.vol }, due.all { it.ramp }, due.firstOrNull { it.tone.isNotEmpty() }?.tone ?: "",
             first.snMin, first.snMax, first.snCount, first.col, first.ico,
-            due.firstOrNull { it.wx == 1 }?.wx ?: 0, due.firstOrNull { it.wx == 1 }?.wxq ?: "", due.firstOrNull { it.wx == 1 }?.wxp ?: "",
+            due.firstOrNull { it.wx == 1 }?.wx ?: 0, due.firstOrNull { it.wx == 1 }?.wxq ?: "", due.firstOrNull { it.wx == 1 }?.wxp ?: "", 0,
             due.firstOrNull { it.msg.isNotEmpty() }?.msg ?: ""
         )
     }
