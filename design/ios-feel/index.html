@@ -1,0 +1,80 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>언제쉬어 모션 시안</title>
+<meta name="claude:search" content="달력 앱 화면으로 만든 모션 비교 시안. 화면 넘김, 창 끌어내려 닫기, 누르는 순간 반응을 '지금'과 '바꾼 것' 두 폰에서 나란히 직접 만져 보고, 뒤로 화살표와 날짜 창 바탕은 전후 그림으로 비교한다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111214);--ink:light-dark(#191b1f,#f1f2f4);--mut:light-dark(#646a73,#a2a8b1);--band:light-dark(#e9f1ff,#16243a);--pt:light-dark(#1f6fe5,#7db1ff);--edge:light-dark(#191b1f,#3b3f46)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;word-break:keep-all;overflow-x:clip}
+header,section{padding:32px 16px}header>*,section>*{max-width:720px;margin-inline:auto}
+header{padding-bottom:8px}h1{font-size:34px;line-height:1.1;margin-block:0 10px;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.2;margin-block:0 6px;letter-spacing:-.02em}p{margin-block:0}
+section:nth-of-type(even){background:var(--band)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-block:20px 16px}
+figure{margin:0}figcaption{font-weight:700;margin-bottom:8px;text-align:center}.aft figcaption{color:var(--pt)}
+.ph{position:relative;width:100%;max-width:300px;margin-inline:auto;aspect-ratio:390/844;border-radius:9.5% / 4.4%;overflow:hidden;outline:3px solid var(--edge);background:#f5f6f8;touch-action:pan-y;user-select:none;-webkit-user-select:none;isolation:isolate}
+.in{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;overflow:hidden}
+.in>*{position:absolute}.scr{inset:0;width:390px;height:844px;display:block;pointer-events:none}
+.dim{inset:0;background:#000;opacity:0;pointer-events:none}
+.pg{left:0;top:0;width:390px;height:844px}.pg img{width:390px;height:844px;display:block;pointer-events:none}
+.sh{left:0;top:56px;width:390px;height:788px;border-radius:22px 22px 0 0;overflow:hidden;touch-action:none;cursor:grab}.sh img{width:390px;height:788px;display:block;pointer-events:none}
+.pz{background-image:url(alarm.webp);background-size:390px 844px}.cov{pointer-events:none}
+.dot{width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(31,111,229,.28);border:3px solid rgba(31,111,229,.75);opacity:0;pointer-events:none;z-index:9}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;font-weight:700;min-height:46px;padding:8px 20px;border-radius:23px;border:0;background:var(--pt);color:light-dark(#fff,#0c1420);cursor:pointer}
+button[aria-pressed]{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--mut)}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--pt);outline-offset:3px}
+.cut{display:block;width:100%;border-radius:14px;outline:1px solid light-dark(#cfd4db,#3b3f46);background-size:100% auto;background-repeat:no-repeat;margin-bottom:12px}
+</style></head><body>
+<header><h1>아이폰 느낌 모션 시안</h1><p>왼쪽이 지금, 오른쪽이 바꾼 것이에요. 폰 그림을 직접 만져 보세요.</p></header>
+<section id="s1"><h2>1. 화면 넘김</h2><p>뒤 화면도 왼쪽으로 조금 밀리면서 어두워져요. 폰을 누르면 열리고 다시 누르면 돌아가요.</p>
+<div class="two"></div><div class="row"><button id="b1">둘 다 넘겨 보기</button><button id="w1" class="slow" aria-pressed="false">느리게</button></div></section>
+<section id="s2"><h2>2. 끌어내려 닫기</h2><p>업무 메모 창을 손가락으로 아래로 끌어 보세요. 조금만 끌고 놓으면 제자리로 돌아와요.</p>
+<div class="two"></div><div class="row"><button id="b2">둘 다 끌어 보기</button><button id="w2" class="slow" aria-pressed="false">느리게</button></div></section>
+<section id="s3"><h2>3. 누르는 순간 반응</h2><p>알람 카드, 전체 끄기, 아래 탭을 꾹 눌러 보세요.</p>
+<div class="two"></div><div class="row"><button id="b3">둘 다 눌러 보기</button><button id="w3" class="slow" aria-pressed="false">느리게</button></div></section>
+<section id="s4"><h2>4. 뒤로 화살표와 날짜 창 아래</h2><p>화살표를 한 모양으로 맞추고, 날짜 창 바탕은 맨 아래까지 채워요. 마지막 그림은 맨 아래를 3배로 키운 거예요.</p>
+<div class="two"><figure><figcaption>지금</figcaption><i class="cut" style="aspect-ratio:390/160;background-image:url(day0.webp)"></i><i class="cut" style="aspect-ratio:390/62;background-image:url(look.webp)"></i><i class="cut" style="aspect-ratio:130/36;background-image:url(day0.webp);background-size:300% auto;background-position:0 100%"></i></figure>
+<figure class="aft"><figcaption>바꾼 것</figcaption><i class="cut" style="aspect-ratio:390/160;background-image:url(day1.webp)"></i><i class="cut" style="aspect-ratio:390/62;background-image:url(look1.webp)"></i><i class="cut" style="aspect-ratio:130/36;background-image:url(day1.webp);background-size:300% auto;background-position:0 100%"></i></figure></div></section>
+<script>{
+const $=(s,r=document)=>r.querySelector(s),IOS='cubic-bezier(.32,.72,0,1)',ro=new ResizeObserver(L=>L.forEach(e=>{$('.in',e.target).style.transform=`scale(${e.contentRect.width/390})`}));
+let slow=1;const wait=ms=>new Promise(r=>setTimeout(r,ms*slow));
+document.querySelectorAll('.slow').forEach(b=>b.onclick=()=>{slow=slow===1?4:1;document.querySelectorAll('.slow').forEach(x=>x.setAttribute('aria-pressed',slow>1))});
+const mk=(sec,html)=>[0,1].map(a=>{const f=document.createElement('figure');if(a)f.className='aft';f.innerHTML=`<figcaption>${a?'바꾼 것':'지금'}</figcaption><div class="ph"><div class="in">${html}<div class="dot"></div></div></div>`;$('.two',$(sec)).append(f);const ph=$('.ph',f);ro.observe(ph);return ph});
+const tr=(e,p,ms,ez)=>{e.style.transition=ms?p.split(',').map(x=>`${x} ${ms*slow}ms ${ez}`).join(','):'none'};
+const pt=(ph,e)=>{const r=ph.getBoundingClientRect(),k=390/r.width;return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+const dot=(ph,x,y,on,ms=120)=>{const d=$('.dot',ph);d.style.transition=ms?`transform ${ms*slow}ms ease-out,opacity .12s`:'opacity .12s';d.style.transform=`translate(${x}px,${y}px) scale(${on?1:1.35})`;d.style.opacity=on?1:0};
+const run=(b,fn)=>{let busy=0;$(b).onclick=async()=>{if(busy)return;busy=1;try{await fn()}finally{busy=0}}};
+
+// 1. 화면 넘김
+const A=mk('#s1','<img class="scr" src="set.webp" alt="설정 화면"><div class="dim"></div><div class="pg"><img src="look.webp" alt="화면 설정"></div>');
+const go=(i,on,anim=1)=>{const ph=A[i],pg=$('.pg',ph),bk=$('.scr',ph),dm=$('.dim',ph);ph.dataset.on=on?1:'';
+ if(!i){tr(pg,'transform',anim&&220,'ease');pg.style.transform=on?'none':'translateX(102%)';return}
+ for(const [e,p] of [[pg,'transform,box-shadow'],[bk,'transform'],[dm,'opacity']])tr(e,p,anim&&380,IOS);
+ pg.style.transform=on?'none':'translateX(100%)';pg.style.boxShadow=on?'-10px 0 40px rgba(0,0,0,.18)':'none';bk.style.transform=on?'translateX(-30%)':'none';dm.style.opacity=on?.12:0};
+A.forEach((ph,i)=>{go(i,0,0);ph.onclick=()=>go(i,!ph.dataset.on)});
+run('#b1',async()=>{const on=A.some(p=>p.dataset.on);if(on){A.forEach((p,i)=>go(i,0));await wait(650)}A.forEach((p,i)=>go(i,1));await wait(1200);A.forEach((p,i)=>go(i,0));await wait(450)});
+
+// 2. 끌어내려 닫기
+const B=mk('#s2','<img class="scr" src="back.webp" alt="날짜 창"><div class="dim"></div><div class="sh"><img src="memo.webp" alt="업무 메모 창"></div>'),H=788;
+const pos=(ph,y,ms,ez)=>{const s=$('.sh',ph),d=$('.dim',ph);tr(s,'transform',ms,ez);tr(d,'opacity',ms,ez);s.style.transform=`translateY(${y}px)`;d.style.opacity=.42*(1-Math.max(0,y)/H);ph.dataset.y=y};
+const rel=(ph,y,v)=>{const out=y>H/3||(v>.6&&y>12);pos(ph,out?H:0,out?Math.max(180,300-v*60):420,IOS)};
+B.forEach((ph,i)=>{pos(ph,0,0);let s=null;
+ ph.onpointerdown=e=>{if(+ph.dataset.y>=H){pos(ph,0,i?420:360,IOS);return}if(!i)return;const p=pt(ph,e);if(p[1]<56)return;ph.setPointerCapture(e.pointerId);s={y:p[1],ly:p[1],t:e.timeStamp,v:0,d:0}};
+ ph.onpointermove=e=>{if(!s)return;const y=pt(ph,e)[1],dt=e.timeStamp-s.t;if(dt>0){s.v=.6*(y-s.ly)/dt+.4*s.v;s.ly=y;s.t=e.timeStamp}s.d=y-s.y;pos(ph,s.d>0?s.d:s.d*.12,0)};
+ ph.onpointerup=ph.onpointercancel=e=>{if(!s)return;const q=s;s=null;rel(ph,Math.max(0,q.d),e.timeStamp-q.t>90?0:q.v)}});
+const drag=async(y1,ms)=>{const x=195,y0=100;B.forEach(p=>dot(p,x,y0,1,0));await wait(260);const T=ms*slow,t0=performance.now();
+ await new Promise(r=>{const f=t=>{const k=Math.min(1,Math.max(0,(t-t0)/T)),y=(y1-y0)*(1-(1-k)**2);B.forEach((p,i)=>{dot(p,x,y0+y,1,0);if(i)pos(p,y,0)});k<1?requestAnimationFrame(f):r()};requestAnimationFrame(f)});
+ await wait(120);B.forEach(p=>dot(p,x,y1,0,0));rel(B[1],y1-y0,0)};
+run('#b2',async()=>{if(B.some(p=>+p.dataset.y)){B.forEach(p=>pos(p,0,300,IOS));await wait(500)}await drag(240,500);await wait(800);await drag(560,600);await wait(1100);pos(B[1],0,420,IOS);await wait(450)});
+
+// 3. 누르는 순간 반응: [x,y,w,h,바탕색,둥글기,눌림 크기,눌림 흐림,그릴 위치]
+const Z=[[16,184,358,133,'#f5f6f8',22,.965,1],[16,326,358,133,'#f5f6f8',22,.965,1],[312,150,64,32,'#f5f6f8',0,.94,.35],...[0,1,2,3].map(i=>[i*97.5+4,786,89.5,56,'#fff',0,.86,.5])];
+const C=mk('#s3','<img class="scr" src="alarm.webp" alt="알람 화면">'+Z.map(z=>`<div class="cov" style="left:${z[0]}px;top:${z[1]}px;width:${z[2]}px;height:${z[3]}px;background:${z[4]}"></div><div class="pz" style="left:${z[0]}px;top:${z[1]}px;width:${z[2]}px;height:${z[3]}px;border-radius:${z[5]}px;background-position:${-z[0]}px ${-z[1]}px"></div>`).join(''));
+const hit=(x,y)=>Z.findIndex(z=>x>=z[0]&&x<=z[0]+z[2]&&y>=z[1]&&y<=z[1]+z[3]);
+const press=(ph,n,on)=>{const e=ph.querySelectorAll('.pz')[n];if(!e)return;tr(e,'transform,opacity',on?90:320,on?'ease-out':'cubic-bezier(.3,1.5,.5,1)');e.style.transform=on?`scale(${Z[n][6]})`:'none';e.style.opacity=on?Z[n][7]:1};
+{let n=-1;const ph=C[1],up=()=>{if(n>=0)press(ph,n,0);n=-1};ph.onpointerdown=e=>{n=hit(...pt(ph,e));if(n>=0)press(ph,n,1)};ph.onpointerup=ph.onpointercancel=ph.onpointerleave=up}
+C.forEach(p=>p.oncontextmenu=e=>e.preventDefault());
+run('#b3',async()=>{for(const n of [0,2,4]){const z=Z[n],x=z[0]+z[2]/2,y=z[1]+z[3]/2;C.forEach(p=>dot(p,x,y,1,0));press(C[1],n,1);await wait(520);C.forEach(p=>dot(p,x,y,0));press(C[1],n,0);await wait(480)}});
+}</script></body></html>
