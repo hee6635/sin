@@ -34,7 +34,7 @@ const {mkT}=require('./lib.js');
       await p.click('#nav [data-tab="cal"]');await p.waitForTimeout(300);
       await p.evaluate(k=>document.querySelector(`.track .panel:nth-child(2) .cell[data-k="${k}"] .stz`).click(),'2026-10-15');await p.waitForTimeout(350);
       await p.evaluate(()=>document.querySelector('#pop [data-act="sd-add"]')?.click());await p.waitForTimeout(350);
-      await p.evaluate(()=>document.querySelector('#pop [data-act="sp-pick"][data-id="s_gym"]')?.click());await p.waitForTimeout(400);
+      await p.evaluate(()=>document.querySelector('#pop [data-act="sp-pick"][data-id="s_gym"]')?.click());await p.waitForTimeout(400);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
       await p.evaluate(()=>{const e=document.querySelector('#page [data-act="sr-more"]');if(e&&e.getAttribute('aria-expanded')!=='true')e.click();});await p.waitForTimeout(250);
       const reg=await p.evaluate(()=>({page:!!document.querySelector('#page .srpg'),fam:!!document.querySelector('#page #srFam')}));
       T('등록 화면에도 "가족에게 보이기" 칸이 있음',reg.page&&reg.fam,JSON.stringify(reg));
@@ -52,7 +52,7 @@ const {mkT}=require('./lib.js');
   {const p=await boot(b,st(s=>{s.link=null;}),{});
    await p.evaluate(k=>document.querySelector(`.track .panel:nth-child(2) .cell[data-k="${k}"] .stz`).click(),'2026-10-15');await p.waitForTimeout(350);
    await p.evaluate(()=>document.querySelector('#pop [data-act="sd-add"]')?.click());await p.waitForTimeout(350);
-   await p.evaluate(()=>document.querySelector('#pop [data-act="sp-pick"][data-id="s_gym"]')?.click());await p.waitForTimeout(400);
+   await p.evaluate(()=>document.querySelector('#pop [data-act="sp-pick"][data-id="s_gym"]')?.click());await p.waitForTimeout(400);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
    const reg=await p.evaluate(()=>({page:!!document.querySelector('#page .srpg'),fam:!!document.querySelector('#page #srFam')}));
    T('가족 연결 안 한 사람의 등록 화면에는 칸이 없음',reg.page&&!reg.fam,JSON.stringify(reg));
    await p.ctx.close();}

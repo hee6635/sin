@@ -8,7 +8,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  await p.click('#pop [data-act="sd-more"][data-id="a"]');await p.waitForTimeout(300);await p.click('#pop [data-act="sd-end"]');await p.waitForTimeout(300);
  // 같은 날 다시 등록: 월수금
  await p.evaluate(c=>document.querySelector(c+' .stz').click(),cell('2026-10-19'));await p.waitForTimeout(300);
- await p.click('#pop [data-act="sp-pick"][data-id="a"]');await p.waitForTimeout(300);
+ await p.click('#pop [data-act="sp-pick"][data-id="a"]');await p.waitForTimeout(300);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
  await p.click('#page [data-act="sr-rep"][data-v="dow"]');await p.waitForTimeout(100);
  await p.evaluate(()=>{[...document.querySelectorAll('#page .sdays button.on')].forEach(b=>b.click());});await p.waitForTimeout(100);
  for(const w of [1,3,5]){await p.click(`#page [data-act="sr-day"][data-v="${w}"]`);await p.waitForTimeout(60);}

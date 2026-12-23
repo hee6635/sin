@@ -97,13 +97,13 @@ async function exercise(p,{deep=true}={}){
   const step=async(name,fn)=>{const n0=p.errs.length;try{await fn();}catch(e){out.push(name+': playwright '+String(e.message).split('\n')[0]);}await p.waitForTimeout(60);if(p.errs.length>n0)out.push(name+' => '+p.errs.slice(n0).join(' | ').slice(0,300));};
   for(const t of ['cal','alarm','fam','set','cal'])await step('tab:'+t,()=>p.evaluate(t=>{const b=document.querySelector(`#nav [data-tab="${t}"]`);b&&b.click();},t));
   await step('day-sheet',()=>p.evaluate(k=>{const c=document.querySelector(`.track .panel:nth-child(2) .cell[data-k="${k}"]`);c&&c.click();},K));
-  await step('close',()=>p.evaluate(()=>{const b=document.querySelector('#sheet [data-act="close"]');b&&b.click();}));
+  await step('close',()=>p.evaluate(()=>{const b=document.querySelector('#sheet [data-act="close"],#scrim.open');b&&b.click();}));
   if(deep){
     await step('month-picker',()=>p.evaluate(()=>{const h=document.querySelector('[data-act="open-month-picker"]');h&&h.click();}));
-    await step('close',()=>p.evaluate(()=>{const b=document.querySelector('#sheet [data-act="close"]');b&&b.click();}));
+    await step('close',()=>p.evaluate(()=>{const b=document.querySelector('#sheet [data-act="close"],#scrim.open');b&&b.click();}));
     await step('next-prev',()=>p.evaluate(()=>{const n=document.querySelector('[data-act="next"]');n&&n.click();const q=document.querySelector('[data-act="prev"]');q&&q.click();}));
     await step('feed',()=>p.evaluate(()=>{const b=document.querySelector('[data-act="feed-sheet"]');b&&b.click();}));
-    await step('close',()=>p.evaluate(()=>{const b=document.querySelector('#sheet [data-act="close"]');b&&b.click();}));
+    await step('close',()=>p.evaluate(()=>{const b=document.querySelector('#sheet [data-act="close"],#scrim.open');b&&b.click();}));
   }
   return out;
 }

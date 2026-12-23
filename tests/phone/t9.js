@@ -28,18 +28,16 @@ await p.screenshot({path:SH+'n1_cal.png',clip:{x:0,y:0,width:390,height:300}});
 await p.evaluate(()=>document.querySelector('#top .rqmail').click());await p.waitForTimeout(400);
 T_('소식 창이 가족 탭으로 안 넘기고 달력 위에서 열림',(await p.$eval('#nav button.on',e=>e.dataset.tab))==='cal');
 await p.evaluate(()=>{const b=document.querySelector('[data-act="feed-tab"][data-v="req"]');if(b)b.click();});await p.waitForTimeout(300);
-const rows=await p.$$eval('#sheet .ev',a=>a.map(e=>e.innerText.replace(/\s+/g,' ').trim()));
-T_('요청 탭: 묶음은 한 줄 "엄마가 10/31~11/2 휴 요청해요 (3일)"',rows.some(r=>r.includes('10/31~11/2')&&r.includes('3일')),JSON.stringify(rows));
+const rows=await p.$$eval('#sheet .rqc',a=>a.map(e=>e.innerText.replace(/\s+/g,' ').trim()));
+T_('요청 탭: 묶음은 한 줄 (10/31 ~ 11/2 · 3일)',rows.some(r=>/10\/31/.test(r)&&/11\/2/.test(r)&&r.includes('3일')),JSON.stringify(rows));
 T_('요청 탭 줄 수: 묶음 1 + 보류 1',rows.length===2,String(rows.length));
-const btns=await p.$$eval('#sheet .ev:first-of-type .btns button, #sheet .ev .btns',a=>a.map(e=>e.innerText.replace(/\s+/g,' ').trim()));
-const first=await p.$eval('#sheet .ev .btns',e=>[...e.querySelectorAll('button')].map(x=>x.textContent.trim()));
-T_('요청 줄 버튼은 "달력에서 보기" 하나',JSON.stringify(first)==='["📅 달력에서 보기 ›"]',JSON.stringify(first));
+T_('요청 줄에는 수락 · 거절 버튼 없음 (줄을 누르면 날짜로)',!(await p.$('#sheet .rqc .rq-grid')));
 await p.screenshot({path:SH+'n2_feed.png'});
 // 수락 → 회색 예시만, 비어 있음
-await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('없음 '+s);e.click();},'#sheet .ev [data-act="rq-go"]');await p.waitForTimeout(500);
+await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('없음 '+s);e.click();},'#sheet [data-act="rq-go"]');await p.waitForTimeout(500);
 const dayTxt=await p.$eval('#sheet',e=>e.innerText.replace(/\s+/g,' '));
 const three=await p.$$eval('#sheet .rq-grid button',a=>a.map(x=>x.textContent.replace(/\s+/g,' ').trim()));
-T_('달력에서 보기: 그 달 날짜 창이 열리고 요청 카드에 보류·수락·거절',dayTxt.includes('10월 31일')&&three.length===3&&three[1].includes('수락'),JSON.stringify([dayTxt.slice(0,40),three]));
+T_('달력에서 보기: 그 달 날짜 창이 열리고 요청 카드에 거절·보류·수락',dayTxt.includes('10월 31일')&&three.join()==='거절,보류,수락',JSON.stringify([dayTxt.slice(0,40),three]));
 await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('없음 '+s);e.click();},'#sheet [data-act="rqreply"][data-s="accepted"]');await p.waitForTimeout(300);
 const ta=await p.$eval('#rpm',e=>({v:e.value,ph:e.placeholder}));
 T_('답장 칸은 비어 있고 회색 예시(placeholder)만',ta.v===''&&ta.ph.length>3,JSON.stringify(ta));
@@ -54,7 +52,7 @@ await p.evaluate(()=>{const pop=document.getElementById('pop');pop.className='';
 // ---- 요청 줄을 누르면 달력 날짜로 (보류 1 남음)
 await p.evaluate(()=>document.querySelector('#top .rqmail').click()).catch(()=>{});await p.waitForTimeout(300);
 await p.evaluate(()=>{const b=document.querySelector('[data-act="feed-tab"][data-v="req"]');if(b)b.click();}).catch(()=>{});await p.waitForTimeout(200);
-await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('없음 '+s);e.click();},'#sheet .ev .tx b').catch(()=>{});await p.waitForTimeout(500);
+await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('없음 '+s);e.click();},'#sheet .rqc [data-act="rq-go"],#sheet .rqc.tap').catch(()=>{});await p.waitForTimeout(500);
 const dayTitle=await p.$eval('#sheet',e=>e.innerText.replace(/\s+/g,' ').slice(0,30));
 T_('요청 줄(글자)을 누르면 그 날짜 화면(10/27)이 열림',dayTitle.includes('10월 27일'),dayTitle);
 await p.evaluate(()=>{document.querySelector('#sheet [data-act="close"]')?.click();});
@@ -84,7 +82,7 @@ for(const k of pick.slice(1)){const q=await box(k);await p.mouse.move(q.x,q.y,{s
 await p.mouse.up();await p.waitForTimeout(200);
 const sel=await p.$$eval('#vcsl .cell.vsel',a=>a.map(c=>c.dataset.k));
 T_('쭉 밀면 날짜가 골라짐',sel.length>=2,JSON.stringify(sel)+' vs '+JSON.stringify(pick));
-T_('"N일 선택"과 [요청 보내기]가 켜짐',(await p.$eval('#vsN',e=>e.textContent)).includes('일 선택')&&!(await p.$eval('#vsGo',e=>e.disabled)));
+T_('"N일 선택"과 [요청 보내기]가 켜짐',(await p.$eval('#vsN',e=>e.textContent)).includes('일 골랐어요')&&!(await p.$eval('#vsGo',e=>e.disabled)));
 await p.screenshot({path:SH+'n4_multi.png'});
 // 하나 더 눌러 보기 → 취소 · 지난 날 못 고름
 const past=await p.$eval('#vcsl .cell[data-k="2026-10-05"]',e=>e.classList.contains('vdis'));T_('지난 날은 못 고름(흐림)',past);

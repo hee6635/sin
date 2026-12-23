@@ -64,7 +64,7 @@ await p.evaluate(()=>document.getElementById('pop').click());await p.waitForTime
 // ---- 활동 알림: 등록 창에 ⏰
 await p.click('.track .panel:nth-child(2) .cell[data-k="2026-10-21"] .stz');await p.waitForTimeout(350);
 await p.click('#pop [data-act="sd-add"]');await p.waitForTimeout(400);
-await p.click('#pop [data-act="sp-pick"][data-id="s_yoga"]');await p.waitForTimeout(300);
+await p.click('#pop [data-act="sp-pick"][data-id="s_yoga"]');await p.waitForTimeout(300);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
 await p.evaluate(()=>{const c=document.getElementById('srAlarm');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(150);
 await p.evaluate(()=>{const h=document.getElementById('srAt0');h.value='10:00';h.dispatchEvent(new Event('change',{bubbles:true}));});
 await p.click('#page [data-act="sr-rep"][data-v="daily"]');await p.waitForTimeout(150);
@@ -81,7 +81,7 @@ const pr=rem.filter(x=>x.id.startsWith('a_p1_'));
 T_('약 알림은 자는 시간에도 그대로 · 눌러 열기용 type/date',pr.length>0&&pr.every(x=>x.type==='stk'&&x.date),JSON.stringify(pr[0]));
 await p.click('.track .panel:nth-child(2) .cell[data-k="2026-10-23"] .stz').catch(()=>{});await p.waitForTimeout(350);
 await p.click('#pop [data-act="sd-add"]').catch(()=>{});await p.waitForTimeout(300);
-await p.click('#pop [data-act="sp-pick"][data-id="s_water"]');await p.waitForTimeout(300);
+await p.click('#pop [data-act="sp-pick"][data-id="s_water"]');await p.waitForTimeout(300);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
 await p.evaluate(()=>{const c=document.getElementById('srAlarm');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(150);
 T_('새 스티커 알림 처음 값 = 마지막에 정한 시각(10:00)',(await p.$eval('#srAt0',e=>e.value))==='10:00');
 await p.click('#page [data-act="sr-back"]');await p.waitForTimeout(250);

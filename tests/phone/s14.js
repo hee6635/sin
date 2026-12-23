@@ -5,7 +5,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  let p=await boot(b,{...base,stamps:st()},{touch:true});
  const addDaily=async(day)=>{await p.evaluate(d=>document.querySelector(`.track .panel:nth-child(2) .cell[data-k="${d}"] .stz`).click(),day);await p.waitForTimeout(350);
    if(await p.$('#pop [data-act="sd-add"]'))await p.click('#pop [data-act="sd-add"]');await p.waitForTimeout(300);
-   await p.click('#pop [data-act="sp-pick"][data-id="a5"]');await p.waitForTimeout(300);await p.click('#page [data-act="sr-rep"][data-v="daily"]');await p.click('#page [data-act="sr-save"]');await p.waitForTimeout(500);};
+   await p.click('#pop [data-act="sp-pick"][data-id="a5"]');await p.waitForTimeout(300);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);await p.click('#page [data-act="sr-rep"][data-v="daily"]');await p.click('#page [data-act="sr-save"]');await p.waitForTimeout(500);};
  await addDaily('2026-10-10');
  const pop=await p.$eval('#pop',e=>e.innerText.replace(/\s+/g,' ')).catch(()=>'');
  console.log(pop);

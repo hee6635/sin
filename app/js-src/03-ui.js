@@ -239,8 +239,9 @@ const MO=(()=>{
   let pullY=0;
   const NOPULL='input,textarea,select,[contenteditable],.tpw,.crp,.cpk,.drag,[data-nopull]';
   function pullable(m,close){if(!m||m._pull)return;m._pull=1;let st=null;
-    const end=ok=>{const s=st;st=null;if(!s||!s.on)return;held=true;setTimeout(()=>{held=false;},60);
-      const v=(s.y-s.py)/Math.max(1,s.t-s.pt);if(ok&&(s.dy>m.offsetHeight/3||(s.dy>24&&v>.45))){pullY=s.dy;try{close();}finally{pullY=0;}if(m.isConnected&&m.style.transform&&!m.closest('.ghost')){m.style.transition='';m.style.transform='';}return;}
+    const end=(ok,te)=>{const s=st;st=null;if(!s||!s.on)return;held=true;setTimeout(()=>{held=false;},60);
+      const v=te-s.t>100?0:(s.y-s.py)/Math.max(1,s.t-s.pt);   // 끌다가 멈춘 뒤 놓으면 빠르게 놓은 게 아님
+      if(ok&&(s.dy>m.offsetHeight/3||(s.dy>24&&v>.45))){pullY=s.dy;try{close();}finally{pullY=0;}if(m.isConnected&&m.style.transform&&!m.closest('.ghost')){m.style.transition='';m.style.transform='';}return;}
       const y=s.dy;m.style.transition='';m.style.transform='';if(!RM())m.animate([{transform:`translateY(${y}px)`},{transform:'none'}],{duration:300,easing:EO});};
     m.addEventListener('touchstart',e=>{st=null;if(m.classList.contains('full')||e.touches.length>1)return;const t=e.target;if(!t.closest||t.closest(NOPULL))return;
       for(let x=t;x&&x!==m.parentNode;x=x.parentElement)if(x.scrollTop>0)return;
@@ -249,7 +250,7 @@ const MO=(()=>{
       if(!st.on){if(Math.abs(dx)>8&&Math.abs(dx)>=Math.abs(dy)||dy<-6){st=null;return;}if(dy<8)return;st.on=true;st.y0=p.clientY;m.style.transition='none';}
       if(e.cancelable)e.preventDefault();if(p.clientY!==st.y){st.py=st.y;st.pt=st.t;st.y=p.clientY;st.t=e.timeStamp;}
       st.dy=Math.max(0,p.clientY-st.y0);m.style.transform=`translateY(${st.dy}px)`;},{passive:false});
-    m.addEventListener('touchend',()=>end(true));m.addEventListener('touchcancel',()=>end(false));}
+    m.addEventListener('touchend',e=>end(true,e.timeStamp));m.addEventListener('touchcancel',e=>end(false,e.timeStamp));}
   function popOpen(pop,was){const m=pop.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(m&&m.matches('.menu,.wlp')&&!pop.classList.contains('wxfull'))pullable(m,popBack);if(!m||RM())return;   // v0.210 포스트잇 · 일지 창도
     if(was){[...m.children].slice(0,8).forEach((x,i)=>x.animate([{opacity:0},{opacity:1}],{duration:180,delay:i*25,fill:'backwards'}));return;}   // 창 → 창: 내용만 바뀜
     const el=src();popSrc=el&&!el.closest('#pop')?el:null;const c=popSrc&&popSrc.getBoundingClientRect();

@@ -89,6 +89,7 @@ let stDayK='',stJust=null;   // stJust: 방금 붙인 스티커 {k,id} — 그 �
 // v0.246 고르면 바로 붙기: 등록 화면 없이 "이날만 · 1번"으로 붙이고 스티커 창을 보여 줌
 function stickNow(k,id){
   const s=S.stamps.defs.find(x=>x.id===id);if(!s)return;
+  if(s.kind==='pill'&&stampPlanned(s,k)){openStampReg(k,id);return;}   // 이미 있는 약을 또 고르면 다른 색 약을 더하는 화면 (전처럼)
   if(stampPlanned(s,k)){toast('이 스티커는 이 날에 이미 붙어 있어요');stampReopen(k);return;}
   if(stampsOn(k).length>=stampMax()){stampFull();return;}
   stDraft=stDraftOf(s,k,false,'');stDraft.quick=1;stampRegSave();stDraft=null;
@@ -263,7 +264,8 @@ function openStampReg(k,id,back,ret){
   if(pageMode==='stamps'&&!back)back='stamps';
   const isNew=id==='__new'||id==='__newpill';
   const s=isNew||!id?null:S.stamps.defs.find(x=>x.id===id);   // 달력에서 열면 "새 스티커"부터 (옛 스티커가 미리 골라져 있으면 "이날만"이 그 스티커의 매일 규칙과 섞여 보임)
-  stDraft=stDraftOf(s,k,!!(s&&back&&id),back);stDraft.ret=ret||'';
+  const just=!!(s&&stJust&&stJust.id===id&&stJust.k===k);   // 방금 붙인 줄의 "반복 · 알림"
+  stDraft=stDraftOf(s,k,!!(s&&back&&id),back);stDraft.ret=ret||'';if(just){stDraft.just=1;stDraft.times=stDayN(s,k);}
   if(id==='__newpill'){stDraft.kind='pill';stDraft.name='약';stDraft.fam=false;}
   if(back==='stamps'&&!stDraft.edit)stDraft.rep='daily';
   renderStampReg();
@@ -413,7 +415,7 @@ function stampRegSave(){
       :{id:uid(),kind:'mark',emoji:d.emoji||'🏃',name:'새 스티커',times:1,rep:'none',from:'',to:'',days:[],dates:[],skip:[],ats:[]};
     track(d.kind==='pill'?'sticker_pill':'sticker_mark');if(d.kind==='pill')S.stamps.defs.unshift(s);else S.stamps.defs.push(s);
   }
-  const dayOnly=!isNewDef&&!d.edit&&d.rep==='once'&&stUsedElse(s,d.k);   // v0.188 이미 쓰는 스티커를 이날 붙임 → 횟수는 그 날만 (s.tday) · 스티커 횟수는 그대로
+  const dayOnly=!isNewDef&&(!d.edit&&d.rep==='once'||!!d.just&&d.rep==='none')&&stUsedElse(s,d.k);   // v0.188 이미 쓰는 스티커를 이날 붙임 → 횟수는 그 날만 (s.tday) · 스티커 횟수는 그대로
   if(!keep){
   if(d.name)s.name=d.name;else if(!s.name)s.name=d.kind==='pill'?'약':'새 스티커';
   if(dayOnly){s.tday=s.tday||{};if(d.times!==stN(s))s.tday[d.k]=d.times;else delete s.tday[d.k];if(!Object.keys(s.tday).length)delete s.tday;}else{s.times=d.times;if(s.tday)delete s.tday[d.k];}

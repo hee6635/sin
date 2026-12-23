@@ -44,7 +44,7 @@ const {mkT,base}=require('./lib.js');
   // ===== 알림을 켜면 표시가 생기고, 끄면 사라짐 (등록 화면 → 설정) =====
   await openDay(p,'2026-10-17');
   await p.click('#pop [data-act="sd-add"]');await p.waitForTimeout(300);
-  await p.click('#pop [data-act="sp-pick"][data-id="s_read"]');await p.waitForTimeout(450);
+  await p.click('#pop [data-act="sp-pick"][data-id="s_read"]');await p.waitForTimeout(450);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
   await p.evaluate(()=>{const c=document.getElementById('srAlarm');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));});await p.waitForTimeout(250);
   await p.click('#page [data-act="sr-save"]');await p.waitForTimeout(450);
   let s=await S(p);
@@ -59,7 +59,7 @@ const {mkT,base}=require('./lib.js');
   await toCal(p);
   await openDay(p,'2026-10-18');
   await p.click('#pop [data-act="sd-add"]');await p.waitForTimeout(300);
-  await p.click('#pop [data-act="sp-pick"][data-id="s_read"]');await p.waitForTimeout(450);
+  await p.click('#pop [data-act="sp-pick"][data-id="s_read"]');await p.waitForTimeout(450);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
   T('v0.176 날짜에서 다시 붙이면: 지금 알림 그대로 켜진 채로 시작',await p.evaluate(()=>document.getElementById('srAlarm').checked));
   await p.click('#page [data-act="sr-save"]');await p.waitForTimeout(450);
   s=await S(p);

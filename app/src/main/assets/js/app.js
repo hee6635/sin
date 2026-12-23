@@ -2264,6 +2264,7 @@ let stDayK='',stJust=null;   // stJust: 방금 붙인 스티커 {k,id} — 그 �
 // v0.246 고르면 바로 붙기: 등록 화면 없이 "이날만 · 1번"으로 붙이고 스티커 창을 보여 줌
 function stickNow(k,id){
   const s=S.stamps.defs.find(x=>x.id===id);if(!s)return;
+  if(s.kind==='pill'&&stampPlanned(s,k)){openStampReg(k,id);return;}   // 이미 있는 약을 또 고르면 다른 색 약을 더하는 화면 (전처럼)
   if(stampPlanned(s,k)){toast('이 스티커는 이 날에 이미 붙어 있어요');stampReopen(k);return;}
   if(stampsOn(k).length>=stampMax()){stampFull();return;}
   stDraft=stDraftOf(s,k,false,'');stDraft.quick=1;stampRegSave();stDraft=null;
@@ -2438,7 +2439,8 @@ function openStampReg(k,id,back,ret){
   if(pageMode==='stamps'&&!back)back='stamps';
   const isNew=id==='__new'||id==='__newpill';
   const s=isNew||!id?null:S.stamps.defs.find(x=>x.id===id);   // 달력에서 열면 "새 스티커"부터 (옛 스티커가 미리 골라져 있으면 "이날만"이 그 스티커의 매일 규칙과 섞여 보임)
-  stDraft=stDraftOf(s,k,!!(s&&back&&id),back);stDraft.ret=ret||'';
+  const just=!!(s&&stJust&&stJust.id===id&&stJust.k===k);   // 방금 붙인 줄의 "반복 · 알림"
+  stDraft=stDraftOf(s,k,!!(s&&back&&id),back);stDraft.ret=ret||'';if(just){stDraft.just=1;stDraft.times=stDayN(s,k);}
   if(id==='__newpill'){stDraft.kind='pill';stDraft.name='약';stDraft.fam=false;}
   if(back==='stamps'&&!stDraft.edit)stDraft.rep='daily';
   renderStampReg();
@@ -2588,7 +2590,7 @@ function stampRegSave(){
       :{id:uid(),kind:'mark',emoji:d.emoji||'🏃',name:'새 스티커',times:1,rep:'none',from:'',to:'',days:[],dates:[],skip:[],ats:[]};
     track(d.kind==='pill'?'sticker_pill':'sticker_mark');if(d.kind==='pill')S.stamps.defs.unshift(s);else S.stamps.defs.push(s);
   }
-  const dayOnly=!isNewDef&&!d.edit&&d.rep==='once'&&stUsedElse(s,d.k);   // v0.188 이미 쓰는 스티커를 이날 붙임 → 횟수는 그 날만 (s.tday) · 스티커 횟수는 그대로
+  const dayOnly=!isNewDef&&(!d.edit&&d.rep==='once'||!!d.just&&d.rep==='none')&&stUsedElse(s,d.k);   // v0.188 이미 쓰는 스티커를 이날 붙임 → 횟수는 그 날만 (s.tday) · 스티커 횟수는 그대로
   if(!keep){
   if(d.name)s.name=d.name;else if(!s.name)s.name=d.kind==='pill'?'약':'새 스티커';
   if(dayOnly){s.tday=s.tday||{};if(d.times!==stN(s))s.tday[d.k]=d.times;else delete s.tday[d.k];if(!Object.keys(s.tday).length)delete s.tday;}else{s.times=d.times;if(s.tday)delete s.tday[d.k];}
@@ -3009,8 +3011,9 @@ const MO=(()=>{
   let pullY=0;
   const NOPULL='input,textarea,select,[contenteditable],.tpw,.crp,.cpk,.drag,[data-nopull]';
   function pullable(m,close){if(!m||m._pull)return;m._pull=1;let st=null;
-    const end=ok=>{const s=st;st=null;if(!s||!s.on)return;held=true;setTimeout(()=>{held=false;},60);
-      const v=(s.y-s.py)/Math.max(1,s.t-s.pt);if(ok&&(s.dy>m.offsetHeight/3||(s.dy>24&&v>.45))){pullY=s.dy;try{close();}finally{pullY=0;}if(m.isConnected&&m.style.transform&&!m.closest('.ghost')){m.style.transition='';m.style.transform='';}return;}
+    const end=(ok,te)=>{const s=st;st=null;if(!s||!s.on)return;held=true;setTimeout(()=>{held=false;},60);
+      const v=te-s.t>100?0:(s.y-s.py)/Math.max(1,s.t-s.pt);   // 끌다가 멈춘 뒤 놓으면 빠르게 놓은 게 아님
+      if(ok&&(s.dy>m.offsetHeight/3||(s.dy>24&&v>.45))){pullY=s.dy;try{close();}finally{pullY=0;}if(m.isConnected&&m.style.transform&&!m.closest('.ghost')){m.style.transition='';m.style.transform='';}return;}
       const y=s.dy;m.style.transition='';m.style.transform='';if(!RM())m.animate([{transform:`translateY(${y}px)`},{transform:'none'}],{duration:300,easing:EO});};
     m.addEventListener('touchstart',e=>{st=null;if(m.classList.contains('full')||e.touches.length>1)return;const t=e.target;if(!t.closest||t.closest(NOPULL))return;
       for(let x=t;x&&x!==m.parentNode;x=x.parentElement)if(x.scrollTop>0)return;
@@ -3019,7 +3022,7 @@ const MO=(()=>{
       if(!st.on){if(Math.abs(dx)>8&&Math.abs(dx)>=Math.abs(dy)||dy<-6){st=null;return;}if(dy<8)return;st.on=true;st.y0=p.clientY;m.style.transition='none';}
       if(e.cancelable)e.preventDefault();if(p.clientY!==st.y){st.py=st.y;st.pt=st.t;st.y=p.clientY;st.t=e.timeStamp;}
       st.dy=Math.max(0,p.clientY-st.y0);m.style.transform=`translateY(${st.dy}px)`;},{passive:false});
-    m.addEventListener('touchend',()=>end(true));m.addEventListener('touchcancel',()=>end(false));}
+    m.addEventListener('touchend',e=>end(true,e.timeStamp));m.addEventListener('touchcancel',e=>end(false,e.timeStamp));}
   function popOpen(pop,was){const m=pop.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(m&&m.matches('.menu,.wlp')&&!pop.classList.contains('wxfull'))pullable(m,popBack);if(!m||RM())return;   // v0.210 포스트잇 · 일지 창도
     if(was){[...m.children].slice(0,8).forEach((x,i)=>x.animate([{opacity:0},{opacity:1}],{duration:180,delay:i*25,fill:'backwards'}));return;}   // 창 → 창: 내용만 바뀜
     const el=src();popSrc=el&&!el.closest('#pop')?el:null;const c=popSrc&&popSrc.getBoundingClientRect();
@@ -8092,9 +8095,9 @@ document.addEventListener('click',e=>{
     case 'sd-more':{const s=S.stamps.defs.find(x=>x.id===t.dataset.id),k=t.dataset.k;if(!s)break;const id=`data-id="${s.id}" data-k="${k}"`;
       const rep=['daily','dow','work','month'].includes(s.rep)&&(!s.to||s.to>=k);
       const V=stView(s,k),n=stampCnt(k,s.id),ic=s.kind==='pill'?pillSvg(V.N,n,28,V.col,V.shape):ico(s.emoji);   // v0.178 위쪽에 실제 스티커 그림 + 이름 · 날짜
-      openPop(`<div class="sdmh"><span class="sdi">${ic}</span><div><b>${esc(s.name)}</b><span>${md(k)}</span></div></div>
+      openPop(`<div class="sdmh" data-k="${k}"><span class="sdi">${ic}</span><div><b>${esc(s.name)}</b><span>${md(k)}</span></div></div>
         <button class="mi" data-act="sd-edit" ${id}>✏️ 반복 · 알림 고치기</button>
-        <button class="mi d" data-act="sd-skip" ${id}>🧽 ${rep?'이날만 떼기':'떼기'}</button>
+        <button class="mi d" data-act="sd-skip" ${id}>🧽 ${rep?'이날만 떼기':'스티커 떼기'}</button>
         ${rep?`<button class="mi d" data-act="sd-end" ${id}>📆 이날부터 떼기</button>`:''}`);break;}
     case 'sd-edit':closePop();openStampReg(t.dataset.k,t.dataset.id,'day');break;
     case 'sd-back':stampReopen(t.dataset.k);break;
@@ -8324,7 +8327,9 @@ document.addEventListener('click',e=>{
 });
 /* 작은 창 바깥을 누르거나 뒤로가기: 사진 맞추기 → 아이콘 고르기로, 아이콘 고르기 → 그 전 창으로 */
 function popBack(){
+  const sm=$('#pop .sdmh');
   if($('#pop').classList.contains('wxfull'))wxDustClose();
+  else if(sm&&sm.dataset.k)stampReopen(sm.dataset.k);   // ⋯ 메뉴를 닫으면 스티커 창으로
   else if(piEd)piClose(true);
   else if(wlEd)wlClose();
   else if(carryCand)boardCarryDo(false);

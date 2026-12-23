@@ -700,9 +700,9 @@ document.addEventListener('click',e=>{
     case 'sd-more':{const s=S.stamps.defs.find(x=>x.id===t.dataset.id),k=t.dataset.k;if(!s)break;const id=`data-id="${s.id}" data-k="${k}"`;
       const rep=['daily','dow','work','month'].includes(s.rep)&&(!s.to||s.to>=k);
       const V=stView(s,k),n=stampCnt(k,s.id),ic=s.kind==='pill'?pillSvg(V.N,n,28,V.col,V.shape):ico(s.emoji);   // v0.178 위쪽에 실제 스티커 그림 + 이름 · 날짜
-      openPop(`<div class="sdmh"><span class="sdi">${ic}</span><div><b>${esc(s.name)}</b><span>${md(k)}</span></div></div>
+      openPop(`<div class="sdmh" data-k="${k}"><span class="sdi">${ic}</span><div><b>${esc(s.name)}</b><span>${md(k)}</span></div></div>
         <button class="mi" data-act="sd-edit" ${id}>✏️ 반복 · 알림 고치기</button>
-        <button class="mi d" data-act="sd-skip" ${id}>🧽 ${rep?'이날만 떼기':'떼기'}</button>
+        <button class="mi d" data-act="sd-skip" ${id}>🧽 ${rep?'이날만 떼기':'스티커 떼기'}</button>
         ${rep?`<button class="mi d" data-act="sd-end" ${id}>📆 이날부터 떼기</button>`:''}`);break;}
     case 'sd-edit':closePop();openStampReg(t.dataset.k,t.dataset.id,'day');break;
     case 'sd-back':stampReopen(t.dataset.k);break;
@@ -932,7 +932,9 @@ document.addEventListener('click',e=>{
 });
 /* 작은 창 바깥을 누르거나 뒤로가기: 사진 맞추기 → 아이콘 고르기로, 아이콘 고르기 → 그 전 창으로 */
 function popBack(){
+  const sm=$('#pop .sdmh');
   if($('#pop').classList.contains('wxfull'))wxDustClose();
+  else if(sm&&sm.dataset.k)stampReopen(sm.dataset.k);   // ⋯ 메뉴를 닫으면 스티커 창으로
   else if(piEd)piClose(true);
   else if(wlEd)wlClose();
   else if(carryCand)boardCarryDo(false);

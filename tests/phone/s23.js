@@ -31,7 +31,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  const dd=(id,e,n,x={})=>mk(id,e,n,{rep:'daily',from:'2026-10-13',...x});
  p=await boot(b,{...base,stamps:{defs:[mk('x','🎯','앞칸'),dd('a1','🧘','하나'),dd('a2','🏃','둘'),dd('a3','💧','셋'),dd('a4','💪','넷'),mk('e','',' ',{empty:true})],log:{},snap:{},v3:1,v4:1,lastAt:[]}},{touch:true});
  await p.evaluate(c=>document.querySelector(c+' .stz').click(),cell('2026-10-10'));await p.waitForTimeout(300);
- await p.click('#pop [data-act="sp-pick"][data-id="x"]');await p.waitForTimeout(300);
+ await p.click('#pop [data-act="sp-pick"][data-id="x"]');await p.waitForTimeout(300);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
  await p.click('#page [data-act="sr-rep"][data-v="daily"]');await p.click('#page [data-act="sr-save"]');await p.waitForTimeout(500);
  const pop=await p.$eval('#pop',e=>e.innerText.replace(/\s+/g,' ')).catch(()=>'');
  console.log(pop);

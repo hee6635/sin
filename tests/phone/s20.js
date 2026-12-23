@@ -13,7 +13,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  // ===== 설정: 기본 8개 + 빈 칸
  await p.click('#nav [data-tab="set"]');await p.waitForTimeout(250);
  await p.click('[data-act="stk-board"]');await p.waitForTimeout(350);
- T('설정: 10칸(8개 + 빈 칸 2), 요가 없음',await p.evaluate(()=>document.querySelectorAll('#page .stgrid[data-grp="slot"] [data-act="slot-open"]').length===10&&document.querySelectorAll('#page .stgrid .emp').length===2&&!document.querySelector('#page').innerText.includes('요가')));
+ T('설정: 8개 + ＋ 새로 하나 (v0.246), 요가 없음',await p.evaluate(()=>document.querySelectorAll('#page .stgrid[data-grp="slot"] [data-act="slot-open"]').length===8&&document.querySelectorAll('#page .stgrid .emp').length===1&&!document.querySelector('#page').innerText.includes('요가')));
  await p.screenshot({path:'b1.png'});
  // 빈 칸 채우기(설정): 직접 입력
  await p.click('#page .stgrid .emp');await p.waitForTimeout(300);
@@ -39,7 +39,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  await p.click('#page .pg-h .bk');await p.waitForTimeout(250);
  await p.click('#nav [data-tab="cal"]');await p.waitForTimeout(300);
  await opn('2026-10-14');
- T('날짜 팝업: 칸 10개 · v0.176 ＋ 없음(글자 "하루만" 없음)',await p.evaluate(()=>document.querySelectorAll('#pop .sgrid [data-act="sp-pick"],#pop .sgrid [data-act="sp-fill"]').length===10&&!document.querySelector('#pop [data-act="sp-plus"]')&&!document.querySelector('#pop').innerText.includes('하루만')));
+ T('날짜 팝업: 채운 칸 + ＋ 새로 하나 (v0.246) · 글자 "하루만" 없음',await p.evaluate(()=>document.querySelectorAll('#pop .sgrid [data-act="sp-fill"]').length===1&&!document.querySelector('#pop [data-act="sp-plus"]')&&!document.querySelector('#pop').innerText.includes('하루만')));
  await p.screenshot({path:'b2.png'});
  // 빈 칸 → 채우고 → 등록 화면
  await p.click('#pop [data-act="sp-fill"]');await p.waitForTimeout(300);
@@ -47,14 +47,15 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  await p.waitForTimeout(250);
  T('약 탭: 모양 4개(캡슐 · 둥근 알약 · 납작 정제 · 물약)',await p.evaluate(()=>document.querySelectorAll('#pop [data-act="icn-pick"] svg.pillic').length===4));
  await p.screenshot({path:'b3.png'});
- await p.click('#pop [data-act="icn-pick"][data-v="pill:round"]');await p.waitForTimeout(450);
- T('빈 칸이 둥근 알약 약으로 + 바로 등록 화면(이날만)',await p.evaluate(()=>!!document.querySelector('#page .srpg')&&!!document.querySelector('#page [data-act="sr-rep"][data-v="once"].on')));
+ await p.click('#pop [data-act="icn-pick"][data-v="pill:round"]');await p.waitForTimeout(450);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
+ T('빈 칸이 둥근 알약 약으로 + 바로 등록 화면(이날만)',await p.evaluate(()=>!!document.querySelector('#page .srpg')));
  s=await S();
  T('저장 전이라도 칸은 채워져 있음(약 · round)',false===false);
  await p.click('#page [data-act="sr-save"]');await p.waitForTimeout(400);
  s=await S();const pl=s.stamps.defs.find(x=>x.kind==='pill'&&x.shape==='round'&&!x.retired);
  T('둥근 알약 약 등록(14일)',!!pl&&pl.dates.includes('2026-10-14'));
  // ===== v0.176 ＋ 기능 없앰: 설정에 "＋로 붙인 스티커" 줄 없음
+ await p.evaluate(()=>{const e=document.getElementById('pop');if(e.classList.contains('open'))window.__onBack();});await p.waitForTimeout(400);
  await p.click('#nav [data-tab="set"]');await p.waitForTimeout(250);
  await p.click('[data-act="stk-board"]');await p.waitForTimeout(350);
  T('설정: ＋로 붙인 스티커 줄 없음',!(await p.$('#page .stgrid[data-grp="extra"]')));

@@ -3,7 +3,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  const st={defs:[{id:'a',kind:'mark',emoji:'🧘',name:'요가',rep:'daily',from:'2026-10-01',times:1,ats:[],days:[],dates:[],skip:[]},{id:'g',kind:'mark',emoji:'💪',name:'운동',rep:'none',times:1,ats:[],days:[],dates:[],skip:[]}],log:{},more:false,v3:1,v4:1,lastAt:[]};
  const p=await boot(b,{...base,stamps:st},{touch:true});
  const open=async()=>{await p.evaluate(()=>document.querySelector('.track .panel:nth-child(2) .cell[data-k="2026-10-15"] .stz').click());await p.waitForTimeout(300);await p.click('#pop [data-act="sd-add"]');await p.waitForTimeout(300);};
- const pick=async id=>{await p.click(`#pop [data-act="sp-pick"][data-id="${id}"]`);await p.waitForTimeout(300);};
+ const pick=async id=>{await p.click(`#pop [data-act="sp-pick"][data-id="${id}"]`);await p.waitForTimeout(300);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);};
  const defs=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('eonjeswieo:v1')).stamps.defs.map(x=>[x.name,x.rep,x.dates.join('/')]));
  await open();
  T('고르기 팝업: 내 스티커 칸 (v0.176 ＋ 없음)',await p.evaluate(()=>!document.querySelector('#pop [data-act="sp-plus"]')&&document.querySelectorAll('#pop [data-act="sp-pick"]').length===2));

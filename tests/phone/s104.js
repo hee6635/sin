@@ -11,7 +11,8 @@ const {chromium,boot,mkT,base}=require('./lib.js');
   await open(p,'2026-10-13');
   await p.click('#pop .sdr2[data-id="r1"] [data-act="sd-more"]');await p.waitForTimeout(250);
   const m=await p.evaluate(()=>[...document.querySelectorAll('#pop .mi')].map(x=>x.textContent.trim()).join('/'));
-  T('⋯ 메뉴: 스티커 떼기 · 이날부터 떼기 · 스티커 전부 떼기(2개 이상)',/스티커 떼기/.test(m)&&/이날부터 떼기/.test(m)&&/전부 떼기/.test(m)&&!/건너뛰기|그만하기/.test(m),m);
+  T('⋯ 메뉴: 이날만 떼기 · 이날부터 떼기 (전부 떼기는 창 위쪽)',/이날만 떼기/.test(m)&&/이날부터 떼기/.test(m)&&!/전부 떼기|건너뛰기|그만하기/.test(m),m);
+  await p.evaluate(()=>window.__onBack());await p.waitForTimeout(350);
   await p.click('#pop [data-act="sd-all"]');await p.waitForTimeout(350);
   let s=await S(p);
   T('전부 떼기: 그날 스티커가 다 빠짐 (기록도) · 다른 날은 그대로',!(await p.$('#pop .sdr2'))&&!((s.stamps.log['2026-10-13']||{}).r1)&&await p.evaluate(c=>!!document.querySelector(c+' .stp>*'),cell('2026-10-14')));
@@ -30,7 +31,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
   T('고르는 창에 ＋ 없음 (내 스티커만)',!(await p.$('#pop [data-act="sp-plus"]'))&&!!(await p.$('#pop [data-act="sp-pick"][data-id="w1"]')));
   // 물(이날만 · 다른 날 기록 있음)을 다른 횟수로 붙여도 복사본 안 생김
   await p.evaluate(()=>{__wx.S.stamps.defs.find(x=>x.id==='w1').dates=['2026-10-10'];});
-  await p.click('#pop [data-act="sp-pick"][data-id="w1"]');await p.waitForTimeout(400);
+  await p.click('#pop [data-act="sp-pick"][data-id="w1"]');await p.waitForTimeout(400);await p.click('#pop .sdrep');await p.waitForTimeout(400);
   await p.evaluate(()=>{const b=document.querySelector('#page [data-act="sr-times"][data-v="2"]');b&&b.click();});await p.waitForTimeout(150);
   await p.click('#page [data-act="sr-save"]');await p.waitForTimeout(400);
   let s=await S(p);const w=s.stamps.defs.filter(x=>x.emoji==='💧');

@@ -32,7 +32,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
   // 스티커 상세 조건 접기
   await p.click('#nav [data-tab="cal"]');await p.waitForTimeout(300);
   await p.evaluate(()=>document.querySelector('.track .panel:nth-child(2) .cell[data-k="2026-10-14"] .stz').click());await p.waitForTimeout(300);
-  await p.evaluate(()=>document.querySelector('#pop [data-act="sp-pick"]').click());await p.waitForTimeout(400);
+  await p.evaluate(()=>document.querySelector('#pop [data-act="sp-pick"]').click());await p.waitForTimeout(400);await p.evaluate(()=>{const e=document.querySelector('#pop .sdrep');if(e)e.click();});await p.waitForTimeout(400);
   await p.evaluate(()=>document.querySelector('#page [data-act="sr-rep"][data-v="daily"]').click());await p.waitForTimeout(300);
   const r0=await p.evaluate(()=>({more:!!document.querySelector('#page .srmore'),hol:!!document.getElementById('srHol'),alarm:!!document.getElementById('srAlarm')}));
   T('스티커 등록 (v0.151 접기 없음): 반복 고르면 기간 · 공휴일 줄이 바로 보임',!r0.more&&r0.hol&&r0.alarm,JSON.stringify(r0));

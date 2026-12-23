@@ -52,7 +52,7 @@ const ONLY=process.env.ONLY||'';
     await p.evaluate(()=>document.querySelector('#nav [data-tab="cal"]').click());await p.waitForTimeout(300);
     // 새 스티커를 날짜에서 등록 → 반복 "근무 맞춤" → 근무타입 칩
     const act=(a,ds)=>p.evaluate(([a,ds])=>{const x=document.createElement('button');x.dataset.act=a;Object.assign(x.dataset,ds);document.body.appendChild(x);x.click();x.remove();},[a,ds]);
-    await act('sp-pick',{k:'2026-10-14',id:'__new'});await p.waitForTimeout(400);
+    await p.evaluate(()=>__wx.openStampReg('2026-10-14','__new'));await p.waitForTimeout(400);
     await p.evaluate(()=>document.querySelector('[data-act="sr-rep"][data-v="work"]').click());await p.waitForTimeout(300);
     const ui=await p.evaluate(()=>{const g=document.querySelector('.srwt');return g&&{n:g.querySelectorAll('button').length,on:[...g.querySelectorAll('button.on')].map(x=>x.dataset.v),hint:/여러 개/.test(document.querySelector('#sheet,#page').textContent)};});
     T('근무 맞춤: 저장된 근무타입이 칩으로 · 처음엔 휴무 골라짐(예전 기본 "휴무 날만"과 같게)',!!ui&&ui.n>=3&&ui.on.join()==='휴',JSON.stringify(ui));

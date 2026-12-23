@@ -15,7 +15,7 @@ await p.evaluate(()=>{document.body.insertAdjacentHTML('beforeend','<button id="
 await p.evaluate(()=>document.getElementById('tvr').click());await p.waitForTimeout(400);
 const html=await p.$eval('#sheet',e=>e.innerHTML);
 T_('요청 목록 카드: 이동 버튼만(보류·수락·거절 격자 없음)',html.includes('data-act="rq-go"')&&!html.includes('rq-grid'));
-T_('목록 안내 문구가 새 흐름',(await p.$eval('#sheet .hint',e=>e.textContent)).includes('달력에서 보기'));
+T_('요청 목록: "답할 요청" 묶음 (v0.246)',(await p.$eval('#sheet .feed-day',e=>e.textContent)).includes('답할 요청'));
 await p.evaluate(s=>{const e=document.querySelector(s);if(!e)throw new Error('없음 '+s);e.click();},'#sheet [data-act="rq-go"]');await p.waitForTimeout(500);
 const t2=await p.$eval('#sheet',e=>e.innerText.replace(/\s+/g,' '));
 T_('이동하기: 10월 31일 날짜 창 · 요청 카드에 세 버튼',t2.includes('10월 31일')&&(await p.$$eval('#sheet .rq-grid button',a=>a.length))===3);
