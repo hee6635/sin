@@ -7,7 +7,7 @@ await p.click('[data-act="ob-next"]');await p.waitForTimeout(300);
 await p.click('[data-act="ob-rnone"]');await p.waitForTimeout(200);
 await p.click('[data-act="ob-next"]');await p.waitForTimeout(300);
 await p.click('#onboard .fillchips [data-act="ob-brush"]:first-child');await p.click('#onboard [data-act="ob-cell"][data-i="0"]');await p.waitForTimeout(150);
-for(let i=0;i<3;i++){await p.click('#onboard [data-act="ob-next"]');await p.waitForTimeout(350);}
+for(let i=0;i<4&&await p.$('#onboard [data-act="ob-next"]');i++){await p.click('#onboard [data-act="ob-next"]');await p.waitForTimeout(450);}   // v0.245 단계 수가 줄어도 끝 화면까지
 await p.click('#onboard [data-act="ob-finish"]');await p.waitForTimeout(500);await p.click('#onboard [data-act="ob-done"]');await p.waitForTimeout(700);
 let S=await p.evaluate(()=>JSON.parse(localStorage.getItem('eonjeswieo:v1')));
 T_('패턴에 없음("_")이 들어감',S.pattern.includes('_')&&S.types.some(t=>t.k==='_'&&t.rest),JSON.stringify([S.pattern,S.types.map(t=>t.k)]));

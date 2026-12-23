@@ -197,7 +197,7 @@ const MO=(()=>{
   let shellEl=null,shellPass=false;
   const shellMk=(bg)=>{const d=document.createElement('div');d.className='dshell';d._t0=performance.now();d.style.background=bg;document.body.appendChild(d);return d;};
   const shellTf=r=>`translate(${r.left.toFixed(1)}px,${r.top.toFixed(1)}px) scale(${Math.max(.02,r.width/innerWidth).toFixed(4)},${Math.max(.02,r.height/innerHeight).toFixed(4)})`;
-  const shellBg=()=>getComputedStyle(document.documentElement).getPropertyValue('--surface').trim()||'#f2f4f6';
+  const shellBg=()=>getComputedStyle(document.documentElement).getPropertyValue('--ground').trim()||'#f2f4f6';
   function shellDrop(){if(shellEl){shellEl.remove();shellEl=null;}const sh=$('#sheet');if(sh){sh.style.opacity='';sh.style.willChange='';sh.style.transition='';}}
   document.addEventListener('click',e=>{
     if(shellPass||RM())return;const c=e.target.closest&&e.target.closest('.cell[data-act="day"],.cell[data-act="vc-day"],.cell[data-act="man-day"]');if(!c||c.classList.contains('out')||e.target.closest('[data-act]')!==c)return;   // 칸 안의 스티커 · 메모 같은 다른 버튼은 그대로

@@ -799,7 +799,7 @@ function vcEnsure(){
 }
 // 가족 달력 칸 · 날짜 화면에도 가족 메모(♥)를 보여줘요 (가족 메모는 사람이 아니라 날짜에 붙어요)
 function vcPills(k,mx,lanes,d){   // v0.241 가족 달력에도 기간 띠 (가족 메모만 · 내 달력과 같은 줄 규칙)
-  const pl=visibleMemos(k).filter(x=>x.shared&&!x.till).map(x=>`<div class="pl fam">${linkify(firstLine(x.text))}</div>`);
+  const pl=visibleMemos(k).filter(x=>x.shared&&!x.till).map(x=>`<div class="pl fam${x.done?' done':''}"${memCol(x)?` style="--mc:${esc(memCol(x))}"`:''}>${linkify(firstLine(x.text))}</div>`);
   if(lanes&&lanes.n){const ar=laneArrange(lanes.slot(k),pl,mx);if(ar.slots.length){pl.splice(0,pl.length,...ar.slots.map(x=>x==null?'<div class="pl pvl pve">&nbsp;</div>':x.memo!=null?x.memo:perPill(x,k,d)),...ar.rest);while(pl.length<mx)pl.push('<div class="pl pvl pve">&nbsp;</div>');}}
   if(pl.length>mx)pl.splice(0,pl.length,...capPills(pl,mx));
   return pl.length?`<div class="pill-wrap${pl.length>=mx?' full':''}">${pl.join('')}</div>`:'';
@@ -811,7 +811,7 @@ function vcMemoHtml(k){
   const list=ms.map(m=>{
     const mine=m.by===role()&&!String(m.id).startsWith('s:');   // 내가 쓴 가족 메모는 여기서도 고치고 지울 수 있어요
     if(mine&&vcMemoEdit===m.id)return `<div class="mcard fam"><div class="mt2" style="width:100%"><input type="text" id="vcmedit" maxlength="200" value="${esc(m.text)}" style="width:100%"><div class="vcm-btns"><button class="btn sm ghost" data-act="vc-memo-cancel" data-k="${k}">취소</button><button class="btn sm" data-act="vc-memo-save" data-k="${k}" data-mid="${m.id}">저장</button></div></div></div>`;
-    return `<div class="mcard fam"><div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:m.by!==role()})}</span><div class="meta"><span class="who ${m.by===role()?'me':''}">${esc(whoName(m.by))}</span> · ${rel(m.t)}</div></div>${mine?`<span class="vcm-act"><button data-act="vc-memo-edit" data-k="${k}" data-mid="${m.id}" aria-label="고치기">✎</button><button data-act="vc-memo-del" data-k="${k}" data-mid="${m.id}" aria-label="지우기">🗑</button></span>`:''}</div>`;
+    return `<div class="mcard fam${memCol(m)?' cl':''}${m.todo&&m.done?' done':''}"${memCol(m)?` style="--mc:${esc(memCol(m))}"`:''}>${HRT}<div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:m.by!==role()})}</span>${memoMeta(m)}</div>${mine?`<span class="vcm-act"><button data-act="vc-memo-edit" data-k="${k}" data-mid="${m.id}" aria-label="고치기">${npi('pencil',17)}</button><button data-act="vc-memo-del" data-k="${k}" data-mid="${m.id}" aria-label="지우기">${npi('trash-2',17)}</button></span>`:''}</div>`;
   }).join('');
   return `<div class="sec-t vcmt">가족 메모<button class="mdet2 mplus" data-act="vc-memo-more" data-k="${k}" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button></div>${list}
     <div class="vcmemo-bar"><input type="text" id="vcmemo" maxlength="200" placeholder="가족에게 남길 메모" enterkeyhint="send"><button class="send fam" data-act="vc-memo-send" data-k="${k}" aria-label="보내기">${ICON.send}</button><span class="flab">가족에게 남길 메모</span></div>
@@ -852,7 +852,7 @@ const vsCls=(p,k)=>vcSel.on?(vcSel.dates.has(k)?'vsel':(vsOk(p,k)?'':'vdis')):''
 function vsText(){   // 10월 3일 · 11월 2일 (총 5일)
   const ds=[...vcSel.dates].sort();if(!ds.length)return '날짜를 눌러서 · 쭉 밀어서 골라요';
   const by={};ds.forEach(k=>{const m=+k.slice(5,7);by[m]=(by[m]||0)+1;});
-  const ms=Object.keys(by);return ms.map(m=>`${m}월 ${by[m]}일`).join(' · ')+(ms.length>1?` (총 ${ds.length}일)`:' 선택');
+  const ms=Object.keys(by);return `${ds.length}일 골랐어요`+(ms.length>1?` (${ms.map(m=>`${m}월 ${by[m]}일치`).join(' · ')})`:'');
 }
 function vsBar(){const n=vcSel.dates.size,e=document.getElementById('vsN'),b=document.getElementById('vsGo');if(e)e.textContent=vsText();if(b)b.disabled=!n;}
 function vsSet(k,on){
@@ -866,8 +866,8 @@ function vcSelBar(p){
   return `<div class="vsbar">
     <div class="seg">${types.map(x=>`<button class="${vcSel.want===x.k?'on':''}" data-act="vc-ms-want" data-s="${esc(x.k)}">${schBadge(p.sch,x.k,'sm')}${esc(x.name)}</button>`).join('')}</div>
     <input id="vcmsg" maxlength="60" placeholder="메시지 (선택)" value="${esc(vcSel.msg||'')}">
-    <div class="vs-mvrow"><button class="btn ghost sm vs-mv" data-act="vc-prev" aria-label="이전 달">‹</button><span class="vs-n" id="vsN">${vsText()}</span><button class="btn ghost sm vs-mv" data-act="vc-next" aria-label="다음 달">›</button></div>
-    <div class="vs-row"><span class="grow"></span><button class="btn ghost sm" data-act="vc-multi-off">취소</button><button class="btn sm" id="vsGo" data-act="vc-multi-send" ${n?'':'disabled'}>요청 보내기</button></div>
+    <div class="vs-mvrow"><button class="vs-mv" data-act="vc-prev">‹ ${(vcM+11)%12+1}월</button><span class="vs-n" id="vsN">${vsText()}</span><button class="vs-mv" data-act="vc-next">${(vcM+1)%12+1}월 ›</button></div>
+    <div class="vs-row"><button class="btn ghost" data-act="vc-multi-off">취소</button><button class="btn" id="vsGo" data-act="vc-multi-send" ${n?'':'disabled'}>요청 보내기</button></div>
   </div>`;
 }
 function renderViewTab(){   // 달력 탭 (가족 것만 볼래요)
@@ -1135,11 +1135,14 @@ async function famLoadArch(){
     S.fam2.arch=out;S.fam2.archKey=key;famSaveLocal();famRefreshUi();
   }catch(e){}finally{famArchLoading=false;}
 }
+let famPcNo=false;   // 서버 규칙이 아직 옛것이면(기간 없는 메모의 색을 거절) 이번에 켠 동안은 색 없이 올림
+// 색 때문에 거절됐으면 색만 빼고 한 번 더 (규칙을 새로 배포하면 다음에 켤 때 색도 올라감)
+function famPcRetry(w,e){if(famPcNo||!w.pc||w.tl||!/permission/i.test(String(e&&e.code||e)))return false;famPcNo=true;setTimeout(()=>famSyncMemos().catch(()=>{}),300);return true;}
 async function famSyncMemos(){
   if(!S.link||!fbCfg()||!S.link.uid)return;
   const uid=S.link.uid,hid=S.link.hid,want={},others=famOthers().map(x=>x.uid);
   const toOf=m=>{const l=Array.isArray(m.to)&&m.to.length?m.to.filter(u=>others.includes(u)):others;return [...new Set([uid,...(l.length?l:others)])].sort();};
-  Object.keys(S.memos||{}).forEach(k=>(S.memos[k]||[]).forEach(m=>{if(m.shared&&m.by===role()&&String(m.text||'').trim())want[uid+'_'+m.id]={date:k,text:String(m.text).slice(0,200),nt:!!m.notify,mid:m.id,t:+m.t||0,td:!!m.todo,dn:!!(m.todo&&m.done),tm:/^\d\d:\d\d$/.test(m.time||'')?m.time:'',al:/^\d\d:\d\d$/.test(m.time||'')&&(m.al==='0'||m.al==='10')?m.al:'',to:toOf(m),tl:m.till&&m.till>k?m.till:'',pc:m.till?(m.pc||m.color||''):''};}));
+  Object.keys(S.memos||{}).forEach(k=>(S.memos[k]||[]).forEach(m=>{if(m.shared&&m.by===role()&&String(m.text||'').trim())want[uid+'_'+m.id]={date:k,text:String(m.text).slice(0,200),nt:!!m.notify,mid:m.id,t:+m.t||0,td:!!m.todo,dn:!!(m.todo&&m.done),tm:/^\d\d:\d\d$/.test(m.time||'')?m.time:'',al:/^\d\d:\d\d$/.test(m.time||'')&&(m.al==='0'||m.al==='10')?m.al:'',to:toOf(m),tl:m.till&&m.till>k?m.till:'',pc:/^#[0-9a-f]{6}$/i.test(memCol(m))&&(m.till||!famPcNo)?memCol(m):''};}));
   const have={};Object.entries(S.fam2.memos||{}).forEach(([id,v])=>{if(v.by===uid)have[id]=v;});
   const {F,db}=await famReady();
   // v0.96 가족방에 들어오고 10분 안: 들어오기 전에 쓴 메모 옮기기 — 지난 날짜(가족 모두에게 보낸 것)는 한 문서로 묶고, 오늘 · 앞으로는 하나씩(무료 횟수 대신 moved)
@@ -1172,22 +1175,22 @@ async function famSyncMemos(){
       if(!mv&&remain<=0){famMemoWarn(id,'무료 횟수를 다 써서 가족 메모를 올리지 못했어요');continue;}if(mv)movedN++;else remain--;
       famBusyMemo[id]=1;
       const b=F.writeBatch(db);
-      b.set(ref,{by:uid,byName:S.link.name,date:w.date,text:w.text,to:w.to,createdAt:F.serverTimestamp(),updatedAt:F.serverTimestamp(),...(w.tm?{time:w.tm,...(w.al!==''?{al:w.al}:{})}:{}),...(mv?{moved:true}:{}),...(w.td?{todo:true,done:w.dn}:{}),...(w.tl?{till:w.tl,...(w.pc?{pc:w.pc}:{})}:{})});   // 할 일 · 완료: 가족 폰엔 보기만 · v0.233 기간 띠
+      b.set(ref,{by:uid,byName:S.link.name,date:w.date,text:w.text,to:w.to,createdAt:F.serverTimestamp(),updatedAt:F.serverTimestamp(),...(w.tm?{time:w.tm,...(w.al!==''?{al:w.al}:{})}:{}),...(mv?{moved:true}:{}),...(w.td?{todo:true,done:w.dn}:{}),...(w.tl?{till:w.tl}:{}),...(w.pc?{pc:w.pc}:{})});   // 할 일 · 완료: 가족 폰엔 보기만 · v0.233 기간 띠
       b.update(famMember(F,db,hid,uid),mv?{moved:F.increment(1)}:{sent:F.increment(1)});
-      b.commit().catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
+      b.commit().catch(e=>{if(!famPcRetry(w,e))famMemoWarn(id,famMemoErr(e));}).finally(()=>{delete famBusyMemo[id];});
     }else if(h.text!==w.text||h.date!==w.date||(h.time||'')!==w.tm||(h.al||'')!==w.al||JSON.stringify([...(h.to||[])].sort())!==JSON.stringify(w.to)||!!h.todo!==w.td||!!h.done!==w.dn||(h.till||'')!==w.tl||(h.pc||'')!==w.pc){
       famBusyMemo[id]=1;
       const patch={date:w.date,text:w.text,updatedAt:F.serverTimestamp()};
       if(JSON.stringify([...(h.to||[])].sort())!==JSON.stringify(w.to))patch.to=w.to;   // 받는 사람이 바뀌었거나, 옛 메모(to 없음)를 채움
       if((h.time||'')!==w.tm||(h.al||'')!==w.al){patch.time=w.tm?w.tm:F.deleteField();patch.al=w.al!==''?w.al:F.deleteField();}   // 시간 알림(색 · 할 일은 안 올림)
       if(!!h.todo!==w.td||!!h.done!==w.dn){patch.todo=w.td?true:F.deleteField();patch.done=w.td?w.dn:F.deleteField();}   // 할 일 · 완료 체크 (알림 없음)
-      if((h.till||'')!==w.tl||(h.pc||'')!==w.pc){patch.till=w.tl||F.deleteField();patch.pc=w.tl&&w.pc?w.pc:F.deleteField();}   // v0.233 기간 띠 · 띠 색
+      if((h.till||'')!==w.tl||(h.pc||'')!==w.pc){patch.till=w.tl||F.deleteField();patch.pc=w.pc?w.pc:F.deleteField();}   // v0.233 기간 띠 · 띠 색
       if(w.nt)patch.rev=(+h.rev||0)+1;   // 고쳤다고 알리기를 고른 수정
       if(h.date!==w.date){   // v0.241 날짜를 옮기면 1건 (서버 규칙도 같이 확인)
         if(famRemain()<=0){famMemoWarn(id,'무료 횟수를 다 써서 옮긴 날짜를 가족에게 올리지 못했어요');delete famBusyMemo[id];continue;}
         const b=F.writeBatch(db);b.update(ref,patch);b.update(famMember(F,db,hid,uid),{sent:F.increment(1)});
-        b.commit().then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
-      }else F.updateDoc(ref,patch).then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
+        b.commit().then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>{if(!famPcRetry(w,e))famMemoWarn(id,famMemoErr(e));}).finally(()=>{delete famBusyMemo[id];});
+      }else F.updateDoc(ref,patch).then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>{if(!famPcRetry(w,e))famMemoWarn(id,famMemoErr(e));}).finally(()=>{delete famBusyMemo[id];});
     }
   }
   for(const id of Object.keys(have)){

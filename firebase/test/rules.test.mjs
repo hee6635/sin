@@ -879,7 +879,7 @@ await t('끝 날 · 띠 색을 올리고 바꿈 · 이상한 값 막힘', async 
   await assertSucceeds(updateDoc(doc(db('g1'), 'households', H, 'memos', 'pd1'), { till: deleteField(), pc: deleteField(), updatedAt: serverTimestamp() }));
   await assertFails(sendMemo('g1', 'pd2', memo({ till: m0.date }), 1));
   await assertFails(sendMemo('g1', 'pd3', memo({ till: '2099-12-31', pc: 'red' }), 1));
-  await assertFails(sendMemo('g1', 'pd4', memo({ pc: '#d9ecff' }), 1));
+  await assertSucceeds(sendMemo('g1', 'pd4', memo({ pc: '#d9ecff' }), 1));   // v0.246 기간 없는 가족 메모도 색
   await assertFails(sendMemo('g1', 'pd5', memo({ till: 20991231 }), 1));
 });
 

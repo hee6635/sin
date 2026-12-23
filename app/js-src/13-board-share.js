@@ -168,7 +168,7 @@ function famOnMemos(snap){
 function famRemoteMemos(k){
   const L=S.link;if(!L||!S.fam2)return [];
   const out=Object.entries(S.fam2.memos||{}).filter(([id,v])=>v.date===k&&v.by!==L.uid)
-    .map(([id,v])=>({id:'s:'+id,sid:id,text:v.text,shared:true,by:'u:'+v.by,t:v.t,srv:true,time:v.time||'',al:v.al||'',...(v.todo?{todo:true,done:!!v.done}:{}),...(v.till?{till:v.till,pc:v.pc||''}:{})}));   // 할 일 · 완료: 보기만
+    .map(([id,v])=>({id:'s:'+id,sid:id,text:v.text,shared:true,by:'u:'+v.by,t:v.t,srv:true,time:v.time||'',al:v.al||'',...(v.todo?{todo:true,done:!!v.done}:{}),...(v.till?{till:v.till}:{}),...(v.pc?{pc:v.pc}:{})}));   // 할 일 · 완료: 보기만
   Object.entries(S.fam2.arch||{}).forEach(([aid,a])=>{if(a.by===L.uid)return;a.items.forEach((x,i)=>{if(x.d===k)out.push({id:'a:'+aid+':'+i,text:x.t,shared:true,by:'u:'+a.by,t:0,srv:true,arch:true,time:x.tm||'',al:''});});});   // 옮겨 온 옛 메모 (보기만)
   return out;
 }
@@ -271,16 +271,7 @@ function famInCounts(){
 // 🔔 소식 › 근무 요청 탭: 답할 요청 / 보류 중 (줄을 누르면 그 날짜 달력으로)
 function reqTabBody(){
   const ins=reqUniq(S.requests.filter(r=>r.srv&&r.dir==='in'&&r.st==='pending').sort((a,b)=>a.date.localeCompare(b.date)));
-  const row=r=>{
-    const its=grpItems(r),n=its.length,when=n>1?`${dateRangeText(its.map(x=>x.date))} (${n}일)`:`${+r.date.slice(8)}일`;
-    return `<div class="ev ${r.held?'':'new'}" data-act="req-go" data-k="${r.date}">
-      <div class="ic">📩</div>
-      <div class="tx"><b>${esc(r.peerName)}</b>${iga(r.peerName)} ${when} ${esc(r.want)} 요청해요
-        ${r.msg?`<div class="q">“${esc(r.msg)}”</div>`:''}
-        ${r.held?'<span class="mq-tag hold">⏳ 보류 중</span>':''}
-        <div class="btns"><button class="ok" data-act="rq-go" data-id="${r.id}">📅 달력에서 보기 ›</button></div>
-        <small>${rel(r.t)}</small></div>
-    </div>`;};
+  const row=r=>reqCard(r,true);
   const ask=ins.filter(r=>!r.held),hold=ins.filter(r=>r.held);
   return `${ask.length?`<div class="feed-day">답할 요청 <b class="gcnt">${ask.length}</b></div>${ask.map(row).join('')}`:''}
     ${hold.length?`<div class="feed-day">보류 중 <b class="gcnt">${hold.length}</b></div>${hold.map(row).join('')}`:''}

@@ -63,7 +63,7 @@ function famCleanMember(m,id){
 function famCleanMemo(v,t){
   if(!isObj(v)||!okDate(v.date)||!okId(v.by))return null;
   return {by:v.by,byName:cutTxt(v.byName,12)||'가족',date:v.date,text:cutMulti(v.text,200),to:Array.isArray(v.to)?v.to.filter(okId).slice(0,12):null,
-    rev:Math.max(0,Math.min(1e6,Math.round(+v.rev)||0)),time:/^\d\d:\d\d$/.test(v.time||'')?v.time:'',al:(v.al==='0'||v.al==='10')?v.al:'',t:+t||+v.t||Date.now(),...(v.moved===true?{moved:true}:{}),...(v.todo===true?{todo:true,done:v.done===true}:{}),...(okDate(v.till)&&v.till>v.date?{till:v.till,...(/^#[0-9a-f]{6}$/i.test(v.pc||'')?{pc:v.pc}:{})}:{})};
+    rev:Math.max(0,Math.min(1e6,Math.round(+v.rev)||0)),time:/^\d\d:\d\d$/.test(v.time||'')?v.time:'',al:(v.al==='0'||v.al==='10')?v.al:'',t:+t||+v.t||Date.now(),...(v.moved===true?{moved:true}:{}),...(v.todo===true?{todo:true,done:v.done===true}:{}),...(okDate(v.till)&&v.till>v.date?{till:v.till}:{}),...(/^#[0-9a-f]{6}$/i.test(v.pc||'')?{pc:v.pc}:{})};
 }
 function famCleanReq(v,t,u){
   if(!isObj(v)||!okDate(v.date))return null;
@@ -470,7 +470,7 @@ function normalize(o){
   for(const [k,v] of Object.entries(s.memos||{})){
     if(!okDate(k))continue;
     const list=Array.isArray(v)?v:typeof v==='string'?[{text:v,shared:false}]:[{text:(v&&v.text)||'',shared:!!(v&&v.shared)}];
-    const clean=list.filter(x=>x&&x.text).map(x=>({id:x.id||uid(),text:String(x.text),shared:!!x.shared,by:x.by||'host',t:x.t||Date.now(),...(okDate(x.till)&&x.till>k?{till:x.till,...(x.shared&&/^#[0-9a-f]{6}$/i.test(x.pc||'')?{pc:x.pc}:{})}:{}),...(x.notify?{notify:true}:{}),...(Array.isArray(x.to)&&x.to.length?{to:x.to.filter(u=>typeof u==='string').slice(0,12)}:{}),...(/^#[0-9a-f]{6}$/i.test(x.color||'')?{color:x.color}:{}),...(x.todo?{todo:true}:{}),...(x.todo&&x.done?{done:true}:{}),...(/^\d{1,2}:\d\d$/.test(x.time||'')?{time:x.time,...(x.al==='0'||x.al==='10'?{al:x.al}:{})}:{})}));   // 메모 색 · 할 일 · 시간 · 알림은 내 폰에만 (다시 켜도 남게)
+    const clean=list.filter(x=>x&&x.text).map(x=>({id:x.id||uid(),text:String(x.text),shared:!!x.shared,by:x.by||'host',t:x.t||Date.now(),...(okDate(x.till)&&x.till>k?{till:x.till}:{}),...(x.shared&&/^#[0-9a-f]{6}$/i.test(x.pc||'')?{pc:x.pc}:{}),...(x.notify?{notify:true}:{}),...(Array.isArray(x.to)&&x.to.length?{to:x.to.filter(u=>typeof u==='string').slice(0,12)}:{}),...(/^#[0-9a-f]{6}$/i.test(x.color||'')?{color:x.color}:{}),...(x.todo?{todo:true}:{}),...(x.todo&&x.done?{done:true}:{}),...(/^\d{1,2}:\d\d$/.test(x.time||'')?{time:x.time,...(x.al==='0'||x.al==='10'?{al:x.al}:{})}:{})}));   // 메모 색 · 할 일 · 시간 · 알림은 내 폰에만 (다시 켜도 남게)
     if(clean.length)mm[k]=clean;
   }
   // 예전 "가족 메모"(게스트가 쓴 것)는 가족 메모로 합침
@@ -660,7 +660,7 @@ function widgetJson(){
     // v0.236 기간 띠 줄(lane): 주마다 겹치면 두 줄 · 앱 달력과 같음 (pl: 띠 자리마다 {c,s,e,b,x} 또는 빈자리 0) · mk: 줄 종류 w 일지 · p 띠 · e 빈자리 · f 가족 · m 메모 · o 포스트잇/D-day → 위젯이 줄 수에 맞춰 빈자리를 채움
     const mk=[];if(wl1)mk.push('w');
     let pl=null,pv0=null;{const wk=pers?null:wLanes(d);if(wk&&wk.n){const sl=wk.slot(k);while(sl.length&&!sl[sl.length-1])sl.pop();if(sl.length){const L=leadOf(d);pl=sl.map(p=>{if(!p){ml.push(' ');mk.push('e');return 0;}if(p.k0!==k&&!pv0)pv0=p;mk.push('p');ml.push(k===p.k0?perName(p.m).slice(0,40):' ');return {c:cssHex(perMc(p.m))||'#f08a3c',...(k===p.k0||L===0?{s:1}:{}),...(p.m.till===k||L===6?{e:1}:{}),...(k===p.k0?{b:1}:{}),...(p.m.till===k?{x:1}:{})};});}}}
-    const mld=[];vm.filter(x=>x.shared&&!x.till).concat(vm.filter(x=>!x.shared&&!x.till)).forEach(x=>{if(x.todo&&x.done)mld.push(ml.length);ml.push(wm(x.text)||' ');mk.push(x.shared?'f':'m');});   // mld: 완료한 할 일 줄 번호 → 위젯이 줄 긋고 흐리게
+    const mld=[];vm.filter(x=>x.shared&&!x.till).concat(vm.filter(x=>!x.shared&&!x.till)).forEach(x=>{if(x.todo&&x.done)mld.push(ml.length);ml.push(wm(memoLine(x))||' ');mk.push(x.shared?'f':'m');});   // mld: 완료한 할 일 줄 번호 → 위젯이 줄 긋고 흐리게
     boardOnDate(k).forEach(n=>{ml.push(wm(piLabel(n))||' ');mk.push('o');});ddayHits(k).forEach(x=>{ml.push(x.name||' ');mk.push('o');});   // (v0.236 예전엔 위 줄 주석에 묻혀 빠져 있었음)
     const fm=vm.filter(x=>x.shared).slice(0,3).map(x=>wm(x.text).slice(0,40));   // 가족 메모(♥): 가족 달력(보기만)에도 보이는 것 — 한 달 위젯에서 다른 사람 달력을 볼 때 씀
     people.forEach((p,j)=>{
@@ -698,10 +698,10 @@ function widgetJson(){
       ...(fm.length?{fm}:{}),...(chf?{ch:String(chf).slice(0,30)}:{}),...(anf.length?{an:anf.slice(0,4).map(x=>(icoTxt(x.emoji||'⭐','⭐')+' '+x.name).slice(0,36))}:{})});continue;}   // 먼 날(지난 날 · 2주 뒤부터): 큰 창에는 스티커 · 메모를 안 싣고 앱에서 보게 함
     const sa=stampsOn(k).slice(0,12).map(mapStk);
     const stk=sa.slice(0,4);
-    const memo=m1?firstLine(m1.text):bd?piLabel(bd):dd?dd.name:'';
+    const memo=m1?memoLine(m1):bd?piLabel(bd):dd?dd.name:'';
     const mi=[];   // 위젯 창에서 크게 보여줄 메모 · 할 일 (r: m=메모 할 일(체크) · l=포스트잇 체크 줄 · t=글만 / tm=시간 · c=색)
     const MI=40;
-    vm.forEach(x=>{if(mi.length>=MI)return;const it={r:x.todo&&(!x.shared||x.by===role())?'m':'t',id:String(x.id),t:wm(x.text).slice(0,160),d:!!(x.todo&&x.done)};if(x.time)it.tm=tfmt(x.time);const cc=x.color?cssHex(x.color):'';if(cc)it.c=cc;if(x.shared){it.f=1;if(x.by!==role())it.o=1;}mi.push(it);});
+    vm.forEach(x=>{if(mi.length>=MI)return;const it={r:x.todo&&(!x.shared||x.by===role())?'m':'t',id:String(x.id),t:wm(x.text).slice(0,160),d:!!(x.todo&&x.done)};if(x.time)it.tm=tfmt(x.time);const cc=memCol(x)?cssHex(memCol(x)):'';if(cc)it.c=cc;if(x.shared){it.f=1;if(x.by!==role())it.o=1;}mi.push(it);});
     if(pv0&&pv0.k0!==k)mi.unshift({r:'t',t:(firstLine(pv0.m.text)+` · ${md(pv0.k0)} ~ ${md(pv0.m.till)}`).slice(0,160),d:false,...(pv0.m.shared?{f:1,...(pv0.m.by!==role()?{o:1}:{})}:{})});   // v0.233 기간 띠 가운데 날: 위젯 날짜 창에도 한 줄
     boardOnDate(k).forEach(n=>{if(n.type==='list'){if(mi.length<MI)mi.push({r:'t',t:('☑ '+(n.title||'할 일')).slice(0,60),d:false});(n.lines||[]).slice(0,12).forEach(l=>{if(mi.length<MI)mi.push({r:'l',pid:String(n.id),lid:String(l.id),t:wm(l.text).slice(0,120),d:!!l.done});});}else if(mi.length<MI)mi.push({r:'t',t:wm(n.text).slice(0,160),d:false});});
     const chn=compHol(k);
@@ -1345,13 +1345,17 @@ const perOn=k=>perAll().filter(p=>p.k0<=k&&k<=p.m.till);
 const PER_COL={'#fff1c4':'#f2c037','#ffd9e4':'#ee7d9f','#ffe0c7':'#f08a3c','#d6f5df':'#4fb874','#d2f1ef':'#3fb0a6','#d9ecff':'#5b97ec','#e8eaee':'#8d95a1'};
 const perCol=c=>PER_COL[c]||c||'#f08a3c';
 const perMc=m=>m.shared?(m.pc||m.color?perCol(m.pc||m.color):'var(--fam)'):perCol(m.color);   // 띠 색: 가족 메모는 고른 색(pc) · 없으면 가족 색
-const perName=m=>(m.shared?'♥ ':'')+firstLine(m.text);
+const memCol=m=>m.shared?(m.pc||m.color||''):(m.color||'');   // 메모 색: 가족 메모는 pc (개인 메모였다가 바꾼 옛 것은 color)
+const HRT='<i class="hrt" aria-hidden="true"></i>';   // 가족 메모 표시 (보라 하트)
+// 💜로 시작하는 개인 메모: 달력 · 위젯에서만 그 하트를 빼고 보임 (가족 메모와 헷갈리지 않게 · 💜만 쓴 메모는 그대로)
+const memoLine=m=>{const t=firstLine(m.text);if(m.shared)return t;const r=t.replace(/^(?:💜\s*)+/u,'');return r||t;};
+const perName=m=>(m.shared?'♥ ':'')+memoLine(m);
 // v0.236 겹치는 기간 띠: 주마다 줄(lane) 배정 — 먼저 시작한 띠가 위 · 한 주 안에서는 자기 줄을 지킴 (시안 design/period/v6-A2) · 2줄까지
 function perLanes(ks,filt){const on=perAll().filter(p=>p.k0<=ks[ks.length-1]&&p.m.till>=ks[0]&&(!filt||filt(p))),lanes=[],at=new Map();
   on.forEach(p=>{let L=0;while(lanes[L]&&lanes[L].some(q=>q.k0<=p.m.till&&p.k0<=q.m.till))L++;if(L>1)return;(lanes[L]=lanes[L]||[]).push(p);at.set(p,L);});
   return {n:lanes.length,slot:k=>{const r=Array(lanes.length).fill(null);on.forEach(p=>{const L=at.get(p);if(L!=null&&p.k0<=k&&k<=p.m.till)r[L]=p;});return r;}};}
 function perPill(p,k,d){const L=leadOf(d),s=k===p.k0||L===0,x=k===p.m.till,e=x||L===6;   // 이름은 처음 시작한 날만 (사용자 v0.236)
-  return `<div class="pl pvl${s?' s':''}${e?' e':''}${k===p.k0?' b':''}${x?' x':''}" style="--pc:${perMc(p.m)}">${k===p.k0?esc(perName(p.m)):'&nbsp;'}</div>`;}
+  return `<div class="pl pvl${s?' s':''}${e?' e':''}${k===p.k0?' b':''}${x?' x':''}" style="--pc:${perMc(p.m)}">${k===p.k0?(p.m.shared?HRT:'')+esc(memoLine(p.m)):'&nbsp;'}</div>`;}
 // 띠 자리(slots: 띠 · 빈자리 null) + 다른 줄(others): 메모는 띠 아래가 기본 · 아래 자리가 모자랄 때만 위쪽 빈자리로 (사용자 v0.236) · 뒤쪽 빈자리는 없앰
 function laneArrange(slots,others,cap){
   const sl=slots.slice();while(sl.length&&sl[sl.length-1]==null)sl.pop();
@@ -1384,10 +1388,10 @@ function calPanel(y,m){
     const rcls=sharing?'':rqRing(S.requests.filter(r=>r.date===k&&(!r.srv||r.dir==='in')).map(r=>r.st==='applied'?{...r,st:'accepted'}:r));
     const pills=[];
     // 가족 · 나만은 색으로 구분 (♥ · 🔒 는 아래 설명 줄에 한 번만)
-    const pst=x=>`${x.done?' done':''}" ${x.color?`style="--mc:${esc(x.color)}"`:''}`;
+    const pst=x=>`${x.done?' done':''}" ${memCol(x)?`style="--mc:${esc(memCol(x))}"`:''}`;
     if(!sharing&&wlHas(k))pills.push(`<div class="pl wl">📋 ${esc(wlName())}</div>`);   // 업무 일지: 메모 맨 위 · 메모와 같은 높이 · 공유 그림엔 안 나옴
     fam.filter(x=>!x.till).forEach(x=>pills.push(`<div class="pl fam${pst(x)}>${linkify(firstLine(x.text))}</div>`));
-    if(!sharing)mine.filter(x=>!x.till).forEach(x=>pills.push(`<div class="pl my${pst(x)}>${linkify(firstLine(x.text))}</div>`));
+    if(!sharing)mine.filter(x=>!x.till).forEach(x=>pills.push(`<div class="pl my${pst(x)}>${linkify(memoLine(x))}</div>`));
     boardOnDate(k).filter(n=>!sharing||n.shared).forEach(n=>pills.push(`<div class="pl ${n.shared?'fam':'my'}">📝 ${esc(piLabel(n))}</div>`));
     ddayHits(k).forEach(x=>pills.push(`<div class="pl dd">${ico(x.emoji||'⭐')} ${esc(x.name)}</div>`));
     let pvH=false;
@@ -2951,7 +2955,7 @@ const MO=(()=>{
   let shellEl=null,shellPass=false;
   const shellMk=(bg)=>{const d=document.createElement('div');d.className='dshell';d._t0=performance.now();d.style.background=bg;document.body.appendChild(d);return d;};
   const shellTf=r=>`translate(${r.left.toFixed(1)}px,${r.top.toFixed(1)}px) scale(${Math.max(.02,r.width/innerWidth).toFixed(4)},${Math.max(.02,r.height/innerHeight).toFixed(4)})`;
-  const shellBg=()=>getComputedStyle(document.documentElement).getPropertyValue('--surface').trim()||'#f2f4f6';
+  const shellBg=()=>getComputedStyle(document.documentElement).getPropertyValue('--ground').trim()||'#f2f4f6';
   function shellDrop(){if(shellEl){shellEl.remove();shellEl=null;}const sh=$('#sheet');if(sh){sh.style.opacity='';sh.style.willChange='';sh.style.transition='';}}
   document.addEventListener('click',e=>{
     if(shellPass||RM())return;const c=e.target.closest&&e.target.closest('.cell[data-act="day"],.cell[data-act="vc-day"],.cell[data-act="man-day"]');if(!c||c.classList.contains('out')||e.target.closest('[data-act]')!==c)return;   // 칸 안의 스티커 · 메모 같은 다른 버튼은 그대로
@@ -3299,7 +3303,7 @@ function feedBody(){
       <button class="${feedTab==='log'?'on':''}" data-act="feed-tab" data-v="log">근무 기록</button>
     </div>
     ${feedTab==='log'?chLogBody():S.link&&feedTab==='req'?reqTabBody():(rows||'<div class="mempty" style="padding:30px 0;text-align:center">아직 소식이 없어요</div>')}
-    <button class="btn ghost" style="width:100%;margin-top:14px" data-act="view-requests">${isHost?'📩 가족 요청 전체 보기':'📩 내 요청 내역'}</button>`;
+    <button class="btn ghost" style="width:100%;margin-top:14px" data-act="view-requests">${isHost?'지난 요청까지 모두 보기':'지난 요청까지 모두 보기'}</button>`;
 }
 // v0.135 근무 기록 탭: 언제 바꿨는지 · 받은 때 · 요청 · 보류 · 수락 · 거절 (3개월)
 function chLogBody(){
@@ -3721,9 +3725,9 @@ function famDayWxHtml(m,k){
   return wxCardHtml(x.c,wxCls(x.c),`data-act="man-wx" data-k="${k}"`);
 }
 // 가족 날짜 창 (v0.113): 내 날짜 창처럼 — 날짜 띠 · 그날 칩 · 스티커판 · 메모 · 옆으로 밀면 다음날
-function manChipIco(m,v,d){
-  if(m.kind==='shift')return badge(v,'tc');
-  const c=famEra(m,d||new Date()),t=famTypes(c).find(x=>x.k===v)||(v==='off'?famRestType(c):famWorkType(c));return ftBadge(t,'tc');
+function manChipIco(m,v,d,z){
+  z=z||'tc';if(m.kind==='shift')return badge(v,z);
+  const c=famEra(m,d||new Date()),t=famTypes(c).find(x=>x.k===v)||(v==='off'?famRestType(c):famWorkType(c));return ftBadge(t,z);
 }
 // v0.144 날짜 창 오늘 표시: 띠의 오늘 칸 색 · 제목 줄 "오늘" · 다른 날이면 제목을 눌러 오늘로
 let dsTKc='',dsTKt=0;function dsTK(){const n=Date.now();if(n-dsTKt>1000){dsTKc=fmt(new Date(n));dsTKt=n;}return dsTKc;}   // 그리는 동안 한 번만 계산
@@ -3740,8 +3744,8 @@ function manDayHtml(k){
       <button class="ib" data-act="man-go" data-k="${fmt(addDays(d,1))}" aria-label="다음날">›</button></div>
     <div class="dstrip" id="dstrip">${strip}</div>
     <div class="dsbody">
-    <div class="sec shsec ${manFoldOpen()?'open':''}"><div class="sh-hd"><span>${m.kind==='shift'?'근무':'일정'}</span><button class="sh-pill" data-act="man-fold" aria-label="접기 · 펼치기">${manChipIco(m,cur,d)}${esc((manChoices(m,d).find(c=>c[0]===cur)||[,,manLabel(m,d)])[2])}<i class="shc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i></button></div>
-      <div class="sh-body"><div class="sh-card"><div class="tchips">${manChoices(m,d).map(c=>`<button class="tchip ${cur===c[0]?'on':''}" data-act="man-ov" data-k="${k}" data-v="${esc(c[0])}"${famUsesTypes(m)?` data-hold="mtype" data-hk="${esc(c[0])}" data-hd="${k}"`:''}>${manChipIco(m,c[0],d)}<small>${esc(c[2])}</small></button>`).join('')}</div>
+    <div class="sec shsec ${manFoldOpen()?'open':''}"><div class="sh-hd"><span>${m.kind==='shift'?'근무':'일정'}</span><button class="sh-pill" data-act="man-fold" aria-label="접기 · 펼치기">${manChipIco(m,cur,d,'sm')}${esc((manChoices(m,d).find(c=>c[0]===cur)||[,,manLabel(m,d)])[2])}<i class="shc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i></button></div>
+      <div class="sh-body"><div class="sh-card"><div class="tchips ${tgc(manChoices(m,d).length)}">${manChoices(m,d).map(c=>`<button class="tchip ${cur===c[0]?'on':''}" data-act="man-ov" data-k="${k}" data-v="${esc(c[0])}"${famUsesTypes(m)?` data-hold="mtype" data-hk="${esc(c[0])}" data-hd="${k}"`:''}>${manChipIco(m,c[0],d)}<small>${esc(c[2])}</small></button>`).join('')}</div>
         <button class="paint-btn" data-act="man-paint">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>${famUsesTypes(m)?`<button class="paint-btn" data-act="man-pat" style="margin-top:8px">${npi('settings',18)}<b>일정 패턴</b><i>›</i></button>`:''}</div></div></div>
     ${famDayWxHtml(m,k)}
     <div class="sec mansec"><div class="sec-t">스티커<button class="mdet2" data-act="mstk-page">설정</button></div>
@@ -4300,43 +4304,48 @@ function openDdayEdit(){
 }
 
 /* ================= 근무 요청 (기존 흐름) ================= */
+/* v0.246 근무 요청은 어디서나 같은 줄: 가족 동그라미 · 날짜 · 지금 근무 › 바랄 근무 */
+const tgc=n=>n>6&&n<=10?'g5':'g6';   // 날짜 창 고르기: 6개까지 한 줄 · 7~10개는 5개씩 두 줄
+function rqAv(uid2,name){const L=famPeers(),i=L.findIndex(m=>m.uid===uid2);return `<span class="rqav">${famAv(i>=0?L[i]:{name:name||'가족',color:FAM_COL[1]},i)}</span>`;}
+const RQ_GT='<svg class="rqgt" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+// 여러 날인데 날마다 지금 근무가 다르면 바랄 근무만
+function rqFlow(cur,want,bd){const one=cur.length&&cur.every(x=>x===cur[0])&&cur[0]!==''&&cur[0]!=null&&cur[0]!==want;return `<span class="rqfl">${one?bd(cur[0])+RQ_GT:''}${bd(want)}</span>`;}
+function rqFlowOf(r){
+  const its=grpItems(r),out=r.srv&&r.dir==='out',p=out?famPeers().find(m=>m.uid===r.peer):null;
+  if(out&&!p)return rqFlow([],r.want,k=>badge(k,'sm'));
+  return rqFlow(its.map(x=>x.st==='applied'&&x.prev?x.prev:p?schShift(p.sch,parse(x.date)):shiftOf(parse(x.date))),r.want,k=>p?schBadge(p.sch,k,'sm'):badge(k,'sm'));
+}
+const rqWhen=r=>{const its=grpItems(r);return its.length>1?`${dateRangeText(its.map(x=>x.date))} (${its.length}일)`:mdw(r.date);};
+// 상태 글: 받은 요청은 답한 것만 · 보낸 요청은 늘
+function rqSt(r){
+  const out=r.srv?r.dir==='out':S.syncSettings.isGuestMode;
+  if(r.st==='pending')return r.held?['hold','보류 중']:out?['','답 기다리는 중']:null;
+  return {accepted:['ok','수락'],rejected:['no','거절'],applied:['ok',r.mode==='keep'?'근무 그대로':'수락'],cancelled:['','취소']}[r.st]||null;
+}
+const rqRow=(av,title,sub,flow,o={})=>`<div class="rqr${o.act?' tap':''}"${o.act?` data-act="${o.act}" ${o.attrs||''}`:''}>${av}<span class="rqtx"><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span>${flow}${o.st?`<em class="rqst ${o.st[0]}">${o.st[1]}</em>`:''}</div>`;
 function reqCard(r,inList){
-  const items=grpItems(r),many=items.length>1;
-  const guest=r.srv?r.dir==='out':S.syncSettings.isGuestMode,d=parse(r.date),st=REQ_ST[r.st];
-  const when=many?`${dateRangeText(items.map(x=>x.date))} (${items.length}일)`:mdw(r.date);
+  const guest=r.srv?r.dir==='out':S.syncSettings.isGuestMode,st=rqSt(r),nm=esc(r.srv?r.peerName:'가족'),many=grpItems(r).length>1,av=rqAv(r.peer,r.srv?r.peerName:'가족');
+  const go=!guest&&(r.st==='pending'||r.st==='accepted'||r.st==='rejected');
   let acts='';
-  if(!guest){
-    if(inList&&(r.st==='pending'||r.st==='accepted'||r.st==='rejected')){
-      acts+=`<div class="row rq-acts"><button class="btn sm" data-act="rq-go" data-id="${r.id}" style="width:100%">📅 달력에서 보기 ›</button></div>`;
-    }else if(r.st==='pending'||r.st==='accepted'||r.st==='rejected'){
-      acts+=`<div class="rq-grid">
-        <button class="btn sm ghost" data-act="rqreply" data-id="${r.id}" data-s="pending">🟡 ${r.srv?'보류':'대기'}</button>
-        <button class="btn sm ghost" data-act="rqreply" data-id="${r.id}" data-s="accepted">🟢 수락</button>
-        <button class="btn sm ghost" data-act="rqreply" data-id="${r.id}" data-s="rejected">🔴 거절</button>
-      </div>`;
-    }
-    if(r.st==='applied'&&r.mode==='keep')acts+=`<div class="row rq-acts"><span class="muted grow">근무는 원래대로 유지했어요</span></div>`;
-    else if(r.st==='applied')acts+=`<div class="row rq-acts"><span class="muted grow">근무표에 적용됐어요 (${many?items.length+'일 전체':`${esc(shiftLabel(r.prev))} → ${esc(shiftLabel(r.want))}`})</span><button class="btn sm ghost danger" data-act="rqundo" data-id="${r.id}" style="flex:none">적용 취소</button></div>`;
-  }else if(r.st==='pending'){
-    acts+=`<div class="row rq-acts"><button class="btn sm ghost danger" data-act="rqcancel" data-id="${r.id}">요청 취소</button></div>`;
+  if(!guest&&r.st==='applied'&&r.mode!=='keep')acts=`<div class="rqbt one"><button class="d" data-act="rqundo" data-id="${r.id}">적용 취소</button></div>`;
+  else if(guest&&r.st==='pending')acts=`<div class="rqbt one"><button class="d" data-act="rqcancel" data-id="${r.id}">요청 취소</button></div>`;
+  else if(go&&!inList)acts=`<div class="rqbt rq-grid"><button data-act="rqreply" data-id="${r.id}" data-s="rejected">거절</button><button data-act="rqreply" data-id="${r.id}" data-s="pending">보류</button><button class="ok" data-act="rqreply" data-id="${r.id}" data-s="accepted">수락</button></div>`;
+  if(inList){
+    const sub=[r.reply?esc(firstLine(r.reply)):r.msg?esc(firstLine(r.msg)):'',rel(r.tu)].filter(Boolean).join(' · ');
+    return `<div class="rqc in">${rqRow(av,`${nm} · ${rqWhen(r)}`,sub,rqFlowOf(r),{st,...(go?{act:'rq-go',attrs:`data-id="${r.id}"`}:{})})}${acts}</div>`;
   }
-  return `<div class="rq">
-    <div class="rq-head"><span class="rq-title">${r.srv?`${esc(r.peerName)}${r.dir==='out'?'에게 · ':' · '}`:''}${when} · ${esc(shiftLabel(r.want))} 요청</span><span class="st ${r.st}">${st.ic} ${r.srv&&r.st==='pending'&&r.held?'보류 중':st.name}</span></div>
-    ${r.msg?`<div class="bubble ask"><small>요청</small>${esc(r.msg)}</div>`:''}
-    ${r.reply?`<div class="bubble rep"><small>답장</small>${esc(r.reply)}</div>`:''}
-    ${acts}
-    <div class="rq-time">${rel(r.tu)}</div>
-  </div>`;
+  return `<div class="rqc">${rqRow(av,guest?`${nm}에게 보낸 요청`:`${nm}의 근무 요청`,(many?rqWhen(r)+' · ':'')+rel(r.tu),rqFlowOf(r),{st})}
+    ${r.msg?`<div class="rqm">${esc(r.msg)}</div>`:''}${r.reply?`<div class="rqm rep"><small>답장</small>${esc(r.reply)}</div>`:''}${acts}</div>`;
 }
 function openRequests(){
   const guest=S.syncSettings.isGuestMode;
   sheetMode='requests';
-  const w={pending:0,accepted:1,rejected:2,applied:3,cancelled:4};
-  const list=reqUniq([...(S.link?S.requests.filter(r=>r.srv):S.requests)].sort((a,b)=>(w[a.st]-w[b.st])||(b.t-a.t)||a.date.localeCompare(b.date)));
+  const list=reqUniq([...(S.link?S.requests.filter(r=>r.srv):S.requests)].sort((a,b)=>(b.t-a.t)||a.date.localeCompare(b.date)));
+  const out=r=>r.srv?r.dir==='out':guest,pend=r=>r.st==='pending';
+  const g=[['답할 요청',list.filter(r=>pend(r)&&!out(r)),1],['보낸 요청',list.filter(r=>pend(r)&&out(r))],['지난 요청',list.filter(r=>!pend(r))]];
   openSheet(`
-    ${sheetHead(S.link?'📩 근무 요청':guest?'📩 내 요청 내역':'📩 가족 요청함')}
-    <div class="hint">${guest?'달력에서 날짜를 누르면 근무 변경을 요청할 수 있어요.':'달력에서 보기를 누르면 그 달에서 앞뒤 근무를 보며 답할 수 있어요.'}</div>
-    ${list.length?list.map(r=>reqCard(r,true)).join(''):'<div class="hint">아직 요청이 없어요</div>'}`);
+    ${sheetHead('근무 요청')}
+    ${list.length?g.map(([t,l,c])=>l.length?`<div class="feed-day">${t}${c?` <b class="gcnt">${l.length}</b>`:''}</div>${l.map(r=>reqCard(r,true)).join('')}`:'').join(''):'<div class="mempty" style="padding:30px 0;text-align:center">아직 요청이 없어요</div>'}`);
 }
 
 /* ---------- 하루 무료 횟수 다 썼을 때 ---------- */
@@ -4409,17 +4418,17 @@ function openReply(id,st){
   const r=S.requests.find(x=>x.id===id);if(!r)return;
   const back=sheetMode,its=grpItems(r),many=its.length>1;
   replyDraft={id,st,mode:null,text:'',back};
-  const label=`${REQ_ST[st].ic} ${REQ_ST[st].name}`;
+  const nm=st==='pending'?(r.srv?'보류':'대기'):REQ_ST[st].name;
   openSheet(`
     <div class="sh-head">
       <button class="ib" data-act="rqback" style="font-size:15px; width:auto; padding:0; color:var(--muted);">뒤로</button>
-      <b style="font-size:16px;flex:1;text-align:center">${label} 답장</b>
+      <b style="font-size:16px;flex:1;text-align:center">${nm} 답장</b>
       <span style="width:36px"></span>
     </div>
-    <div class="hint">${many?`${dateRangeText(its.map(x=>x.date))} (${its.length}일)`:mdw(r.date)} · ${esc(shiftLabel(r.want))} 요청${r.msg?`: "${esc(r.msg)}"`:''}</div>
-    <textarea id="rpm" placeholder="${esc(presetText(r,st))}"></textarea>
-    ${st==='accepted'?`<div class="hint" style="padding:6px 2px 0">수락하면 근무표가 바로 바뀌어요${many?` (${its.length}일 전체)`:''}</div>`:''}
-    <div class="row" style="margin-top:14px"><span class="grow"></span><button class="btn" data-act="rqsend-reply">${REQ_ST[st].ic} ${REQ_ST[st].name}으로 보내기</button></div>`);
+    <div class="rqc in">${rqRow(rqAv(r.peer,r.srv?r.peerName:'가족'),rqWhen(r),r.msg?esc(r.msg):'',rqFlowOf(r))}</div>
+    <textarea id="rpm" class="rqta" placeholder="${esc(presetText(r,st))}"></textarea>
+    ${st==='accepted'?`<div class="rqnote">수락하면 근무표가 바로 바뀌어요${many?` (${its.length}일 전체)`:''}</div>`:''}
+    <button class="btn rqgo" data-act="rqsend-reply">${nm}하기</button>`);
 }
 
 /* ================= 날짜 메모 ================= */
@@ -4497,10 +4506,9 @@ function renderCfm(){
       ${cfmToHtml(c,others)}<div class="cfm-rem">고치는 건 무료 횟수를 쓰지 않아요</div>`;
     ok='올리기';
   }else{
-    const want=schType(c.sch,c.want);
-    head=`📩 근무 요청<b>${esc(c.name)}에게 보낼까요?</b>`;
-    const ds=c.dates||[c.k],when=ds.length>1?`${dateRangeText(ds)} (${ds.length}일)`:md(c.k);
-    body=`<div class="cfm-q"><b>${esc(c.name)}</b> · ${when} → <span style="display:inline-flex;vertical-align:middle">${schBadge(c.sch,c.want,'sm')}</span> ${esc(want.name)}${ds.length>1?`<div class="cfm-m">${ds.map(md).join(' · ')}</div>`:''}${c.msg?`<div class="cfm-m">${esc(c.msg)}</div>`:''}</div>
+    head=`근무 요청<b>${esc(c.name)}에게 보낼까요?</b>`;
+    const ds=c.dates||[c.k],when=ds.length>1?`${dateRangeText(ds)} (${ds.length}일)`:mdw(c.k),cur=ds.map(k=>schShift(c.sch,parse(k)));
+    body=`<div class="rqc in">${rqRow(rqAv(c.uid,c.name),when,c.msg?esc(c.msg):'',rqFlow(cur,c.want,k=>schBadge(c.sch,k,'sm')))}</div>
       ${c.others.length?`<div class="jopt ${c.cc?'on':''}" data-act="cfm-cc"><b>가족 모두에게도 알리기</b><small>${esc(c.others.map(m=>m.name).join(' · '))}에게는 알림만 가요 · 답은 ${esc(c.name)}만 해요</small></div>`:''}${rem}`;
   }
   openPop(`<div class="mh">${head}</div><div class="mi" style="display:block">${body}</div><div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="cfm-no">취소</button><button class="btn grow" data-act="cfm-ok">${ok}</button></div>`);
@@ -4534,21 +4542,27 @@ function medOpenFx(){const c=document.querySelector('#sheet .mcard.medit');if(!c
 function medCloseFx(done){const c=document.querySelector('#sheet .mcard.medit');if(!c||RMq()){done();return;}c.style.overflow='hidden';c.style.pointerEvents='none';
   const a=c.animate([{height:c.offsetHeight+'px'},{height:'52px',opacity:.6}],{duration:220,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});let ok=false;const go=()=>{if(ok)return;ok=true;done();};a.onfinish=go;setTimeout(go,260);}
 function medDoneFx(id){try{if(RMq())return;const c=id?document.querySelector(`#sheet [data-act="memo-tap"][data-mid="${id}"]`):null;if(c)c.animate([{backgroundColor:'var(--acc-soft)'},{backgroundColor:'rgba(0,0,0,0)'}],{duration:800});}catch(e){}}
+// 둘째 줄은 할 말이 있을 때만: 가족이 쓴 메모의 이름 · 기간 · 시간 · 알림 (쓴 때는 메모 자세히에서)
+function memoMeta(m){
+  const a=[];if(m.rep)a.push('반복');if(m.shared&&m.by!==role()&&!isSolo())a.push(esc(whoName(m.by)));
+  if(m.till)a.push(`~ ${md(m.till)}`);if(m.time)a.push(tfmt(m.time));if(m.time&&m.al!==undefined&&m.al!=='')a.push(m.al==='10'?'10분 전 알림':'정시 알림');
+  return a.length?`<div class="meta">${a.join(' · ')}</div>`:'';
+}
 function memoCard(m,k){
   const own=m.by===role(),cls=m.shared?'fam':'my';
   if(memoEdit===m.id)return `<div class="mcard ${cls} medit" data-mid="${m.id}"><div class="medbox"><div class="merow"><input type="text" id="memoInput" class="${cls} medin" value="${esc(memoText)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="memo-send" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="memo-copy">복사</a><a data-act="memo-cancel">취소</a></div></div></div>`;   // v0.210 그 자리에서 고치기 (아래 입력칸에 한 번 더 나오지 않음)
-  const ex=(m.till?` · ~ ${md(m.till)}`:'')+(m.time?` · 🕐 ${tfmt(m.time)}${m.al!==undefined&&m.al!==''?` · 🔔 ${m.al==='10'?'10분 전':'정시'}`:''}`:'');
-  return `<div class="mcard ${cls} ${m.color?'cl':''} ${m.todo&&m.done?'done':''} ${memoEdit===m.id?'sel':''}" ${m.color?`style="background:${esc(m.color)} !important"`:''} data-act="memo-tap" data-mid="${m.id}" data-hold="memo">
+  const mc=memCol(m);
+  return `<div class="mcard ${cls} ${mc?'cl':''} ${m.todo&&m.done?'done':''} ${memoEdit===m.id?'sel':''}" ${mc?`style="--mc:${esc(mc)}"`:''} data-act="memo-tap" data-mid="${m.id}" data-hold="memo">${m.shared?HRT:''}
     ${m.todo?(m.srv?`<span class="mchk ro ${m.done?'on':''}" aria-label="${m.done?'가족이 완료함':'가족 할 일'}">${m.done?'✓':''}</span>`:`<button class="mchk ${m.done?'on':''}" data-act="memo-chk" data-mid="${m.id}" aria-label="완료">${m.done?'✓':''}</button>`):''}
-    <div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:!!(m.shared&&m.by!==role())})}</span><div class="meta">${m.rep?'🔁 반복 · ':''}${m.shared?(isSolo()?'♥ 가족 메모':`<span class="who ${own?'me':''}">${esc(whoName(m.by))}</span>`)+' · ':(isSolo()?'':'나만 · ')}${rel(m.t)}${ex}</div></div>
- ${own&&!m.shared&&!m.rep&&!isSolo()?`<button class="conv" data-act="memo-conv" data-mid="${m.id}">♡ 가족에게</button>`:''}
+    <div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:!!(m.shared&&m.by!==role())})}</span>${memoMeta(m)}</div>
+ ${own&&!m.shared&&!m.rep&&!isSolo()?`<button class="conv" data-act="memo-conv" data-mid="${m.id}" aria-label="가족에게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/></svg></button>`:''}
   </div>`;
 }
 function memoSection(k){
   const vm=visibleMemos(k),fam=vm.filter(x=>x.shared),mine=vm.filter(x=>!x.shared);
   const tabs='';
-  let body=(wlHas(k)?wlRowHtml(k):'')+perOn(k).filter(p=>p.k0!==k).map(p=>`<div class="mcard ${p.m.shared?'fam':'my'} per" data-act="per-open" data-k="${p.k0}" data-id="${esc(p.m.id)}"${p.m.srv?' data-srv="1"':''} style="--pc:${perMc(p.m)}"><div class="mt2"><span class="tx">${esc(perName(p.m))}</span><div class="meta">기간 · ${md(p.k0)} ~ ${md(p.m.till)}</div></div></div>`).join('')+fam.map(m=>memoCard(m,k)).join('')+mine.map(m=>memoCard(m,k)).join('');
-  body+=boardOnDate(k).map(n=>`<div class="mcard ${n.shared?'fam':'my'}" data-act="open-board"><div class="mt2">📝 ${esc(piLabel(n))}<div class="meta">${cur.m+1}월 포스트잇 · 누르면 열려요</div></div></div>`).join('');
+  let body=(wlHas(k)?wlRowHtml(k):'')+perOn(k).filter(p=>p.k0!==k).map(p=>`<div class="mcard ${p.m.shared?'fam':'my'}${memCol(p.m)?' cl':''}" data-act="per-open" data-k="${p.k0}" data-id="${esc(p.m.id)}"${p.m.srv?' data-srv="1"':''}${memCol(p.m)?` style="--mc:${esc(memCol(p.m))}"`:''}>${p.m.shared?HRT:''}<div class="mt2"><span class="tx">${esc(firstLine(p.m.text))}</span><div class="meta">${md(p.k0)} ~ ${md(p.m.till)}</div></div></div>`).join('')+fam.map(m=>memoCard(m,k)).join('')+mine.map(m=>memoCard(m,k)).join('');
+  body+=boardOnDate(k).map(n=>`<div class="mcard ${n.shared?'fam':'my'}" data-act="open-board">${n.shared?HRT:''}<div class="mt2">📝 ${esc(piLabel(n))}<div class="meta">${cur.m+1}월 포스트잇</div></div></div>`).join('');
   // v0.155 빈 날 안내 글 없음 (입력칸만)
   if(!memoEdit)memoMode=role()==='host'?'my':'fam';   // 입력칸 한 줄 메모는 항상 나만 (가족에게는 "자세히"에서)
   const fm=memoMode==='fam';
@@ -4573,18 +4587,19 @@ let mdVc='';   // v0.241 가족 달력(남편/아내 달력)에서 연 메모 �
 function openMemoDetail(k,id){
   const rm=rmemoOf(id);if(rm){mdDraft={k,id:'',rep:rm.id,text:rm.text,color:rm.color||'',todo:!!rm.todo,done:false,time:rm.time||'',al:rm.al||'',shared:false,rr:{md:rm.md,sh:(rm.sh||[]).slice(),miss:rm.miss||'skip'}};renderMemoDetail();return;}
   const m=id?memosOf(k).find(x=>x.id===id):null,i=$('#memoInput');
-  mdDraft={k,id:m?m.id:'',text:m?m.text:(i?i.value:memoText)||'',color:m?(m.color||''):(S.lastMemoColor||''),todo:!!(m&&m.todo),done:!!(m&&m.done),time:(m&&m.time)||'',al:(m&&m.al)||'',till:(m&&m.till)||'',pc:(m&&(m.pc||(m.shared&&m.till&&m.color)))||'',shared:m?!!m.shared:role()!=='host'};
+  mdDraft={k,id:m?m.id:'',text:m?m.text:(i?i.value:memoText)||'',color:m?(m.color||''):(S.lastMemoColor||''),todo:!!(m&&m.todo),done:!!(m&&m.done),time:(m&&m.time)||'',al:(m&&m.al)||'',till:(m&&m.till)||'',pc:(m&&m.shared&&memCol(m))||'',shared:m?!!m.shared:role()!=='host'};
   renderMemoDetail();
 }
+const mdBg=d=>{const c=d.shared?d.pc:d.color;return c?`--mc:${esc(c)};background:var(--mcb);color:var(--mcf)`:`background:${d.shared?'var(--fam-bg)':'var(--surface)'};color:var(--fg)`;};   // 글 카드 색 (어두운 화면은 섞은 색)
 function renderMemoDetail(){   // v0.158 새 모양 (시안 design/remain): 글 카드(메모 색) · 색 카드 · 줄 카드 · 나만/가족에게 C3
   const d=mdDraft,day=parse(d.k),host=role()==='host';
   openPage(`<div class="pg-h"><button class="bk" data-act="md-back" aria-label="뒤로">‹</button><b>메모</b><button class="ok${(d.text||'').trim()?'':' off'}" data-act="md-save">저장</button></div>
     <div class="pg-b np mdpg">
     <div class="pg-cap">${d.rep?'반복 메모':`${day.getMonth()+1}월 ${day.getDate()}일 (${DOW[day.getDay()]})`}</div>
     ${host&&!d.rr&&!mdVc?`<div class="pg-sec pad mdshare"><div class="npseg"><button class="${d.shared?'':'on'}" data-act="md-share" data-v="0">나만</button><button class="${d.shared?'on':''}" data-act="md-share" data-v="1">가족에게${d.shared&&S.link?` <em class="mdleft">${famRemN()}건 남음</em>`:''}</button></div></div>`:''}
-    <div class="pg-sec pad"><textarea id="mdText" class="mdtx" placeholder="메모를 입력하세요" style="background:${d.shared?'var(--fam-bg)':(d.color||'var(--surface)')};color:${!d.shared&&d.color?'#2a2418':'var(--fg)'}">${esc(d.text)}</textarea>
+    <div class="pg-sec pad"><textarea id="mdText" class="mdtx" placeholder="메모를 입력하세요" style="${mdBg(d)}">${esc(d.text)}</textarea>
     <div class="lnkrow" id="mdLinks">${hasLink(d.text)?linkParts(d.text).filter(x=>x.u).map(x=>`<a class="lnk" data-act="lnk" data-u="${esc(linkUrl(x.u))}">🔗 링크</a>`).join(' '):''}</div></div>
-    ${d.shared?(d.till?`<div class="pg-sec pad mdcol"><button class="${d.pc?'':'on'}" style="background:color-mix(in srgb,var(--fam) 38%,#fff)" data-act="md-pc" data-v="" aria-label="가족 색"></button>${MEMO_COL.map(c=>`<button class="${d.pc===c?'on':''}" style="background:${c}" data-act="md-pc" data-v="${c}" aria-label="띠 색"></button>`).join('')}</div>`:''):`<div class="pg-sec pad mdcol">${MEMO_COL.map(c=>`<button class="${d.color===c?'on':''}" style="background:${c}" data-act="md-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
+    ${d.shared?`<div class="pg-sec pad mdcol"><button class="${d.pc?'':'on'}" style="background:color-mix(in srgb,var(--fam) 38%,#fff)" data-act="md-pc" data-v="" aria-label="가족 색"></button>${MEMO_COL.map(c=>`<button class="${d.pc===c?'on':''}" style="background:${c}" data-act="md-pc" data-v="${c}" aria-label="색"></button>`).join('')}</div>`:`<div class="pg-sec pad mdcol">${MEMO_COL.map(c=>`<button class="${d.color===c?'on':''}" style="background:${c}" data-act="md-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
     <div class="pg-sec">
       ${npRow('check','할 일',`<label class="sw"><input type="checkbox" id="mdTodo" ${d.todo?'checked':''}><i></i></label>`)}
       ${npRow('clock','시간',d.time?`${tpick('mdTime',d.time)}<button class="xbtn" data-act="md-notime" aria-label="시간 없애기">${npi('x',16)}</button>`:`<button class="xbtn tplus" data-act="md-settime" aria-label="시간 정하기">${npi('x',16)}</button>`,d.time?{cls:'mdtrow'}:{tap:1,act:'md-settime',cls:'mdtrow'})}
@@ -4606,7 +4621,7 @@ function mdSave(){
     S.lastMemoColor=d.color||'';save();mdDraft=null;memoText='';memoEdit=null;closePage();memoFinish(d.k,`🔁 반복 메모 · ${rrText(r)}`);try{pushRemindersToNative();}catch(e){}return;
   }
   const tl=(!d.rr&&d.till&&d.till>d.k)?d.till:undefined;
-  const x={till:tl,pc:(d.shared&&tl&&d.pc)||undefined,color:(!d.shared&&d.color)||undefined,todo:d.todo||undefined,done:(d.todo&&d.done)||undefined,time:d.time||undefined,al:(d.time&&d.al!=='')?d.al:undefined};
+  const x={till:tl,pc:(d.shared&&d.pc)||undefined,color:(!d.shared&&d.color)||undefined,todo:d.todo||undefined,done:(d.todo&&d.done)||undefined,time:d.time||undefined,al:(d.time&&d.al!=='')?d.al:undefined};
   const k=d.k,fam=d.shared,srv=!!S.link,isGuest=role()==='guest';
   const m=d.id?memosOf(k).find(y=>y.id===d.id):null;
   if(m){
@@ -4741,11 +4756,11 @@ function dayHtml(k){
       <div class="sec shsec${shiftOpenNow()?' open':''}">
         <div class="sh-hd"><span>근무</span><button class="sh-pill" data-act="shift-tog" aria-label="근무 접기 · 펼치기">${badge(c,'sm','')}<span class="shl">${esc(shiftLabel(c))}</span>${ov?'<em>· 바뀜</em>':''}${otNote(k,c)}<i class="shc"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i></button></div>
         <div class="sh-body"><div class="sh-card">
-        <div class="tchips">${shiftBtns}${S.types.length>quick.length?'<button class="tchip add" data-act="type-more"><span class="badge tc add">＋ 더보기</span></button>':''}${otChip(k,c)}</div>
+        ${(()=>{const ot=otChip(k,c),mo=S.types.length>quick.length,n=quick.length+(ot?1:0)+(mo?1:0);return `<div class="tchips ${tgc(n)}">${shiftBtns}${ot}${mo?`<button class="tchip add" data-act="type-more"><span class="badge tc add">${npi('plus',20)}</span><small>더보기</small></button>`:''}</div>`;})()}
         ${ov?`<div class="hint" style="margin:6px 0 0">원래 근무: ${esc(shiftLabel(base))} · <a data-act="resetshift">되돌리기</a></div>`:''}
         <button class="paint-btn" data-act="paint-open" data-k="${esc(c)}">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>
         </div></div>
-      </div>${openReqs.length?`<div class="lbl" style="color:var(--accent);margin-top:12px;">📩 이 날의 근무 요청</div>${reqHtml}`:''}`;
+      </div>${openReqs.length?`${reqHtml}`:''}`;
     topPart+=``;   /* v0.176 가족 메모 띠(warn) 뺌 — 아래 메모 목록에 같은 메모가 "아내" 표시로 있음 (\x01 = 위 · 아래 나눔 표시는 그대로) */
   }
   // 순서: 근무 타입 → 대기 중인 요청 → 날씨 → (가족 메모 알림) → 메모
@@ -7675,8 +7690,8 @@ document.addEventListener('click',e=>{
     case 'memo-chk':{const rm=rmemoOf(t.dataset.mid);if(rm){const k=sheetKey,a=rm.done||[];rm.done=a.includes(k)?a.filter(x=>x!==k):[...a,k].slice(-120);if(!rm.done.length)delete rm.done;save();render();openDay(sheetKey);break;}const m=memosOf(sheetKey).find(x=>x.id===t.dataset.mid);if(m){m.done=!m.done;if(!m.done)delete m.done;save();render();openDay(sheetKey);}break;}
     case 'md-back':mdPull();if(mdDraft&&(mdDraft.text||'').trim()&&lvAsk(mdDraft,'md-save',()=>{const x=document.querySelector('#page [data-act="md-back"]');if(x)x.click();}))break;mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';if(!famView())renderFamCalPage();openVcDay(k2);}break;   // v0.242 가족만 보기(달력 탭 = 가족 달력)면 페이지를 새로 열지 않음
     case 'vc-memo-more':{const k=t.dataset.k,el=$('#vcmemo'),tx=el?el.value:'';mdVc=k;['#sheet','#scrim'].forEach(x=>{const e=$(x);if(e)e.classList.remove('top');});openMemoDetail(k,'');mdDraft.text=tx;mdDraft.shared=true;renderMemoDetail();break;}   // v0.241 가족 달력에서 자세히 (기간 띠 · 띠 색 · 할 일 · 시간)
-    case 'md-col':mdPull();mdDraft.color=mdDraft.color===t.dataset.v?'':t.dataset.v;renderMemoDetail();break;
-    case 'md-share':mdPull();mdDraft.shared=t.dataset.v==='1';if(mdDraft.shared&&!mdDraft.pc&&mdDraft.color)mdDraft.pc=mdDraft.color;MO.flip($('#page .pg-b'),renderMemoDetail);break;
+    case 'md-col':mdPull();mdDraft.cp=1;mdDraft.color=mdDraft.color===t.dataset.v?'':t.dataset.v;renderMemoDetail();break;
+    case 'md-share':mdPull();mdDraft.shared=t.dataset.v==='1';if(mdDraft.shared&&!mdDraft.pc&&mdDraft.color&&(mdDraft.id||mdDraft.cp))mdDraft.pc=mdDraft.color;MO.flip($('#page .pg-b'),renderMemoDetail);break;
     case 'md-al':mdPull();mdDraft.al=t.dataset.v;renderMemoDetail();break;
     case 'md-settill':{mdPull();mdDraft.till=addK(mdDraft.k,2);const pg0=$('#page .pg-b'),st0=pg0?pg0.scrollTop:0;if(mdDraft.shared)MO.flip(pg0,renderMemoDetail);else renderMemoDetail();   // 가족 메모: 띠 색 줄이 나만 메모 색 줄처럼 생김   // v0.232 기간: 처음엔 사흘 (고쳐서 끝 날 고름) · v0.235 시간 줄처럼 ＋가 돌며 ✕ · 날짜 톡 · 띠 색 줄 스르르
       try{const pg=$('#page .pg-b');if(pg)pg.scrollTop=st0;if(!RMq()){const tb=$('#mdTill'),r=tb&&tb.closest('.mdtrow'),x=r&&r.querySelector('.xbtn'),tp=r&&r.querySelector('.tbtn'),tl=r&&r.querySelector('.mdtill');
@@ -9287,7 +9302,7 @@ function vcEnsure(){
 }
 // 가족 달력 칸 · 날짜 화면에도 가족 메모(♥)를 보여줘요 (가족 메모는 사람이 아니라 날짜에 붙어요)
 function vcPills(k,mx,lanes,d){   // v0.241 가족 달력에도 기간 띠 (가족 메모만 · 내 달력과 같은 줄 규칙)
-  const pl=visibleMemos(k).filter(x=>x.shared&&!x.till).map(x=>`<div class="pl fam">${linkify(firstLine(x.text))}</div>`);
+  const pl=visibleMemos(k).filter(x=>x.shared&&!x.till).map(x=>`<div class="pl fam${x.done?' done':''}"${memCol(x)?` style="--mc:${esc(memCol(x))}"`:''}>${linkify(firstLine(x.text))}</div>`);
   if(lanes&&lanes.n){const ar=laneArrange(lanes.slot(k),pl,mx);if(ar.slots.length){pl.splice(0,pl.length,...ar.slots.map(x=>x==null?'<div class="pl pvl pve">&nbsp;</div>':x.memo!=null?x.memo:perPill(x,k,d)),...ar.rest);while(pl.length<mx)pl.push('<div class="pl pvl pve">&nbsp;</div>');}}
   if(pl.length>mx)pl.splice(0,pl.length,...capPills(pl,mx));
   return pl.length?`<div class="pill-wrap${pl.length>=mx?' full':''}">${pl.join('')}</div>`:'';
@@ -9299,7 +9314,7 @@ function vcMemoHtml(k){
   const list=ms.map(m=>{
     const mine=m.by===role()&&!String(m.id).startsWith('s:');   // 내가 쓴 가족 메모는 여기서도 고치고 지울 수 있어요
     if(mine&&vcMemoEdit===m.id)return `<div class="mcard fam"><div class="mt2" style="width:100%"><input type="text" id="vcmedit" maxlength="200" value="${esc(m.text)}" style="width:100%"><div class="vcm-btns"><button class="btn sm ghost" data-act="vc-memo-cancel" data-k="${k}">취소</button><button class="btn sm" data-act="vc-memo-save" data-k="${k}" data-mid="${m.id}">저장</button></div></div></div>`;
-    return `<div class="mcard fam"><div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:m.by!==role()})}</span><div class="meta"><span class="who ${m.by===role()?'me':''}">${esc(whoName(m.by))}</span> · ${rel(m.t)}</div></div>${mine?`<span class="vcm-act"><button data-act="vc-memo-edit" data-k="${k}" data-mid="${m.id}" aria-label="고치기">✎</button><button data-act="vc-memo-del" data-k="${k}" data-mid="${m.id}" aria-label="지우기">🗑</button></span>`:''}</div>`;
+    return `<div class="mcard fam${memCol(m)?' cl':''}${m.todo&&m.done?' done':''}"${memCol(m)?` style="--mc:${esc(memCol(m))}"`:''}>${HRT}<div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:m.by!==role()})}</span>${memoMeta(m)}</div>${mine?`<span class="vcm-act"><button data-act="vc-memo-edit" data-k="${k}" data-mid="${m.id}" aria-label="고치기">${npi('pencil',17)}</button><button data-act="vc-memo-del" data-k="${k}" data-mid="${m.id}" aria-label="지우기">${npi('trash-2',17)}</button></span>`:''}</div>`;
   }).join('');
   return `<div class="sec-t vcmt">가족 메모<button class="mdet2 mplus" data-act="vc-memo-more" data-k="${k}" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button></div>${list}
     <div class="vcmemo-bar"><input type="text" id="vcmemo" maxlength="200" placeholder="가족에게 남길 메모" enterkeyhint="send"><button class="send fam" data-act="vc-memo-send" data-k="${k}" aria-label="보내기">${ICON.send}</button><span class="flab">가족에게 남길 메모</span></div>
@@ -9340,7 +9355,7 @@ const vsCls=(p,k)=>vcSel.on?(vcSel.dates.has(k)?'vsel':(vsOk(p,k)?'':'vdis')):''
 function vsText(){   // 10월 3일 · 11월 2일 (총 5일)
   const ds=[...vcSel.dates].sort();if(!ds.length)return '날짜를 눌러서 · 쭉 밀어서 골라요';
   const by={};ds.forEach(k=>{const m=+k.slice(5,7);by[m]=(by[m]||0)+1;});
-  const ms=Object.keys(by);return ms.map(m=>`${m}월 ${by[m]}일`).join(' · ')+(ms.length>1?` (총 ${ds.length}일)`:' 선택');
+  const ms=Object.keys(by);return `${ds.length}일 골랐어요`+(ms.length>1?` (${ms.map(m=>`${m}월 ${by[m]}일치`).join(' · ')})`:'');
 }
 function vsBar(){const n=vcSel.dates.size,e=document.getElementById('vsN'),b=document.getElementById('vsGo');if(e)e.textContent=vsText();if(b)b.disabled=!n;}
 function vsSet(k,on){
@@ -9354,8 +9369,8 @@ function vcSelBar(p){
   return `<div class="vsbar">
     <div class="seg">${types.map(x=>`<button class="${vcSel.want===x.k?'on':''}" data-act="vc-ms-want" data-s="${esc(x.k)}">${schBadge(p.sch,x.k,'sm')}${esc(x.name)}</button>`).join('')}</div>
     <input id="vcmsg" maxlength="60" placeholder="메시지 (선택)" value="${esc(vcSel.msg||'')}">
-    <div class="vs-mvrow"><button class="btn ghost sm vs-mv" data-act="vc-prev" aria-label="이전 달">‹</button><span class="vs-n" id="vsN">${vsText()}</span><button class="btn ghost sm vs-mv" data-act="vc-next" aria-label="다음 달">›</button></div>
-    <div class="vs-row"><span class="grow"></span><button class="btn ghost sm" data-act="vc-multi-off">취소</button><button class="btn sm" id="vsGo" data-act="vc-multi-send" ${n?'':'disabled'}>요청 보내기</button></div>
+    <div class="vs-mvrow"><button class="vs-mv" data-act="vc-prev">‹ ${(vcM+11)%12+1}월</button><span class="vs-n" id="vsN">${vsText()}</span><button class="vs-mv" data-act="vc-next">${(vcM+1)%12+1}월 ›</button></div>
+    <div class="vs-row"><button class="btn ghost" data-act="vc-multi-off">취소</button><button class="btn" id="vsGo" data-act="vc-multi-send" ${n?'':'disabled'}>요청 보내기</button></div>
   </div>`;
 }
 function renderViewTab(){   // 달력 탭 (가족 것만 볼래요)
@@ -9623,11 +9638,14 @@ async function famLoadArch(){
     S.fam2.arch=out;S.fam2.archKey=key;famSaveLocal();famRefreshUi();
   }catch(e){}finally{famArchLoading=false;}
 }
+let famPcNo=false;   // 서버 규칙이 아직 옛것이면(기간 없는 메모의 색을 거절) 이번에 켠 동안은 색 없이 올림
+// 색 때문에 거절됐으면 색만 빼고 한 번 더 (규칙을 새로 배포하면 다음에 켤 때 색도 올라감)
+function famPcRetry(w,e){if(famPcNo||!w.pc||w.tl||!/permission/i.test(String(e&&e.code||e)))return false;famPcNo=true;setTimeout(()=>famSyncMemos().catch(()=>{}),300);return true;}
 async function famSyncMemos(){
   if(!S.link||!fbCfg()||!S.link.uid)return;
   const uid=S.link.uid,hid=S.link.hid,want={},others=famOthers().map(x=>x.uid);
   const toOf=m=>{const l=Array.isArray(m.to)&&m.to.length?m.to.filter(u=>others.includes(u)):others;return [...new Set([uid,...(l.length?l:others)])].sort();};
-  Object.keys(S.memos||{}).forEach(k=>(S.memos[k]||[]).forEach(m=>{if(m.shared&&m.by===role()&&String(m.text||'').trim())want[uid+'_'+m.id]={date:k,text:String(m.text).slice(0,200),nt:!!m.notify,mid:m.id,t:+m.t||0,td:!!m.todo,dn:!!(m.todo&&m.done),tm:/^\d\d:\d\d$/.test(m.time||'')?m.time:'',al:/^\d\d:\d\d$/.test(m.time||'')&&(m.al==='0'||m.al==='10')?m.al:'',to:toOf(m),tl:m.till&&m.till>k?m.till:'',pc:m.till?(m.pc||m.color||''):''};}));
+  Object.keys(S.memos||{}).forEach(k=>(S.memos[k]||[]).forEach(m=>{if(m.shared&&m.by===role()&&String(m.text||'').trim())want[uid+'_'+m.id]={date:k,text:String(m.text).slice(0,200),nt:!!m.notify,mid:m.id,t:+m.t||0,td:!!m.todo,dn:!!(m.todo&&m.done),tm:/^\d\d:\d\d$/.test(m.time||'')?m.time:'',al:/^\d\d:\d\d$/.test(m.time||'')&&(m.al==='0'||m.al==='10')?m.al:'',to:toOf(m),tl:m.till&&m.till>k?m.till:'',pc:/^#[0-9a-f]{6}$/i.test(memCol(m))&&(m.till||!famPcNo)?memCol(m):''};}));
   const have={};Object.entries(S.fam2.memos||{}).forEach(([id,v])=>{if(v.by===uid)have[id]=v;});
   const {F,db}=await famReady();
   // v0.96 가족방에 들어오고 10분 안: 들어오기 전에 쓴 메모 옮기기 — 지난 날짜(가족 모두에게 보낸 것)는 한 문서로 묶고, 오늘 · 앞으로는 하나씩(무료 횟수 대신 moved)
@@ -9660,22 +9678,22 @@ async function famSyncMemos(){
       if(!mv&&remain<=0){famMemoWarn(id,'무료 횟수를 다 써서 가족 메모를 올리지 못했어요');continue;}if(mv)movedN++;else remain--;
       famBusyMemo[id]=1;
       const b=F.writeBatch(db);
-      b.set(ref,{by:uid,byName:S.link.name,date:w.date,text:w.text,to:w.to,createdAt:F.serverTimestamp(),updatedAt:F.serverTimestamp(),...(w.tm?{time:w.tm,...(w.al!==''?{al:w.al}:{})}:{}),...(mv?{moved:true}:{}),...(w.td?{todo:true,done:w.dn}:{}),...(w.tl?{till:w.tl,...(w.pc?{pc:w.pc}:{})}:{})});   // 할 일 · 완료: 가족 폰엔 보기만 · v0.233 기간 띠
+      b.set(ref,{by:uid,byName:S.link.name,date:w.date,text:w.text,to:w.to,createdAt:F.serverTimestamp(),updatedAt:F.serverTimestamp(),...(w.tm?{time:w.tm,...(w.al!==''?{al:w.al}:{})}:{}),...(mv?{moved:true}:{}),...(w.td?{todo:true,done:w.dn}:{}),...(w.tl?{till:w.tl}:{}),...(w.pc?{pc:w.pc}:{})});   // 할 일 · 완료: 가족 폰엔 보기만 · v0.233 기간 띠
       b.update(famMember(F,db,hid,uid),mv?{moved:F.increment(1)}:{sent:F.increment(1)});
-      b.commit().catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
+      b.commit().catch(e=>{if(!famPcRetry(w,e))famMemoWarn(id,famMemoErr(e));}).finally(()=>{delete famBusyMemo[id];});
     }else if(h.text!==w.text||h.date!==w.date||(h.time||'')!==w.tm||(h.al||'')!==w.al||JSON.stringify([...(h.to||[])].sort())!==JSON.stringify(w.to)||!!h.todo!==w.td||!!h.done!==w.dn||(h.till||'')!==w.tl||(h.pc||'')!==w.pc){
       famBusyMemo[id]=1;
       const patch={date:w.date,text:w.text,updatedAt:F.serverTimestamp()};
       if(JSON.stringify([...(h.to||[])].sort())!==JSON.stringify(w.to))patch.to=w.to;   // 받는 사람이 바뀌었거나, 옛 메모(to 없음)를 채움
       if((h.time||'')!==w.tm||(h.al||'')!==w.al){patch.time=w.tm?w.tm:F.deleteField();patch.al=w.al!==''?w.al:F.deleteField();}   // 시간 알림(색 · 할 일은 안 올림)
       if(!!h.todo!==w.td||!!h.done!==w.dn){patch.todo=w.td?true:F.deleteField();patch.done=w.td?w.dn:F.deleteField();}   // 할 일 · 완료 체크 (알림 없음)
-      if((h.till||'')!==w.tl||(h.pc||'')!==w.pc){patch.till=w.tl||F.deleteField();patch.pc=w.tl&&w.pc?w.pc:F.deleteField();}   // v0.233 기간 띠 · 띠 색
+      if((h.till||'')!==w.tl||(h.pc||'')!==w.pc){patch.till=w.tl||F.deleteField();patch.pc=w.pc?w.pc:F.deleteField();}   // v0.233 기간 띠 · 띠 색
       if(w.nt)patch.rev=(+h.rev||0)+1;   // 고쳤다고 알리기를 고른 수정
       if(h.date!==w.date){   // v0.241 날짜를 옮기면 1건 (서버 규칙도 같이 확인)
         if(famRemain()<=0){famMemoWarn(id,'무료 횟수를 다 써서 옮긴 날짜를 가족에게 올리지 못했어요');delete famBusyMemo[id];continue;}
         const b=F.writeBatch(db);b.update(ref,patch);b.update(famMember(F,db,hid,uid),{sent:F.increment(1)});
-        b.commit().then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
-      }else F.updateDoc(ref,patch).then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>famMemoWarn(id,famMemoErr(e))).finally(()=>{delete famBusyMemo[id];});
+        b.commit().then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>{if(!famPcRetry(w,e))famMemoWarn(id,famMemoErr(e));}).finally(()=>{delete famBusyMemo[id];});
+      }else F.updateDoc(ref,patch).then(()=>{if(w.nt)famClearNotify(w.mid);}).catch(e=>{if(!famPcRetry(w,e))famMemoWarn(id,famMemoErr(e));}).finally(()=>{delete famBusyMemo[id];});
     }
   }
   for(const id of Object.keys(have)){
@@ -10024,7 +10042,7 @@ function famOnMemos(snap){
 function famRemoteMemos(k){
   const L=S.link;if(!L||!S.fam2)return [];
   const out=Object.entries(S.fam2.memos||{}).filter(([id,v])=>v.date===k&&v.by!==L.uid)
-    .map(([id,v])=>({id:'s:'+id,sid:id,text:v.text,shared:true,by:'u:'+v.by,t:v.t,srv:true,time:v.time||'',al:v.al||'',...(v.todo?{todo:true,done:!!v.done}:{}),...(v.till?{till:v.till,pc:v.pc||''}:{})}));   // 할 일 · 완료: 보기만
+    .map(([id,v])=>({id:'s:'+id,sid:id,text:v.text,shared:true,by:'u:'+v.by,t:v.t,srv:true,time:v.time||'',al:v.al||'',...(v.todo?{todo:true,done:!!v.done}:{}),...(v.till?{till:v.till}:{}),...(v.pc?{pc:v.pc}:{})}));   // 할 일 · 완료: 보기만
   Object.entries(S.fam2.arch||{}).forEach(([aid,a])=>{if(a.by===L.uid)return;a.items.forEach((x,i)=>{if(x.d===k)out.push({id:'a:'+aid+':'+i,text:x.t,shared:true,by:'u:'+a.by,t:0,srv:true,arch:true,time:x.tm||'',al:''});});});   // 옮겨 온 옛 메모 (보기만)
   return out;
 }
@@ -10127,16 +10145,7 @@ function famInCounts(){
 // 🔔 소식 › 근무 요청 탭: 답할 요청 / 보류 중 (줄을 누르면 그 날짜 달력으로)
 function reqTabBody(){
   const ins=reqUniq(S.requests.filter(r=>r.srv&&r.dir==='in'&&r.st==='pending').sort((a,b)=>a.date.localeCompare(b.date)));
-  const row=r=>{
-    const its=grpItems(r),n=its.length,when=n>1?`${dateRangeText(its.map(x=>x.date))} (${n}일)`:`${+r.date.slice(8)}일`;
-    return `<div class="ev ${r.held?'':'new'}" data-act="req-go" data-k="${r.date}">
-      <div class="ic">📩</div>
-      <div class="tx"><b>${esc(r.peerName)}</b>${iga(r.peerName)} ${when} ${esc(r.want)} 요청해요
-        ${r.msg?`<div class="q">“${esc(r.msg)}”</div>`:''}
-        ${r.held?'<span class="mq-tag hold">⏳ 보류 중</span>':''}
-        <div class="btns"><button class="ok" data-act="rq-go" data-id="${r.id}">📅 달력에서 보기 ›</button></div>
-        <small>${rel(r.t)}</small></div>
-    </div>`;};
+  const row=r=>reqCard(r,true);
   const ask=ins.filter(r=>!r.held),hold=ins.filter(r=>r.held);
   return `${ask.length?`<div class="feed-day">답할 요청 <b class="gcnt">${ask.length}</b></div>${ask.map(row).join('')}`:''}
     ${hold.length?`<div class="feed-day">보류 중 <b class="gcnt">${hold.length}</b></div>${hold.map(row).join('')}`:''}

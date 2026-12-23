@@ -281,10 +281,10 @@ service cloud.firestore {
       return (!('time' in d) || (d.time is string && d.time.matches('[0-2][0-9]:[0-5][0-9]')))
         && (!('al' in d) || ('time' in d && d.al in ['0', '10']));
     }
-    // v0.233 기간 띠(선택): till = 끝 날('YYYY-MM-DD', 시작 날보다 뒤) · pc = 띠 색('#rrggbb', till 있을 때만)
+    // v0.233 기간 띠(선택): till = 끝 날('YYYY-MM-DD', 시작 날보다 뒤) · pc = 메모 색('#rrggbb' · v0.246 부터 기간이 없어도 됨)
     function memoTillOk(d) {
       return (!('till' in d) || (d.till is string && d.till.size() == 10 && d.till > d.date))
-        && (!('pc' in d) || ('till' in d && d.pc is string && d.pc.matches('#[0-9a-fA-F]{6}')));
+        && (!('pc' in d) || (d.pc is string && d.pc.matches('#[0-9a-fA-F]{6}')));
     }
     // ───────── 가족 메모: households/{hid}/memos/{id} ─────────
     // 받는 사람(to)으로 고른 가족과 쓴 사람만 읽기(받는 폰은 where('to','array-contains',내 uid) 로 구독), 쓴 사람만 고치기, 쓴 사람 · 호스트가 지우기. 만들 때 내 횟수(sent) +1

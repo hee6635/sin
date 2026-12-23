@@ -1,6 +1,6 @@
 :root{
   --pill-off:#b9bec7;
-  --bg:#ffffff;--surface:#f5f6f8;--fg:#1f2328;--muted:#8b919a;--line:#eceef1;--track:#c9ced6;
+  --ground:#f5f6f8;--bg:#ffffff;--surface:#f5f6f8;--fg:#1f2328;--muted:#8b919a;--line:#eceef1;--track:#c9ced6;
   --accent:#3182f6;--acc-soft:#e8f3ff;--acc-ink:#1b64da;--acc-sw:#3182f6;--day:#a6c6e2;--day-fg:#1c2a31;--night:#e0b8a3;--night-fg:#2b1f1b;--band-d:#eef1f3;--band-n:#f3eeeb;--today:#3182f6;--today-bg:#e8f2ff;--navbar:#ffffff;--navbar-fg:#9aa1ad;--out-bg:#f4f5f7;--head-bg:#f7f7f8;
   --rest:#e0455c;--hol-bg:#f8d5d9;--sat:#3b6fd6;--sun:#d64560;--danger:#d64560;
   --icon-on:#7b93cf; --icon-off:#c9ced6;
@@ -14,8 +14,8 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#111318;--surface:#1a1d24;--fg:#e8eaee;--muted:#8a909b;--line:#262a33;--track:#3a3f4a;
-    --accent:#4c8dff;--acc-soft:#1c2c48;--acc-ink:#c6dbff;--acc-sw:#4c8dff;--day:#4d6068;--day-fg:#eef3f5;--night:#65554f;--night-fg:#f6ece9;--band-d:#232c31;--band-n:#2b2523;--today:#5a9cf8;--today-bg:#1a2a40;--navbar:#23252c;--navbar-fg:#8a8d98;--out-bg:#16181e;--head-bg:#15171c;
+    --ground:#0c0d11;--bg:#1c1f26;--surface:#2a2e38;--fg:#e8eaee;--muted:#949aa6;--line:#2e333d;--track:#3a3f4a;
+    --accent:#4c8dff;--acc-soft:#1c2c48;--acc-ink:#c6dbff;--acc-sw:#4c8dff;--day:#4d6068;--day-fg:#eef3f5;--night:#65554f;--night-fg:#f6ece9;--band-d:#232c31;--band-n:#2b2523;--today:#5a9cf8;--today-bg:#1a2a40;--navbar:#15171c;--navbar-fg:#8a8d98;--out-bg:#16181e;--head-bg:#15171c;
     --rest:#ff6b81;--hol-bg:#4a2129;--sat:#7ea2ff;--sun:#ff7a8c;--danger:#ff7a8c;--chol:#1d2944;--chol-fg:#8fb0ff;--pill-off:#5b616c;
     --icon-on:#93a9e0; --icon-off:#4a4f59; --fab-color:#93a9e0;
     --family-pink:#ff6584;
@@ -23,8 +23,8 @@
   }
 }
 :root[data-theme="dark"]{
-  --bg:#111318;--surface:#1a1d24;--fg:#e8eaee;--muted:#8a909b;--line:#262a33;--track:#3a3f4a;
-  --accent:#4c8dff;--acc-soft:#1c2c48;--acc-ink:#c6dbff;--acc-sw:#4c8dff;--day:#4d6068;--day-fg:#eef3f5;--night:#65554f;--night-fg:#f6ece9;--band-d:#232c31;--band-n:#2b2523;--today:#5a9cf8;--today-bg:#1a2a40;--navbar:#23252c;--navbar-fg:#8a8d98;--out-bg:#16181e;--head-bg:#15171c;
+  --ground:#0c0d11;--bg:#1c1f26;--surface:#2a2e38;--fg:#e8eaee;--muted:#949aa6;--line:#2e333d;--track:#3a3f4a;
+  --accent:#4c8dff;--acc-soft:#1c2c48;--acc-ink:#c6dbff;--acc-sw:#4c8dff;--day:#4d6068;--day-fg:#eef3f5;--night:#65554f;--night-fg:#f6ece9;--band-d:#232c31;--band-n:#2b2523;--today:#5a9cf8;--today-bg:#1a2a40;--navbar:#15171c;--navbar-fg:#8a8d98;--out-bg:#16181e;--head-bg:#15171c;
   --rest:#ff6b81;--hol-bg:#4a2129;--sat:#7ea2ff;--sun:#ff7a8c;--danger:#ff7a8c;--chol:#1d2944;--chol-fg:#8fb0ff;--pill-off:#5b616c;
   --icon-on:#93a9e0; --icon-off:#4a4f59; --fab-color:#93a9e0;
   --family-pink:#ff6584;
@@ -466,7 +466,7 @@ textarea{resize:none;min-height:84px}
 .dfh{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .dfh .ib{width:44px;height:44px;font-size:26px;color:var(--fg)}
 .dft{text-align:center;flex:1}.dft b{font-size:20px}.dft b.hl,.dft small .hl{color:var(--sun)}   /* 공휴일 · 명절은 붉은색 */.dft small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
-.dstrip{display:flex;margin:10px -16px 0;padding:8px 0;background:var(--surface);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.dstrip{display:flex;margin:10px -16px 0;padding:8px 0;background:var(--ground);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .dstrip::-webkit-scrollbar{display:none}
 .dsi{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 calc(100%/7);min-width:0;padding:2px 0;border-radius:14px;scroll-snap-align:center}
 
@@ -732,7 +732,7 @@ textarea{resize:none;min-height:84px}
 .emo{display:flex;flex-wrap:wrap;gap:6px}.emo button{width:42px;height:42px;border-radius:12px;background:var(--surface);font-size:20px}
 .emo button.on{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
 /* 전체 화면 페이지 (알람 설정, 더 보기 하위) */
-#page{position:absolute;inset:0;background:var(--surface);z-index:15;transform:translateX(102%);transition:transform .22s ease;display:flex;flex-direction:column}
+#page{position:absolute;inset:0;background:var(--ground);z-index:15;transform:translateX(102%);transition:transform .22s ease;display:flex;flex-direction:column}
 #page.open{transform:none}
 .pg-h{display:flex;align-items:center;gap:6px;padding:10px 8px;background:var(--head-bg);border-bottom:1px solid var(--line);flex:none}
 .pg-h b{flex:1;text-align:center;font-size:17px}
@@ -1637,7 +1637,7 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 #tutx .nx{background:#2f4a8a;color:#fff;border:0;border-radius:10px;padding:8px 16px;font-weight:700;font-size:14px}
 
 /* ===== v0.145 새 모양 (.np 화면: 알람 고치기 · 근무 패턴) — 카드 묶음 · 회색 칸 선 아이콘 · 설명 줄 없음 ===== */
-.pg-b.np{background:var(--surface);padding:4px 0 32px}
+.pg-b.np{background:var(--ground);padding:4px 0 32px}
 .np .pg-sec{margin:0 16px;border-radius:22px;overflow:hidden;background:var(--bg);box-shadow:0 2px 12px rgba(15,23,42,.035),0 1px 2px rgba(15,23,42,.02)}
 .np .pg-sec+.pg-sec{margin-top:12px}
 .np .pg-cap{font-size:13px;font-weight:700;color:var(--muted);padding:22px 22px 8px}.np .pg-cap span{display:none}
@@ -1688,7 +1688,7 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 .pl{border-radius:4px}
 
 /* v0.146 알람 탭 새 모양 */
-.alw{background:var(--surface);min-height:100%;padding:4px 0 24px}
+.alw{background:var(--ground);min-height:100%;padding:4px 0 24px}
 #top .apl{width:40px;height:40px;border-radius:50%;background:var(--bg);color:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(15,23,42,.06)}
 .alw .anext1{margin:6px 16px 4px;padding:14px 16px;border-radius:20px;background:var(--bg);box-shadow:0 2px 12px rgba(15,23,42,.035);border:0;color:var(--fg);gap:12px}
 .alw .anext1 .nxi{width:40px;height:40px;border-radius:12px;background:var(--acc-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none}
@@ -1750,17 +1750,17 @@ html.wpshow,html.wpshow body,html.wpshow #app,html.wpshow #page,html.wpshow #pag
 .tips.np .tgo{display:block;width:100%;margin:14px 0 16px;height:48px;border-radius:14px;background:var(--acc-soft);color:var(--accent);font-weight:700}
 
 /* v0.157 설정 · 가족 · 알람 탭: 맨 위(제목 줄)도 같은 회색 바탕 → 흰 띠가 끊겨 보이지 않게 · 검색 칸 위아래 여유 */
-body:has(.mset),body:has(.famv),body:has(.alw),body:has(.alempty){background:var(--surface)}
-body:has(.alempty) #top{background:var(--surface)}
-#view:has(.alempty){background:var(--surface)}
+body:has(.mset),body:has(.famv),body:has(.alw),body:has(.alempty){background:var(--ground)}
+body:has(.alempty) #top{background:var(--ground)}
+#view:has(.alempty){background:var(--ground)}
 .alempty{margin:8px 16px;border-radius:22px;background:var(--bg)!important;box-shadow:0 2px 12px rgba(15,23,42,.035)}
-#view:has(.mset),#view:has(.alw),#view:has(.mset) *:has(>.mset){background:var(--surface)}
+#view:has(.mset),#view:has(.alw),#view:has(.mset) *:has(>.mset){background:var(--ground)}
 body:has(.mset) #top{padding-top:18px;padding-bottom:6px}
-body:has(.mset) #top,body:has(.famv) #top,body:has(.alw) #top{background:var(--surface);box-shadow:none;border-bottom:0}
+body:has(.mset) #top,body:has(.famv) #top,body:has(.alw) #top{background:var(--ground);box-shadow:none;border-bottom:0}
 .mset .srch-entry{margin:10px 16px 6px!important}
 /* v0.157 가족 탭 다듬기: 회색 바탕 · 흰 카드 · 카드 모양 통일 · 시간표 이름 열은 동그라미만 · 가족 추가 = 흰 알약 · 같이 쉬는 날 = 흰 알약 + 노란 점 */
-#view:has(.famv){background:var(--surface)}
-.famv{background:var(--surface)}
+#view:has(.famv){background:var(--ground)}
+.famv{background:var(--ground)}
 .famv .fsec{font-size:13px;font-weight:700;margin:18px 6px 8px}
 .famv .nc,.famv .nc.w{background:var(--bg)!important;box-shadow:0 2px 12px rgba(15,23,42,.045)!important;border:0!important;border-radius:22px}
 .famv .ftt{background:var(--bg);border-radius:22px;padding:10px 8px 10px;box-shadow:0 2px 12px rgba(15,23,42,.045)}
@@ -1774,7 +1774,7 @@ body:has(.mset) #top,body:has(.famv) #top,body:has(.alw) #top{background:var(--s
 .famv .tg-chip small{color:#a06a00}
 .famv .syncl:empty{display:none}
 /* v0.156 설정 첫 화면: 회색 바탕 · 흰 칸 · 묶음 제목 · 권한 경고 = 흰 카드 줄 · 이럴 땐 이렇게 = 넓은 한 줄 */
-.mset{background:var(--surface);min-height:100%}
+.mset{background:var(--ground);min-height:100%}
 .mset .srch-entry{background:var(--bg);height:48px;margin:6px 16px 4px;box-shadow:0 2px 12px rgba(15,23,42,.035);font-size:15.5px}
 .mset .pg-cap{padding:18px 22px 8px}
 .mset .stiles{padding:0 16px;grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}.mset .stile{background:var(--bg);border-radius:20px;min-height:100px;padding:16px 6px 12px;gap:5px;box-shadow:0 2px 12px rgba(15,23,42,.035)}
@@ -1788,7 +1788,7 @@ body:has(.mset) #top,body:has(.famv) #top,body:has(.alw) #top{background:var(--s
 .dsi.td small{background:none!important;color:var(--tdc,var(--today))!important;font-weight:800;padding:0}
 .dsi.td{box-shadow:inset 0 0 0 2px var(--tdc,var(--today))}
 .dsi.on{background:color-mix(in srgb,var(--accent) 8%,var(--bg))}.dsi.on .badge::after{display:none}
-.dsbody{background:var(--surface);margin:8px -16px 0;padding:2px 16px 0;min-height:60vh}
+.dsbody{background:var(--ground);margin:8px -16px 0;padding:2px 16px 0;min-height:60vh}
 .dsbody .sec{border-top:0;margin:12px 0 0;padding:0;background:transparent}
 .dsbody .sec-t{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:var(--muted);padding:6px 6px 8px;margin:0}
 .shsec .sh-hd{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 8px;font-size:13px;font-weight:700;color:var(--muted)}
@@ -2130,3 +2130,62 @@ body{word-break:keep-all;overflow-wrap:break-word}
 html:not([data-cal="fill"]) .cell[class*="rq-"]:not(.pers) .bwrap{height:calc(min(calc(max(30px,min(84cqw,44px,calc(100cqh - 68px)))*.84),calc((100cqw - 22px) / var(--tink,1))) + 2px)}
 .mtabs.fdt{overflow-x:auto;scrollbar-width:none;margin:4px -16px 6px;padding:0 16px}.mtabs.fdt::-webkit-scrollbar{display:none}.mtabs.fdt button{flex:none;white-space:nowrap}
 .rdall{flex:none;font-size:14px;font-weight:600;color:var(--muted);padding:10px 8px;margin:-10px 4px -10px 0;background:none}
+
+/* ===== v0.246 어두운 화면: 바닥이 가장 어둡고 카드가 떠 보이게 · 달력은 전처럼 어두운 칸 ===== */
+:root[data-theme="dark"] :is(#app,#view.calv,#top.cal-top,.vcsl,.vcbox){--bg:#111318;--surface:#1a1d24;--line:#262a33}
+:root[data-theme="dark"] :is(#page,#sheet,#pop,#nav,#top:not(.cal-top),#view:not(.calv),#onboard){--bg:#1c1f26;--surface:#2a2e38;--line:#2e333d}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]) :is(#app,#view.calv,#top.cal-top,.vcsl,.vcbox){--bg:#111318;--surface:#1a1d24;--line:#262a33}
+:root:not([data-theme="light"]) :is(#page,#sheet,#pop,#nav,#top:not(.cal-top),#view:not(.calv),#onboard){--bg:#1c1f26;--surface:#2a2e38;--line:#2e333d}
+}
+/* 가족 달력 바탕도 내 달력처럼 */
+.vcbox,#vcsl,.vcsl{background:var(--bg)}
+
+/* ===== v0.246 메모 줄: 모두 둥근 한 줄 카드 (색 = 메모 색 · 안 고르면 회색 · 가족은 연보라 + 앞에 보라 하트) ===== */
+.mcard,.mdtx{--mcb:var(--mc);--mcf:#2a2418}
+.mcard,.mcard.cl{border:0!important;border-radius:14px!important;padding:11px 12px!important;margin:0 0 6px;gap:9px;align-items:center;background:var(--surface)!important;box-shadow:none!important}
+.mcard::before{display:none!important}
+.mcard.fam{background:var(--fam-bg)!important}.mcard.fam .tx{background:none}
+.mcard.cl{background:var(--mcb)!important;color:var(--mcf)}.mcard.cl .meta{color:color-mix(in srgb,var(--mcf) 62%,transparent)}
+.mcard .mt2{font-size:15.5px;line-height:1.4}.mcard .meta{font-size:12px;margin-top:2px}
+.mcard.done{opacity:1}.mcard.done .mt2,.mcard.done .mchk,.mcard.done .hrt{opacity:.5}.mcard.done .tx{opacity:1}
+.mcard.medit{background:var(--acc-soft)!important;padding:10px!important;margin:0 0 6px}
+.mcard .conv{display:grid;place-items:center;width:34px;height:34px;padding:0;margin:-6px -6px -6px 0;color:var(--muted);flex:none}
+.mcard .conv svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.mcard.cl .conv{color:color-mix(in srgb,var(--mcf) 55%,transparent)}
+.mcard .conv:active{transform:scale(.9)}
+.hrt,.pl.fam:not(.pvl)::before{display:inline-block;flex:none;background:var(--fam);-webkit-mask:var(--hrt) center/contain no-repeat;mask:var(--hrt) center/contain no-repeat}
+:root{--hrt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21S3 15.6 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.6-9 12-9 12z'/%3E%3C/svg%3E")}
+.mcard .hrt{width:15px;height:15px}
+.pl.fam:not(.pvl){border-left:0;padding-left:2px}
+.pl.fam:not(.pvl)::before{content:"";width:.86em;height:.86em;margin-right:1.5px;vertical-align:-.08em}
+.pl.pvl .hrt{width:.86em;height:.86em;margin-right:2px;vertical-align:-.08em}
+.vcm-act button{display:grid;place-items:center}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.mcard,.mdtx){--mcb:color-mix(in srgb,var(--mc) 30%,var(--bg));--mcf:var(--fg)}}
+:root[data-theme="dark"] :is(.mcard,.mdtx){--mcb:color-mix(in srgb,var(--mc) 30%,var(--bg));--mcf:var(--fg)}
+
+/* ===== v0.246 근무 요청 줄 · 카드 ===== */
+.rqc{background:var(--bg);border-radius:22px;padding:14px;margin:12px 0 0;box-shadow:0 2px 12px rgba(15,23,42,.035)}
+.rqc.in{background:var(--surface);border-radius:16px;padding:12px 14px;margin:0 0 8px;box-shadow:none}
+.rqr{display:flex;align-items:center;gap:12px}.rqr.tap:active{opacity:.6}
+.rqav{flex:none}.rqav i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;font-style:normal;font-weight:800;font-size:15px;overflow:hidden}.rqav img{width:100%;height:100%;object-fit:cover}
+.rqtx{flex:1;min-width:0}.rqtx b{display:block;font-size:15.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rqtx small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rqfl{display:inline-flex;align-items:center;gap:3px;flex:none}.rqfl .badge{width:32px;height:32px;font-size:13.5px;border-radius:50%;opacity:1}.rqfl .badge.r{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.rqgt{width:17px;height:17px;fill:none;stroke:var(--muted);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rqst{flex:none;font-style:normal;font-size:12.5px;font-weight:700;color:var(--muted)}.rqst.ok{color:#17915f}.rqst.no{color:var(--restx)}.rqst.hold{color:#0c8a9d}
+.rqm{background:var(--surface);border-radius:14px;padding:12px 14px;margin-top:10px;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}.rqm small{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.rqc.in .rqm{background:var(--bg)}
+.rqbt{display:grid;grid-template-columns:1fr 1fr 1.4fr!important;gap:8px;margin-top:10px}.rqbt.one{grid-template-columns:1fr!important}
+.rqbt button{height:46px;border-radius:14px;background:var(--surface);font-size:15px;font-weight:700;color:var(--fg)}.rqbt button.ok{background:var(--accent);color:#fff}.rqbt button.d{color:var(--restx)}
+.rqc.in .rqbt button{background:var(--bg);height:40px}
+.rqta{min-height:92px;border:0;border-radius:16px;background:var(--surface);padding:12px 14px;font-size:15px}
+.rqnote{font-size:13px;color:var(--muted);padding:10px 4px 0}
+.rqgo{width:100%;height:52px;border-radius:16px;margin-top:16px;font-size:16px}
+.vsbar input{border:0;outline:0;height:46px;border-radius:14px;padding:0 14px;font-size:15px}
+.vs-mv{height:38px;padding:0 12px;border-radius:12px;background:var(--surface);font-size:13.5px;font-weight:700;color:var(--fg)}
+.vsbar .vs-row .btn{height:48px;border-radius:14px;flex:1}.vsbar .vs-row #vsGo{flex:2}
+/* 날짜 창 근무 고르기: 똑같은 폭으로 · 더보기는 늘 맨 끝 */
+.tchips.g6,.tchips.g5{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 0;justify-items:center}.tchips.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tchips.g6 .tchip,.tchips.g5 .tchip{min-width:0;width:100%}.tchips.g6 .tchip small,.tchips.g5 .tchip small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tchips.g6 .badge.tc{width:min(46px,calc(12vw - 1px));height:min(46px,calc(12vw - 1px))}
+.badge.tc.add{display:inline-flex;align-items:center;justify-content:center;width:46px;padding:0;border-radius:50%}
