@@ -892,7 +892,7 @@ document.addEventListener('click',e=>{
       break;}
     case 'ob-back':obBack();break;
     case 'ob-next':obNext();break;
-    case 'ob-way':{const w=t.dataset.v;ob.way=w;if(w==='irregular'){obIrregular();if(ob&&ob.step==='way')ob.way='preset';}else obGo(w==='custom'?'len':'preset');break;}
+    case 'ob-way':{const w=t.dataset.v;ob.way=w;if(w==='irregular'){obIrregular();if(ob&&ob.step==='way')ob.way='preset';}else obGo('len');break;}
     case 'ob-skip':obSkip();break;
     case 'ob-personal':S.personal=true;S.pers=[{f:'1900-01-01',t:''}];obSkip();break;
     case 'ob-len':{const v=Number(t.dataset.v);ob.len=Math.max(2,Math.min(PAT_MAX,t.dataset.m==='set'?v:ob.len+v));renderOb();break;}
@@ -901,14 +901,11 @@ document.addEventListener('click',e=>{
     case 'ob-wdel':if(ob.wk.length>1){ob.wk.splice(Number(t.dataset.i),1);renderOb();}break;
     case 'ob-brush':ob.brush=t.dataset.k;renderOb();break;
     case 'ob-cell':{ob.cpat[Number(t.dataset.i)]=ob.brush;renderOb();break;}
-    case 'ob-preset':ob.preset=t.dataset.v;ob.pos=ob.preset==='week'?(new Date().getDay()+6)%7:0;ob.shift=0;ob.team=Math.min(ob.team,obTeams()-1);renderOb();break;
-    case 'ob-pos':ob.pos=Number(t.dataset.v);ob.shift=0;renderOb();break;
-    case 'ob-team':ob.team=Number(t.dataset.v);renderOb();break;
-    case 'ob-shift':ob.shift+=Number(t.dataset.v);renderOb();break;
+    case 'ob-preset':{const v=t.dataset.v;if(ob.preset!==v||ob.way!=='preset'){ob.preset=v;ob.pos=v==='week'?(new Date().getDay()+6)%7:0;ob.al={};ob.tm={};}ob.way='preset';obGo('pos');break;}
+    case 'ob-pos':{ob.pos=Number(t.dataset.v);renderOb();const g=$('#onboard .mcal .g');if(g&&!RMq())g.animate([{opacity:.35},{opacity:1}],{duration:240,easing:'ease-out'});break;}
     case 'ob-finish':obFinish(t.dataset.v==='1');break;
     case 'ob-drive':driveBackupNow(false);break;
     case 'ob-done':obClose();break;
-    case 'obtm-tog':ob.tmOpen=!ob.tmOpen;renderOb();break;
     case 'ob-wx':obClose();S.addons.wx=true;save();openWxPage();break;
   }
 });
@@ -989,7 +986,7 @@ document.addEventListener('change',e=>{
   }else if(t.id&&t.id.startsWith('wlsH_')){const sc=S.wlog.secs.find(x=>x.id===t.id.slice(5));if(sc){if(t.checked&&S.wlog.secs.filter(x=>!x.h).length<=1){t.checked=false;toast('칸이 하나는 있어야 해요');}else{sc.h=t.checked;save();}}
   }else if(t.id==='wlsBk'){S.wlog.backup=t.checked;save();toast(t.checked?'일지도 백업에 들어가요':'일지는 백업에서 빠져요 (폰에만)');
   }else if(t.id==='wxOne'){if(t.checked)S.wx.one=true;else delete S.wx.one;save();try{pushAlarmsToNative();pushWidgetToNative();}catch(e){}
-  }else if(t.id&&t.id.startsWith('ad_')){const k=t.id.slice(3);S.addons[k]=t.checked;save();render();if(k==='wx'&&t.checked&&!wxOk((S.wx||{}).home)){pageBack=openAddonPage;openWxPage();}else if(t.checked&&(k==='colleague'||k==='together')){pageBack=openAddonPage;k==='colleague'?(colM=null,openColleaguePage()):openTogetherPage();}else openAddonPage();if(k==='wx'){wxFetch(true);famSoon();}
+  }else if(t.id&&t.id.startsWith('ad_')){const k=t.id.slice(3);S.addons[k]=t.checked;save();render();if(k==='wx'&&t.checked&&!wxOk((S.wx||{}).home)){pageBack=openAddonPage;openWxPage();}else if(t.checked&&(k==='colleague'||k==='together')){pageBack=openAddonPage;k==='colleague'?(colM=null,openColleaguePage(),askMyTeam()):openTogetherPage();}else openAddonPage();if(k==='wx'){wxFetch(true);famSoon();}
   }else if(t.id==='st_show'){if(t.checked){t.checked=false;openCfm({type:'status'});}else{S.status.show=false;save();}
   }else if(t.id==='st_phone'){S.status.phone=t.checked;save();
   }else if(t.id==='st_home'){S.status.homeAlert=t.checked;save();
@@ -1021,7 +1018,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='aNoHol'&&draft){draft.noHol=t.checked;}
   else if(t.id==='aPre'&&draft){draft.pre5=t.checked;}   // v0.142 5분 전 알림
   else if(t.id==='at'&&draft){draft.time=t.value||draft.time;openAlarmPage();}
-  else if(t.id.startsWith('obT_')&&ob){const r=obAlarms()[+t.id.slice(4)];if(r&&t.value)r[1].t=t.value;renderOb();}
+  else if(t.id.startsWith('obT_')&&ob){const r=obAlarms()[+t.id.slice(4)];if(r&&t.value)r[1].fix=t.value;renderOb();}
   else if(t.id.startsWith('obOn_')&&ob){const r=obAlarms()[+t.id.slice(5)];if(r)r[1].on=t.checked;}
   else if(t.id==='guestModeToggle'){
     S.syncSettings.isGuestMode=t.checked;save();

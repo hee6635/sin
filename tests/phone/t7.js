@@ -21,16 +21,13 @@ const closeNotice=async p=>{await p.waitForTimeout(950);if(await p.$('#pop.open 
 {const p=await mk(b,null);
  T_('처음 화면',(await txt(p)).includes('내 근무표 만들기'));
  await ob(p,'ob-mine');await p.waitForTimeout(150);
- T_('방식 선택 화면',(await txt(p)).includes('근무가 어떻게')&&(await txt(p)).includes('불규칙해요')&&(await txt(p)).includes('건너뛰기'));
+ T_('방식 선택 화면',(await txt(p)).includes('내 근무를 골라')&&(await txt(p)).includes('불규칙해요')&&(await txt(p)).includes('건너뛰기'));
  await p.screenshot({path:SH+'o1_way.png'});
- await ob(p,'ob-way','[data-v="preset"]');await p.waitForTimeout(150);
- T_('프리셋 화면',(await txt(p)).includes('가장 비슷한 걸'));
- await p.screenshot({path:SH+'o2_preset.png'});
- await ob(p,'ob-next');await ob(p,'ob-next');await p.waitForTimeout(100);
- T_('확인 화면',(await txt(p)).includes('이렇게 맞나요'));
- await ob(p,'ob-next');await p.waitForTimeout(100);
+ await ob(p,'ob-preset','[data-v="4-2"]');await p.waitForTimeout(500);
+ T_('오늘 근무 화면 (한 달 달력 같이)',(await txt(p)).includes('오늘은 어떤 근무')&&(await p.$$('#onboard .mcal .c')).length>=28);
+ await ob(p,'ob-next');await p.waitForTimeout(500);
  T_('알람 화면',(await txt(p)).includes('출근 알람'));
- await ob(p,'ob-finish','[data-v="0"]');await p.waitForTimeout(100);
+ await ob(p,'ob-finish','[data-v="1"]');await p.waitForTimeout(100);
  T_('끝 화면',(await txt(p)).includes('준비 끝'));
  await ob(p,'ob-done');await p.waitForTimeout(500);
  const s=await st(p);T_('myset true · noPat false · 4조2교대',s.myset===true&&s.noPat===false&&s.patternName==='4조2교대'&&s.pattern.length===8);
@@ -56,9 +53,8 @@ const closeNotice=async p=>{await p.waitForTimeout(950);if(await p.$('#pop.open 
  T_('오늘 몇 번째 화면',(await txt(p)).includes('오늘'));
  await ob(p,'ob-pos','[data-v="2"]');   // 오늘 = 3번째(N)
  await p.screenshot({path:SH+'o6_pos.png'});
- await ob(p,'ob-next');await p.waitForTimeout(100);await p.screenshot({path:SH+'o7_verify.png'});
  await ob(p,'ob-next');await p.waitForTimeout(100);
- const al=await p.evaluate(()=>[...document.querySelectorAll('#onboard .alrow')].length);T_('알람 줄 2개(D N)',al===2);
+ const al=await p.evaluate(()=>[...document.querySelectorAll('#onboard .obcard')].length);T_('알람 줄 2개(D N)',al===2);
  await ob(p,'ob-finish','[data-v="1"]');await p.waitForTimeout(100);await ob(p,'ob-done');await p.waitForTimeout(500);
  const s=await st(p);
  T_('패턴 DDNN쉼쉼',JSON.stringify(s.pattern)==='["D","D","N","N","쉼","쉼"]');
@@ -97,10 +93,10 @@ const closeNotice=async p=>{await p.waitForTimeout(950);if(await p.$('#pop.open 
  await p.screenshot({path:SH+'o12_skip.png'});
  await closeNotice(p);
  await p.click('[data-act="mk-sched"]');await p.waitForTimeout(200);
- T_('다시 방식 화면',(await txt(p)).includes('근무가 어떻게'));
+ T_('다시 방식 화면',(await txt(p)).includes('내 근무를 골라'));
  T_('돌아가기 버튼 있음(later)',!!(await p.$('#onboard .ob-back')));
  T_('닫기 문구',(await txt(p)).includes('닫기'));
- await ob(p,'ob-way','[data-v="preset"]');await ob(p,'ob-next');await ob(p,'ob-next');await ob(p,'ob-next');await ob(p,'ob-finish','[data-v="0"]');await ob(p,'ob-done');await p.waitForTimeout(400);
+ await ob(p,'ob-preset','[data-v="4-2"]');await ob(p,'ob-next');await ob(p,'ob-finish');await ob(p,'ob-done');await p.waitForTimeout(400);
  const s2=await st(p);T_('만든 뒤 myset true · noPat false',s2.myset===true&&s2.noPat===false);
  T_('안내 사라짐',!(await p.$eval('.cal-mid .sub',e=>e.textContent)).includes('내 근무표 만들기'));
  console.log('ERR',p.errs);await p.context().close();}
@@ -114,7 +110,7 @@ const closeNotice=async p=>{await p.waitForTimeout(950);if(await p.$('#pop.open 
  await p.click('#nav [data-tab="set"]');await p.waitForTimeout(200);
  await p.click('[data-act="more-pattern"]');await p.waitForTimeout(300);
  await p.click('[data-act="redo-onboard"]');await p.waitForTimeout(250);
- T_('다시하기: 방식 화면',(await txt(p)).includes('근무가 어떻게'));
+ T_('다시하기: 방식 화면',(await txt(p)).includes('내 근무를 골라'));
  await ob(p,'ob-back');await p.waitForTimeout(150);
  T_('뒤로 → 닫힘',!(await p.$eval('#onboard',e=>e.classList.contains('open'))));
  console.log('ERR',p.errs);await p.context().close();}

@@ -508,6 +508,11 @@ function openPatCell(i){
     <div class="mi"><button class="btn ghost grow" data-act="pop-close">닫기</button></div>`);
 }
 // 줄 누르면: 오늘 이 조 근무는?
+// v0.245 내 조 고르기: 처음 설정에서 빼고 동료 근무를 켤 때 묻기
+function askMyTeam(){
+  const n=teamCount();if(n<2||S.noPat)return;
+  openPop(`<div class="mh">내 조는 어디예요?</div><div class="mi" style="display:block"><div class="pos" style="margin-top:0">${[...Array(n)].map((_,g)=>`<button class="${g===S.myTeam?'on':''}" data-act="tmine" data-g="${g}"><b style="font-size:15px;padding:6px 0">${esc(teamName(g))}</b></button>`).join('')}</div></div>`);
+}
 function openTeamToday(g){
   const t0=new Date(),p=teamPos(g,t0),lb=posLabels(S.pattern);
   openPop(`<div class="mh">${esc(teamName(g))}${g===S.myTeam?' (내 조)':''}<b>오늘(${t0.getMonth()+1}/${t0.getDate()}) ${esc(teamName(g))} 근무는?</b></div>
