@@ -40,6 +40,8 @@ class WidgetDayActivity : Activity() {
     companion object {
         /** 업무 일지를 펼쳐 둔 채 ‹ › 로 넘기면 다음 날도 펼친 채 */
         @JvmStatic var wlOpen = false
+        /** 이름 버튼으로 바꾼 위젯을 뒤에서 차례로 다시 그림 */
+        private val swapPool = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 
 
@@ -168,8 +170,57 @@ class WidgetDayActivity : Activity() {
         super.onCreate(savedInstanceState)
         key = intent.getStringExtra("k") ?: ""
         who = intent.getStringExtra("who") ?: ""
+        if (savedInstanceState != null) who = savedInstanceState.getString("who", who)
         if (savedInstanceState == null) wlOpen = false   // 위젯에서 새로 열 때는 접힌 채 (‹ › 로 넘길 때만 펼친 채 유지)
         build(0)
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putString("who", who)
+    }
+
+    /** v0.250 맨 위 이름 버튼: 누를 때마다 다음 사람 (나 → 가족 → … → 나) · 창과 함께 이 창을 연 위젯도 그 사람으로 */
+    private fun nextWho() {
+        who = MonthRenderer.nextKey(data, if (person == null) "" else who)
+        val to = who
+        val id = intent.getIntExtra("wid", 0)
+        val cnt = intent.getIntExtra("cnt", 0)
+        val app = applicationContext
+        if (id != 0) swapPool.execute {
+            try { if (cnt == 0) MonthRenderer.swapWho(app, id, to) else WidgetRenderer.swapWho(app, id, cnt, to) } catch (e: Throwable) { }
+        }
+        wlOpen = false
+        build(1)
+    }
+
+    /** 한 달 위젯 이름 칩과 같은 모양: ● 이름 ▾ */
+    private fun whoButton(pj: JSONObject?, pal: Pal, dark: Boolean): View {
+        val b = LinearLayout(this)
+        b.orientation = LinearLayout.HORIZONTAL
+        b.gravity = Gravity.CENTER_VERTICAL
+        b.setPadding(dp(12), 0, dp(12), 0)
+        b.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(if (dark) 0x33FFFFFF else 0x1F000000), rounded(if (dark) 0x33FFFFFF else 0xB3FFFFFF.toInt(), 17), rounded(Color.WHITE, 17))
+        val dot = View(this)
+        dot.background = rounded(if (pj == null) pal.fg else parse(pj.optString("c", ""), pal.sub), 5)
+        b.addView(dot, LinearLayout.LayoutParams(dp(10), dp(10)))
+        val nm = tv(if (pj == null) "나" else pj.optString("n", "가족"), 15f, pal.fg, true)
+        nm.maxLines = 1
+        nm.setPadding(dp(7), 0, dp(7), dp(1))
+        b.addView(nm)
+        val tri = object : View(this) {
+            private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = pal.sub }
+            override fun onDraw(c: android.graphics.Canvas) {
+                val w = width.toFloat(); val h = height.toFloat()
+                val path = android.graphics.Path()
+                path.moveTo(0f, 0f); path.lineTo(w, 0f); path.lineTo(w / 2f, h); path.close()
+                c.drawPath(path, p)
+            }
+        }
+        b.addView(tri, LinearLayout.LayoutParams(dp(10), dp(6)))
+        b.contentDescription = nm.text.toString() + " 달력 · 누르면 다음 사람"
+        b.setOnClickListener { nextWho() }
+        return b
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -371,16 +422,21 @@ class WidgetDayActivity : Activity() {
                 if (wbg.isNotEmpty()) badge.background = rounded(if (viv) MonthRenderer.deepen(parse(wbg, pal.chip)) else parse(wbg, pal.chip), 40)   // 또렷하게: 진한 동그라미 + 흰 글자
                 head.addView(badge, LinearLayout.LayoutParams(dp(40), dp(40)))
             }
+            if (MonthRenderer.people(data).isNotEmpty()) {   // v0.250 사람 바꾸기 (가족이 있을 때만)
+                val wl = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34))
+                wl.bottomMargin = dp(4)
+                topBox.addView(whoButton(pj, pal, dark), wl)
+            }
             topBox.addView(head)
             // 근무 시간을 정해 뒀으면 "주간 06:00~18:00"
-            val wt = if (pj != null) "" else day.optString("wt", "")
+            val ptm = if (pj == null) null else pj.optJSONObject("tm")?.optJSONArray(wk)
+            val wt = if (pj == null) day.optString("wt", "") else if (ptm != null && ptm.length() >= 2 && pj.optJSONObject("d")?.optJSONObject(key)?.optString("l", "").isNullOrEmpty()) ptm.optString(0) + "~" + ptm.optString(1) else ""   // 가족: 일정 줄이 따로 없을 때만
             if (wt.isNotEmpty()) {
-                val wl = tv(day.optString("wn", wk) + "  " + wt, 14f, pal.fg, true)
+                val wl = tv((if (pj == null) day.optString("wn", wk) else pj.optJSONObject("tn")?.optString(wk, wk) ?: wk) + "  " + wt, 14f, pal.fg, true)
                 wl.alpha = 0.8f
                 wl.setPadding(dp(4), dp(2), 0, 0)
                 topBox.addView(wl)
             }
-            if (pj != null) topBox.addView(tv("● " + pj.optString("n", "가족") + " 달력 · 보기만 해요", 13f, parse(pj.optString("c", ""), pal.sub), true))
             if (hol.isNotEmpty()) {   // 명절: 달력처럼 연분홍 띠 + 장미빛 굵은 이름
                 val hb = tv(hol, 15f, if (dark) 0xFFE49AAA.toInt() else 0xFFC8627A.toInt(), true)
                 hb.setPadding(dp(10), dp(4), dp(10), dp(5))

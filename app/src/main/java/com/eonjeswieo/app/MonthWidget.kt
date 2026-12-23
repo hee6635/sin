@@ -117,7 +117,14 @@ class MonthNavReceiver : BroadcastReceiver() {
                     if (MonthRenderer.canShow(WidgetStore.load(context), to)) MonthState.setOffset(context, id, to)   // 위젯 데이터가 있는 달까지만 (끝에서는 가만히)
                 }
                 MonthRenderer.ACT_TODAY -> { fromOffset = MonthState.offset(context, id); MonthState.setOffset(context, id, 0) }
-                MonthRenderer.ACT_WHO -> MonthRenderer.nextWho(context, id)
+                MonthRenderer.ACT_WHO -> {   // v0.250 이름 칩: 달 넘김과 같은 움직임으로 다음 사람
+                    val app = context.applicationContext
+                    val pr = goAsync()
+                    Thread {
+                        try { MonthRenderer.swapWho(app, id, MonthRenderer.nextKey(app, id)) } catch (e: Throwable) { } finally { try { pr.finish() } catch (e: Exception) { } }
+                    }.start()
+                    return
+                }
                 else -> return
             }
             val mgr = AppWidgetManager.getInstance(context)
@@ -187,16 +194,50 @@ object MonthRenderer {
         return if (id.isNotEmpty()) id else "n:" + p.optString("n", "")
     }
 
-    /** 이름 칩을 누르면: 나 → 첫째 가족 → … → 마지막 가족 → 나 */
-    fun nextWho(ctx: Context, id: Int) {
-        val keys = ArrayList<String>()
-        keys.add("")
-        for (p in people(WidgetStore.load(ctx))) keys.add(personKey(p))
-        val cur = Math.max(0, keys.indexOf(MonthState.who(ctx, id)))
-        MonthState.setWho(ctx, id, keys[(cur + 1) % keys.size])
+    /** 이름 칩 · 날짜 창의 이름 버튼을 누르면 다음 사람: 나 → 첫째 가족 → … → 마지막 가족 → 나 */
+    fun nextKey(data: JSONObject?, cur: String): String {
+        val keys = arrayListOf("")
+        for (p in people(data)) keys.add(personKey(p))
+        return keys[(Math.max(0, keys.indexOf(cur)) + 1) % keys.size]
+    }
+    fun nextKey(ctx: Context, id: Int): String = nextKey(WidgetStore.load(ctx), MonthState.who(ctx, id))
+
+    /** 사람 바꾸기: 옛 사람 칸은 밀려 나가고 새 사람 칸이 미끄러져 들어옴 */
+    fun swapWho(ctx: Context, id: Int, key: String) {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        val gen = synchronized(animGen) { val g = (animGen[id] ?: 0) + 1; animGen[id] = g; g }   // 하고 있던 달 넘김 · 빛은 멈춤
+        try {
+            val data = WidgetStore.load(ctx)
+            val off = MonthState.offset(ctx, id)
+            val old = layer(ctx, mgr, id, data, off, 2, false)
+            MonthState.setWho(ctx, id, key)
+            val nw = layer(ctx, mgr, id, data, off, 2, false)
+            val chrome = layer(ctx, mgr, id, data, off, 1, false)
+            playSlide(ctx, mgr, id, R.layout.widget_month_view, R.id.month_img, chrome.bmp, old.bmp, nw.bmp, nw.top, nw.rr, nw.u) { synchronized(animGen) { animGen[id] == gen } }
+        } catch (e: Throwable) { MonthState.setWho(ctx, id, key) }
+        if (synchronized(animGen) { animGen[id] == gen }) update(ctx, mgr, id)
     }
 
-    internal class MGrid(val year: Int, val month0: Int, val rows: Int, val start: Calendar)
+    /** 층 겹치기 한 번(0.26초 · 시간 기준): 바깥 틀 위에서 옛 그림 → 새 그림 */
+    internal fun playSlide(ctx: Context, mgr: AppWidgetManager, id: Int, layout: Int, view: Int, chrome: Bitmap, old: Bitmap, nw: Bitmap, top: Float, rr: Float, u: Float, alive: () -> Boolean = { true }) {
+        val bufs = Array(2) { Bitmap.createBitmap(nw.width, nw.height, Bitmap.Config.ARGB_8888) }
+        var bi = 0
+        val t0 = android.os.SystemClock.uptimeMillis()
+        while (alive()) {
+            val f0 = android.os.SystemClock.uptimeMillis()
+            val t = Math.min(1f, (f0 - t0).toFloat() / SLIDE_MS)
+            val e = 1f - (1f - t) * (1f - t) * (1f - t)
+            val rv = RemoteViews(ctx.packageName, layout)
+            rv.setImageViewBitmap(view, composeSlide(bufs[bi], chrome, old, nw, 1, e, top, rr, u))
+            bi = 1 - bi
+            mgr.partiallyUpdateAppWidget(id, rv)
+            if (t >= 1f) return
+            val spent = android.os.SystemClock.uptimeMillis() - f0
+            if (spent < FRAME_MS) Thread.sleep(FRAME_MS - spent)
+        }
+    }
+
+    internal class MGrid(val year: Int, val month0: Int, val rows: Int, val start: Calendar, val week: Boolean = false)   // week: 7일 위젯 (달이 바뀌어도 흐리게 안 함)
 
     /** 보여 줄 달의 달력: 몇 줄인지 · 맨 첫 칸의 날짜 (offset: 이번 달에서 넘긴 달 수) */
     internal fun gridOf(ws: Int, offset: Int): MGrid {
@@ -281,6 +322,7 @@ object MonthRenderer {
                 if (k.isNotEmpty()) index[k] = i
             }
         }
+        val two = data?.optInt("tx", 1) == 2   // v0.250 근무 글자: 한 글자(기본) · 두 글자
         val sArr = person?.optJSONArray("s")
         val tMap = person?.optJSONObject("t")
         val kMap = person?.optJSONObject("k")
@@ -301,9 +343,11 @@ object MonthRenderer {
             var rq = ""
             var nf = 0
             var pic = ""
+            var name = ""   // 두 글자로 볼 때의 근무 이름
             if (d != null) {
                 if (person == null) {
                     shift = d.optString("t", "")
+                    if (two && shift.isNotEmpty()) name = d.optString("tn", "")
                     pic = d.optString("pc", "")
                     val bgs = d.optString("bg", "")
                     if (shift.isNotEmpty()) {
@@ -326,6 +370,7 @@ object MonthRenderer {
                     val leg = if (k2.isNotEmpty()) tMap?.optJSONArray(k2) else null
                     if (leg != null) {
                         shift = k2
+                        if (two) name = person.optJSONObject("tn")?.optString(k2, "") ?: ""
                         pic = person.optJSONObject("pm")?.optString(k2, "") ?: ""
                         if (leg.length() >= 2) {
                             circle = true
@@ -348,7 +393,8 @@ object MonthRenderer {
                     nf = ml.size
                 }
             }
-            out.add(Info(key, cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.DAY_OF_WEEK) - 1, cal.get(Calendar.MONTH) == grid.month0, d, shift, circle, rest, bg, fg, ov, stk, memos, rq, nf, pic))
+            if (name.length >= 2) shift = if (name.startsWith("쉬는 날")) "휴무" else name.take(2)
+            out.add(Info(key, cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.DAY_OF_WEEK) - 1, grid.week || cal.get(Calendar.MONTH) == grid.month0, d, shift, circle, rest, bg, fg, ov, stk, memos, rq, nf, pic))
             cal.add(Calendar.DAY_OF_MONTH, 1)
         }
         return out
@@ -361,7 +407,7 @@ object MonthRenderer {
     }
 
     private fun dayPi(ctx: Context, id: Int, idx: Int, key: String, who: String): PendingIntent {
-        val it = Intent(ctx, WidgetDayActivity::class.java).putExtra("k", key).putExtra("who", who)
+        val it = Intent(ctx, WidgetDayActivity::class.java).putExtra("k", key).putExtra("who", who).putExtra("wid", id).putExtra("cnt", 0)
         it.data = Uri.parse("eonjeswieo://widget/" + id + "/m" + idx)
         return PendingIntent.getActivity(ctx, id * 100 + idx, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
@@ -789,6 +835,7 @@ object MonthRenderer {
         statMemoHid = 0
         statStkHid = 0
         readToday(data)
+        two2 = data?.optInt("tx", 1) == 2
         val u = WidgetRenderer.dens
         val alpha = ((data?.optInt("alpha", 100) ?: 100).coerceIn(0, 100) * 255 / 100)
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -1068,7 +1115,7 @@ object MonthRenderer {
     /** 오늘: 칸 전체 테두리 3dp (앱 달력 오늘 칸과 같음 · 숫자 · 스티커는 그대로) */
     private const val TD_GAP = 0.7f   // 오늘 띠 가운데 줄 자리: 1.2(칸 바탕) - 2(바깥) + 1.5(띠 반)
     private const val TD_R = 8.5f      // 칸 모서리(7) + 바깥으로 나간 만큼
-    internal fun drawTodayBand(cv: Canvas, x0: Float, y0: Float, cw: Float, rowH: Float, u: Float) {
+    internal fun drawTodayBand(cv: Canvas, x0: Float, y0: Float, cw: Float, rowH: Float, u: Float, rad: Float = TD_R * u) {
         val sw = 3f * u
         val gap = TD_GAP * u   // v0.171 칸 경계에 걸치기: 칸 바탕 끝(1.2dp)에서 2dp 바깥 · 1dp 안쪽 (메모 · 스티커 자리가 넓어짐)
         val box = RectF(x0 + gap, y0 + gap, x0 + cw - gap, y0 + rowH - gap)
@@ -1076,9 +1123,45 @@ object MonthRenderer {
         bp.style = Paint.Style.STROKE
         bp.strokeWidth = sw
         bp.color = todayColor or 0xFF000000.toInt()
-        val r = TD_R * u
-        cv.drawRoundRect(box, r, r, bp)
+        cv.drawRoundRect(box, rad, rad, bp)
     }
+
+    /** 근무 요청 링 색 (답할 요청 주황 · 보류 청록 · 승인 초록 · 거절 빨강 — 앱 달력과 같은 색) */
+    internal fun rqColor(rq: String): Int = when (rq) {
+        "ask" -> 0xFFF08A00.toInt()
+        "hold" -> 0xFF0E9BB0.toInt()
+        "ok" -> 0xFF1FA971.toInt()
+        else -> 0xFFD12F4A.toInt()
+    }
+
+    /**
+     * v0.250 7일 위젯의 7칸: 한 달 위젯과 같은 칸 그리기(공휴일 이름 · 분홍 띠 · 스티커 · 요청 링 · 하트 규칙이 저절로 같음).
+     * 메모는 근무 글자 바로 아래부터 자리만큼 · 긴 메모는 두 줄 · 지난 날은 흐리게.
+     */
+    internal fun drawWeekCells(cv: Canvas, data: JSONObject?, person: JSONObject?, start: Calendar, x0: Float, y0: Float, w: Float, h: Float, pal: WidgetRenderer.Pal, u: Float) {
+        readToday(data)
+        two2 = data?.optInt("tx", 1) == 2
+        val cells = infos(data, MGrid(start.get(Calendar.YEAR), start.get(Calendar.MONTH), 1, start, true), person, pal)
+        val tk = WidgetRenderer.dateKey(Calendar.getInstance())
+        if (todayShift) cells.firstOrNull { it.key == tk }?.let { todayColor = shiftToday(it.circle, it.bg, it.rest, pal === WidgetRenderer.DARK) }
+        val cw = w / 7f
+        val fill = data?.optString("look", "fill") != "circle"
+        val plan = WidgetLayout.solveWeek(cw, h, u, cells.any { it.circle || it.rest }, fill)
+        val icons = data?.optJSONObject("ic")
+        if (!fill) {   // 동그라미 모양: 날짜 사이 연한 세로선
+            val lp = Paint(Paint.ANTI_ALIAS_FLAG)
+            lp.color = pal.divider
+            lp.strokeWidth = 1f * u
+            for (i in 1 until 7) cv.drawLine(x0 + cw * i, y0 + 4f * u, x0 + cw * i, y0 + h - 4f * u, lp)
+        }
+        for (i in cells.indices) {
+            val f = cells[i]
+            val lay = if (f.day != null && f.key < tk) cv.saveLayerAlpha(RectF(x0 + cw * i, y0, x0 + cw * (i + 1), y0 + h), 115) else -1
+            drawCell(cv, f, x0 + cw * i, y0, cw, h, 0, plan, pal, icons, person != null, f.key == tk, u, fill, 1f, Tune.NONE)
+            if (lay >= 0) cv.restoreToCount(lay)
+        }
+    }
+    private var two2 = false   // 지금 그리는 위젯이 근무를 두 글자로 보는지
 
     private fun drawCell(cv: Canvas, f: Info, x0: Float, y0: Float, cw: Float, rowH: Float, r: Int, plan: WidgetLayout.MonthPlan, pal: WidgetRenderer.Pal, icons: JSONObject?, family: Boolean, isToday: Boolean, u: Float, fill: Boolean, alphaF: Float, tn: Tune) {
         val night = pal === WidgetRenderer.DARK
@@ -1131,7 +1214,7 @@ object MonthRenderer {
         val nameBottom = plan.dateBase + plan.holSize * 1.4f
         val inkR = if (fill) plan.circleD * 0.32f * tn.ink else Math.min(plan.circleD / 2f * tn.ink, plan.circleD / 2f * 1.25f)   // 칸 채우기는 동그라미 없이 글자만 (글자 폭 ≈ 동그라미의 0.6)
         val inkTop = plan.circleCy[r] + tn.inkY * rowH * 0.1f - inkR
-        val belowW = if (f.memos.isNotEmpty() && plan.dateBase + plan.holSize * 1.35f > plan.memoTop(plan.lines[r])) 0f   // 메모와 겹치는 낮은 칸 → 숫자 옆 한 글자
+        val belowW = if (f.memos.isNotEmpty() && plan.dateBase + plan.holSize * 1.35f > plan.memoArea(r)) 0f   // 메모와 겹치는 낮은 칸 → 숫자 옆 한 글자
             else if (plan.circleD <= 0f || f.shift.isEmpty() || nameBottom <= inkTop - 0.5f * u) cw - 2f * pad else cw / 2f - inkR - pad - 1f * u
         val top = WidgetLayout.monthTop(plan, cw, u, numW, f.stk.size, holW2, holW1, holW3, belowW)
         val holBelow = hol.isNotEmpty() && !top.holBeside
@@ -1163,20 +1246,27 @@ object MonthRenderer {
         // 근무: 일하는 날은 동그라미 · 쉬는 날은 글자만 (줄 안에서 높이가 같음 · 모든 동그라미가 같은 크기)
         if (f.shift.isNotEmpty() && plan.circleD > 0f && (f.circle || f.rest)) {
             val cx = x0 + cw / 2f
-            val cy = y0 + plan.circleCy[r] + tn.inkY * rowH * 0.1f
-            val rad = plan.circleD / 2f
+            var cy = y0 + plan.circleCy[r] + tn.inkY * rowH * 0.1f
+            var rad = plan.circleD / 2f
+            if (plan.memoStart >= 0f && f.rq.isNotEmpty()) {   // 7일 위젯의 요청 링: 둘째 줄 스티커 · 메모와 안 겹치게 링(과 글자)을 줄임
+                val a = Math.max(cy - rad, y0 + (if (top.row2 > 0) plan.stk2Top + plan.stkSize * 0.94f else plan.dateBase + 1f * u) + 1.2f * u)
+                val b = Math.min(cy + rad, y0 + plan.memoStart - 1.5f * u)
+                if (b - a < rad * 2f) { rad = Math.max(rad * 0.6f, (b - a) / 2f); cy = (a + b) / 2f }
+            }
             paint.typeface = WFont.bold
             paint.textAlign = Paint.Align.CENTER
-            val picD = Math.min(Math.min(rad * 2.2f * tn.ink, rad * 2.5f), cw - 16f * u)
+            val picD = Math.min(Math.min(Math.min(rad * 2.2f * tn.ink, rad * 2.5f), cw - 16f * u), if (plan.memoStart >= 0f) 2.1f * (y0 + plan.memoStart - cy) else rowH)   // 7일 위젯: 메모에 안 닿게
             val pic = ShiftPic.draw(cv, f.pic, cx, cy, picD, f.rest, night)   // v0.248 근무 그림
+            val two = two2 && f.shift.length == 2   // v0.250 두 글자로 보기: 칸 폭까지 씀 (바꾼 날 빨간 점 · 요청 링 자리는 남김)
+            val twoW = cw - 2f * pad - (if (f.rq.isNotEmpty()) 8f * u else if (f.ov) 11f * u else 0f)
             var circR = if (pic) picD * 0.45f else 0f   // v0.184 동그라미 모양: 근무 동그라미 반지름 (빨간 점을 그 바로 왼쪽에)
             if (pic) {
             } else if (f.circle) {
                 if (fill) {   // 칸 채우기: 동그라미 없이 근무 색을 진하게 한 글자
                     paint.color = if (vivid || night) vividInk(inkOf(f.bg, night), night) else mixRgb(inkOf(f.bg, night), 0xFF000000.toInt(), 0.8f)
                     paint.typeface = WFont.bold
-                    paint.textSize = rad * 1.12f * tn.ink
-                    fitText(paint, f.shift, plan.circleD * 0.9f * tn.ink)
+                    paint.textSize = rad * 1.12f * tn.ink * (if (two) 0.9f else 1f)
+                    fitText(paint, f.shift, if (two) twoW else rad * 1.8f * tn.ink)
                 } else {
                     val cp = Paint(Paint.ANTI_ALIAS_FLAG)
                     cp.color = if (vivid) deepen(f.bg) else f.bg   // 또렷하게: 진한 동그라미 + 흰 글자
@@ -1185,32 +1275,33 @@ object MonthRenderer {
                     cv.drawCircle(cx, cy, rr2, cp)
                     paint.color = if (vivid) 0xFFFFFFFF.toInt() else f.fg
                     paint.textSize = rr2 * 1.04f
-                    fitText(paint, f.shift, rr2 * 2f * 0.82f)
+                    fitText(paint, f.shift, rr2 * 2f * (if (two && f.rq.isEmpty()) 0.88f else if (two) 0.78f else 0.82f))
                 }
             } else {
                 paint.color = restInk(fill, night)
                 paint.typeface = WFont.bold
-                paint.textSize = (if (fill) rad * 1.12f else rad * 1.24f) * tn.ink   // v0.97 칸 채우기: "휴"도 근무 글자와 같은 크기
-                fitText(paint, f.shift, plan.circleD * (if (fill) 0.9f else 1.1f) * tn.ink)
+                paint.textSize = (if (fill) rad * 1.12f else rad * 1.24f) * tn.ink * (if (two) 0.9f else 1f)   // v0.97 칸 채우기: "휴"도 근무 글자와 같은 크기
+                fitText(paint, f.shift, if (two) twoW else plan.circleD * (if (fill) 0.9f else 1.1f) * tn.ink)
             }
             if (!pic) cv.drawText(f.shift, cx, cy + paint.textSize * 0.36f, paint)
+            var ringW = 0f
             if (f.rq.isNotEmpty()) {   // 근무 요청 링 (답할 요청 주황 · 보류 청록 · 승인 초록 · 거절 빨강 — 앱 달력과 같은 색)
                 val rp = Paint(Paint.ANTI_ALIAS_FLAG)
                 rp.style = Paint.Style.STROKE
                 rp.strokeWidth = Math.max(2f, 2.4f * u)
-                rp.color = when (f.rq) {
-                    "ask" -> 0xFFF08A00.toInt()
-                    "hold" -> 0xFF0E9BB0.toInt()
-                    "ok" -> 0xFF1FA971.toInt()
-                    else -> 0xFFD12F4A.toInt()
-                }
-                cv.drawCircle(cx, cy, Math.min(rad * tn.ink, rad * 1.25f) * (if (fill) 0.98f else 1.06f), rp)
+                rp.color = rqColor(f.rq)
+                val rg = Math.min(rad * tn.ink, rad * 1.25f) * (if (fill) 0.98f else 1.06f)
+                if (two && !pic && circR <= 0f) {   // 두 글자: 글자를 감싸는 알약 링
+                    ringW = Math.max(rg, paint.measureText(f.shift) / 2f + 3.4f * u)
+                    val rh = Math.min(rg, paint.textSize * 0.85f)
+                    cv.drawRoundRect(RectF(cx - ringW, cy - rh, cx + ringW, cy + rh), rh, rh, rp)
+                } else { ringW = rg; cv.drawCircle(cx, cy, rg, rp) }
             }
             if (f.ov) {   // 근무를 바꾼 날: 왼쪽에 붉은 점
                 val op = Paint(Paint.ANTI_ALIAS_FLAG)
                 op.color = 0xFFE5322D.toInt()
                 val half = if (circR > 0f) circR else paint.measureText(f.shift) / 2f   // v0.184 앱처럼 근무 글자(동그라미면 동그라미) 바로 왼쪽 · 요청 링이 있으면 링 바깥
-                val ring = if (f.rq.isNotEmpty()) Math.min(rad * tn.ink, rad * 1.25f) * (if (fill) 0.98f else 1.06f) + 1.2f * u else 0f
+                val ring = if (ringW > 0f) ringW + 1.2f * u else 0f
                 val dx = Math.max(x0 + pad + 2.2f * u, cx - Math.max(half, ring) - 4.2f * u)
                 cv.drawCircle(dx, cy, 2.2f * u, op)
             }
@@ -1246,22 +1337,37 @@ object MonthRenderer {
         val total = lo?.idx?.size ?: f.memos.size
         val shown = Math.min(total, plan.lines[r])
         val more = total - shown
+        val flow = plan.memoStart >= 0f   // 7일 위젯: 위에서부터 · 긴 메모는 두 줄
+        val memoTs = Math.min(Math.min(plan.pillH * 0.77f, cw * 0.215f) * tn.memo, plan.pillH * 0.95f)
+        val spans = if (!flow) null else {
+            paint.typeface = WFont.med
+            paint.textSize = memoTs
+            WidgetLayout.share(IntArray(total) { k ->
+                val mi = if (lo != null) lo.idx[k] else k
+                val t = if (mi in f.memos.indices) f.memos[mi] else ""
+                val kd = lo?.kind?.getOrNull(mi)
+                if (mi < 0 || lo?.pv?.getOrNull(mi) != null || kd == 'w' || t.indexOf('\u0001') >= 0) 1
+                else if (paint.measureText(t) > cw - pad * 2.6f - (if (family || (if (kd != null) kd == 'f' else mi < f.nf)) plan.pillH * 0.75f else 0f)) 2 else 1
+            }, plan.lines[r])
+        }
         statMemoHid += Math.max(0, more)
         val mGap = plan.pillGap + tn.memoG * plan.pillH * 0.25f
         // 기간 띠가 있는 칸은 메모를 줄의 맨 위 자리부터 (아래부터 쌓으면 칸마다 메모 수가 달라 띠 높이가 어긋나 이어지지 않음)
         val posN = if (lo != null) Math.max(shown, plan.lines[r]) else shown
         val memoTop0 = y0 + plan.memoTop(posN) + (plan.pillGap - mGap) * Math.max(0, posN - 1)   // 줄 간격을 바꿔도 아래 끝은 그대로
         val memoLow = Math.max(memoTop0, y0 + rowH - (posN * plan.pillH + Math.max(0, posN - 1) * mGap))   // 아래로 내려도 칸 아래 끝까지만 (다음 줄 날짜를 안 덮게)
-        val memoTop = Math.min(memoTop0 + tn.memoY * rowH * 0.06f, memoLow)   // 위치(위 − · 아래 +)
+        val memoTop = if (flow) y0 + plan.memoStart else Math.min(memoTop0 + tn.memoY * rowH * 0.06f, memoLow)   // 위치(위 − · 아래 +)
         val wlOff = if (!family && f.day != null && f.day.optInt("wl", 0) == 1 && f.memos.isNotEmpty()) 1 else 0   // 업무 일지 줄(맨 위 · 표시만)
         val dn = if (family) emptySet() else WidgetRenderer.doneLines(f.day)   // 완료한 할 일 줄
         for (k in 0 until shown) {
             val mi = if (lo != null) lo.idx[k] else k   // 업무 일지는 칸이 작아도 늘 맨 위 (사용자)
+            val slot = if (spans == null) k else { var q = 0; for (j in 0 until k) q += spans[j]; q }
             if (mi < 0) continue   // 빈자리 (다른 줄의 띠 자리)
-            val py = memoTop + k * (plan.pillH + mGap)
+            val py = memoTop + slot * (plan.pillH + mGap)
+            val ph = if (spans != null && spans[k] == 2) plan.pillH * 2f + mGap else plan.pillH   // 두 줄 메모
             val pvD = lo?.pv?.getOrNull(mi)
             if (pvD != null) {   // 기간 띠 (앱 달력과 같은 모양)
-                val ts = Math.min(Math.min(plan.pillH * 0.77f, cw * 0.215f) * tn.memo, plan.pillH * 0.95f)
+                val ts = memoTs
                 WidgetRenderer.drawPeriod(cv, pvD, f.memos[mi], x0, x0 + cw, pad, py, plan.pillH, night, pal.bg, ts, u)
                 if (more > 0 && k == shown - 1) WidgetRenderer.drawMoreChip(cv, more, x0 + cw - pad - plan.pillH * 0.12f, py, plan.pillH, pal, ts)
                 continue
@@ -1271,24 +1377,30 @@ object MonthRenderer {
             val isWl = if (kd != null) kd == 'w' else mi < wlOff
             val isFam = family || (if (kd != null) kd == 'f' else mi >= wlOff && mi - wlOff < f.nf)
             pp.color = if (isWl) (if (night) 0xFF2C2A48.toInt() else 0xFFEFECFB.toInt()) else if (isFam) (if (night) 0xFF3A3360.toInt() else 0xFFEDE8FF.toInt()) else pal.pill
-            cv.drawRoundRect(RectF(x0 + pad, py, x0 + cw - pad, py + plan.pillH), Math.min(4f * u, plan.pillH * 0.3f), Math.min(4f * u, plan.pillH * 0.3f), pp)   // v0.150 모서리 4dp (앱 .pl)
+            cv.drawRoundRect(RectF(x0 + pad, py, x0 + cw - pad, py + ph), Math.min(4f * u, plan.pillH * 0.3f), Math.min(4f * u, plan.pillH * 0.3f), pp)   // v0.150 모서리 4dp (앱 .pl)
             var barW = 0f
             if (isFam && !isWl) barW = WidgetRenderer.drawHeart(cv, x0 + pad * 1.4f, py + plan.pillH / 2f, plan.pillH * 0.62f, night)   // v0.246 가족 메모는 맨 앞 보라 하트 (앱 달력과 같음)
-            else if (fill) {   // 왼쪽 가는 선: 내 메모는 회색
+            else if (fill && (!flow || isWl)) {   // 왼쪽 가는 선: 내 메모는 회색 (7일 위젯은 글자 자리가 좁아 안 그림)
                 barW = Math.max(1.6f, 2.2f * u)
                 val bp = Paint(Paint.ANTI_ALIAS_FLAG)
                 bp.color = if (isWl) (if (night) 0xFFA99FE0.toInt() else 0xFF8B7FD6.toInt()) else (if (night) 0xFF8A8F98.toInt() else 0xFFB0B5BC.toInt())
-                cv.drawRoundRect(RectF(x0 + pad, py + plan.pillH * 0.12f, x0 + pad + barW, py + plan.pillH * 0.88f), barW / 2f, barW / 2f, bp)
+                cv.drawRoundRect(RectF(x0 + pad, py + plan.pillH * 0.12f, x0 + pad + barW, py + ph - plan.pillH * 0.12f), barW / 2f, barW / 2f, bp)
             }
             paint.typeface = WFont.med   // 메모 글자는 한 단계 굵게(앱 글씨와 비슷하게)
             paint.textAlign = Paint.Align.LEFT
             paint.color = pal.fg
-            paint.textSize = Math.min(Math.min(plan.pillH * 0.77f, cw * 0.215f) * tn.memo, plan.pillH * 0.95f)   // 메모 글자 (모양 조정 배율 · 칸 높이를 넘지 않게)
+            paint.textSize = memoTs   // 메모 글자 (모양 조정 배율 · 칸 높이를 넘지 않게)
             val chipW = if (more > 0 && k == shown - 1) WidgetLayout.moreBadge(plan.pillH)[0] else 0f
             paint.isStrikeThruText = mi in dn   // 완료한 할 일: 줄 긋고 흐리게 (앱 달력과 같음)
-            WidgetRenderer.drawRich(cv, f.memos[mi], x0 + pad * 1.4f + barW, py + plan.pillH * 0.74f, cw - pad * 2.6f - barW - (if (chipW > 0f) chipW + plan.pillH * 0.15f else 0f), paint, if (mi in dn) WidgetRenderer.doneInk(pal.fg) else pal.fg, pal.link)
+            val ink = if (mi in dn) WidgetRenderer.doneInk(pal.fg) else pal.fg
+            val room = cw - pad * 2.6f - barW
+            if (ph > plan.pillH) {   // 두 줄: 낱말이 안 잘리게 띄어쓰기에서 · 안 되면 글자에서 나눔
+                val cut = WidgetRenderer.cutAt(f.memos[mi], paint, room)
+                WidgetRenderer.drawRich(cv, f.memos[mi].substring(0, cut).trimEnd(), x0 + pad * 1.4f + barW, py + plan.pillH * 0.8f, room + 1f, paint, ink, pal.link)
+                WidgetRenderer.drawRich(cv, f.memos[mi].substring(cut).trimStart(), x0 + pad * 1.4f, py + ph - plan.pillH * 0.32f, cw - pad * 2.6f - (if (chipW > 0f) chipW else 0f), paint, ink, pal.link)
+            } else WidgetRenderer.drawRich(cv, f.memos[mi], x0 + pad * 1.4f + barW, py + plan.pillH * 0.74f, room - (if (chipW > 0f) chipW + plan.pillH * 0.15f else 0f), paint, ink, pal.link)
             paint.isStrikeThruText = false
-            if (chipW > 0f) WidgetRenderer.drawMoreChip(cv, more, x0 + cw - pad - plan.pillH * 0.12f, py, plan.pillH, pal, paint.textSize)
+            if (chipW > 0f) WidgetRenderer.drawMoreChip(cv, more, x0 + cw - pad - plan.pillH * 0.12f, py + ph - plan.pillH, plan.pillH, pal, paint.textSize)
         }
         if (layer >= 0) cv.restoreToCount(layer)
     }

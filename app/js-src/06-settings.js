@@ -303,7 +303,7 @@ const wgStyleOk=()=>!!(window.AndroidBridge&&typeof window.AndroidBridge.openWid
 // v0.191 위젯 설정 화면(실제 배경화면 위 · 폰 화면)에서 저장하면 돌아옴
 window.__wgStyle=j=>{try{const o=typeof j==='string'?JSON.parse(j):j;if(!o||typeof o!=='object')return;const w=S.widget;
   if(['light','dark','system'].includes(o.theme))w.theme=o.theme;if(Number.isFinite(+o.alpha))w.alpha=Math.max(0,Math.min(100,Math.round(+o.alpha/10)*10));
-  if((o.bg==='vivid'?'vivid':'')!==wgBg())w.bg=o.bg==='vivid'?'vivid':'';if(o.look==='circle'||o.look==='fill')w.look=o.look;
+  if((o.bg==='vivid'?'vivid':'')!==wgBg())w.bg=o.bg==='vivid'?'vivid':'';if(o.look==='circle'||o.look==='fill')w.look=o.look;if(o.tx!=null)w.txt=+o.tx===2?2:1;
   save();if(pageMode==='widget')openWidgetPage();}catch(e){}};
 const wgPrevOk=()=>!!(window.AndroidBridge&&typeof window.AndroidBridge.widgetPreview==='function');
 let wgPvT=0,wgPvWant=false;
@@ -322,6 +322,8 @@ function openWidgetPage(){
         <div class="prow" style="padding:12px 0 0"><div class="pl2">진하기 <b id="wgAv">${w.alpha}%</b></div><input type="range" id="wgAlpha" min="0" max="100" step="10" value="${w.alpha}" style="flex:1"></div></div>
       <div class="pg-cap">한 달 위젯 모양</div>
       <div class="pg-sec pad"><div class="npseg">${[['fill','칸 채우기'],['circle','동그라미']].map(([v,n])=>`<button class="${w.look===v?'on':''}" data-act="wg-look" data-v="${v}">${n}</button>`).join('')}</div></div>
+      <div class="pg-cap">근무 글자</div>
+      <div class="pg-sec pad"><div class="npseg">${[[1,'한 글자'],[2,'두 글자']].map(([v,n])=>`<button class="${(w.txt===2?2:1)===v?'on':''}" data-act="wg-txt" data-v="${v}">${n}</button>`).join('')}</div></div>
     </div>`,'widget');
   wgPrev();
 }

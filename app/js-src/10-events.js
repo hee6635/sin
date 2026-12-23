@@ -673,6 +673,7 @@ document.addEventListener('click',e=>{
     case 'wg-theme':S.widget.theme=t.dataset.v;save();openWidgetPage();break;
     case 'wg-bg':S.widget.bg=t.dataset.v==='vivid'?'vivid':'';save();openWidgetPage();break;
     case 'wg-style':if(wgStyleOk())try{window.AndroidBridge.openWidgetStyle(widgetJson());}catch(e){}break;
+    case 'wg-txt':S.widget.txt=+t.dataset.v===2?2:1;save();openWidgetPage();break;
     case 'wg-look':S.widget.look=t.dataset.v==='circle'?'circle':'fill';save();openWidgetPage();break;
     case 'addon-go':closePop();tab='set';render();openAddonPage();break;
     case 'stk-board':closeSheet();openStampPage();break;

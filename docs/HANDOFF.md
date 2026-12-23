@@ -964,3 +964,13 @@
 - 남음: 1칸 · 2칸 · 7일 위젯은 작은 위젯 묶음(WG)에서 같이.
 - 시험: 새로 s120(폭 5가지 × 모양 2가지). 크기를 재던 옛 시험(s57 · s58 · s60 · s62 · s63 · s70 · s86 · s87 · s89 등)은 새 규칙에 맞춤.
 - 못 본 것: 실제 폰의 달력 · 위젯.
+
+## v0.250 두 번째 묶음 ④ 작은 위젯 (1칸 · 2칸 · 7일)
+- **7일 위젯 = 한 달 위젯의 칸 그리기 그대로**(`MonthRenderer.drawWeekCells` → `drawCell`) + 자리만 `WidgetLayout.solveWeek`(`MonthPlan.memoStart` ≥ 0 = 메모를 근무 글자 아래부터 채움 · 긴 메모 두 줄 `share`/`cutAt`). 공휴일 이름 · 스티커 · 링 · 하트 규칙을 고칠 땐 한 곳만 고치면 됨.
+- 1칸 · 2칸: `WidgetRenderer.drawDays/drawDay/drawShift` + 자리 `WidgetLayout.solveDay`. 넉넉하면 이름 아래 시간 · 낮고 넓으면 이름 옆 `7:00~19:00` · 1칸 맨 아래 "내일 휴무". 옛 `solve/DayIn/Row` 는 없앰.
+- 위젯 자료: 날짜 `tm`[시작, 끝] · 가족 `tn`(근무 글자 → 이름) · `tm` · 맨 위 `tx`=2(두 글자) · 가까운 날 메모 6줄(전 4줄). 없는 옛 자료로도 그려짐.
+- 사람 바꾸기: 날짜 창 맨 위 "● 나 ▾"(`WidgetDayActivity.whoButton`) → 창과 그 위젯이 같이 바뀜(인텐트 `wid` · `cnt`, 0 = 한 달). 위젯은 `swapWho` 가 층 겹치기(`MonthRenderer.playSlide`)로 옆으로 밀림 · 한 달 위젯 이름 칩도 같은 움직임. 작은 위젯의 위쪽 누르는 자리와 `SmallWhoReceiver` 는 없앰.
+- 설정 › 홈 화면 위젯 "근무 글자: 한 글자 · 두 글자"(`S.widget.txt`) — 한 달 · 7일만. 배경화면에서 보기 화면(WidgetStyleActivity)에도 같은 줄. 두 글자의 요청 링은 알약 모양.
+- 누를 때 물결 `drawable/w_press` · 위젯 고르는 화면 미리보기 그림 `drawable-xxhdpi/wp_*.png`(run-month-real 로 그린 것).
+- 확인 도구: `LayoutPreview.kt` = 자리 무작위 8000개 · `MonthRun.kt` = 작은 위젯 13가지 크기 × 밝게/어둡게/가족.
+- 시험: 새로 s121. 못 본 것: 실제 폰의 위젯 · 날짜 창의 이름 버튼 · 밀리는 움직임(컴퓨터에서 창은 못 그림).

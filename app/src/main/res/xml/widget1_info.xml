@@ -4,6 +4,7 @@
     android:initialLayout="@layout/widget_view"
     android:minWidth="70dp"
     android:minHeight="70dp"
+    android:previewImage="@drawable/wp_1"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen" />

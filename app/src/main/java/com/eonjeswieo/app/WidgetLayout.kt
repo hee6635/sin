@@ -8,38 +8,6 @@ package com.eonjeswieo.app
  * 모든 y 는 칸 맨 위를 0 으로 잰 값이다.
  */
 object WidgetLayout {
-    /** 칸 하나의 내용 요약 */
-    class DayIn(val stickers: Int, val hol: Boolean, val memos: Int, val circle: Boolean)
-
-    class Row(
-        val padX: Float,
-        val dateSize: Float,
-        val dateBase: Float,
-        val holSize: Float,
-        val holBase: Float,
-        val stkSize: Float,
-        val stkGap: Float,
-        val stkCols: Int,
-        val stkTop: Float,
-        val stkStep: Float,
-        val headEnd: Float,
-        val textLimit: Float,
-        val memoLines: Int,
-        val pillH: Float,
-        val pillGap: Float,
-        val bottom: Float,
-        val circleCy: Float,
-        val circleD: Float,
-        val holChars: Int,
-        val holLabelSize: Float
-    ) {
-        /** 스티커 n 개를 첫 줄에 몇 개 놓을지 (3개는 2+1, 4개는 칸이 넓으면 한 줄 · 아니면 2+2) */
-        fun perRow(n: Int): Int = if (n <= stkCols) n else 2
-
-        /** 메모를 shown 줄 보일 때 맨 위 y (맨 아래에 붙여 쌓음) */
-        fun memoTop(shown: Int): Float = if (shown <= 0) bottom else bottom - (shown * pillH + (shown - 1) * pillGap)
-    }
-
     private fun clamp(v: Float, lo: Float, hi: Float): Float = if (hi < lo) lo else Math.max(lo, Math.min(hi, v))
 
     /** 메모가 칸에 다 안 들어갈 때 마지막 메모 줄 끝에 붙이는 작은 알약 모양 표시("+1")의 [가로, 세로] — 글자(메모)가 아니라 그림(이모티콘)처럼 보이게 색을 칠한 작은 칩 */
@@ -59,116 +27,115 @@ object WidgetLayout {
         return Head(hs, hs * 1.5f)
     }
 
+    // ───────── 1칸 · 2칸 위젯 (v0.250) ─────────
+
     /**
-     * @param days 줄의 칸들 (없는 날은 null)
-     * @param cw 칸 폭 · ch 칸 높이 (px)
-     * @param u 1dp 가 몇 px 인지
-     * @param compact 7일 위젯의 좁은 칸 (날짜는 숫자만, 공휴일 이름은 안 씀)
+     * 하루 칸의 자리: 날짜 줄 → 근무 이름(+시간) → 메모 → (1칸만) 내일 줄. 모든 y 는 칸 맨 위를 0 으로 잰 값.
+     * 칸 크기와 "시간이 있는 줄인지"로만 정함 (그날 스티커 · 메모 수로는 안 바뀜 → 2칸의 두 날 메모 자리가 같음).
      */
-    fun solve(days: List<DayIn?>, cw: Float, ch: Float, u: Float, compact: Boolean, memoMax: Int): Row {
-        // 칸이 폰 크기보다 큰 위젯(접이식 안쪽 · 크게 늘린 위젯)은 날짜 · 스티커 · 메모 · 근무 동그라미의 상한을 칸이 커진 비율의 절반쯤 같이 키움. 폰 크기 이하는 ks = 1 (예전과 같음)
-        val ks = 1f + (clamp(Math.min(cw / ((if (compact) 60f else 110f) * u), ch / ((if (compact) 100f else 110f) * u)), 1f, 1.6f) - 1f) * 0.55f
-        val padX = clamp(cw * 0.06f, 2f * u, 8f * u)
-        val topPad = clamp(ch * 0.035f, 2f * u, 5f * u)
-        val botPad = clamp(ch * 0.035f, 2f * u, 5f * u)
-        val bottom = ch - botPad
+    class DayPlan(
+        val pad: Float,
+        val dateSize: Float,
+        val dateBase: Float,
+        val holSize: Float,
+        val stkSize: Float,
+        val stkGap: Float,
+        val stkTop: Float,
+        /** 스티커를 두 줄(2+2)로 · 아니면 날짜 옆 한 줄 */
+        val twoRows: Boolean,
+        /** 근무 이름이 들어갈 자리의 위 · 아래 */
+        val nameTop: Float,
+        val nameBottom: Float,
+        val nameSize: Float,
+        val timeSize: Float,
+        /** 시간 자리: 0 없음 · 1 이름 아래 · 2 이름 옆 */
+        val timeAt: Int,
+        val lines: Int,
+        val pillH: Float,
+        val pillGap: Float,
+        val memoBottom: Float,
+        /** 맨 아래 "내일 휴무" 글자 크기 (0 = 자리 없음) · 글자 밑줄 y */
+        val tomSize: Float,
+        val tomBase: Float
+    ) {
+        fun memoTop(shown: Int): Float = if (shown <= 0) memoBottom else memoBottom - (shown * pillH + (shown - 1) * pillGap)
+    }
 
-        // 날짜 줄
-        val dateSize = Math.min(if (compact) clamp(cw * 0.25f, 8f * u, 13f * u * ks) else clamp(cw * 0.14f, 10f * u, 17f * u * ks), ch * 0.17f)
-        val rowH = dateSize * 1.25f
-        val dateBase = topPad + dateSize * 0.98f
-        val holSize = dateSize * 0.6f
-        val holBase = topPad + rowH + holSize * 0.98f
+    /** 근무 이름 한 줄이 쓰는 높이 = 글자 크기 × 이 값 (요청 링 · 동그라미 모양의 알약까지) */
+    const val NAME_H = 1.6f
+    /** 이름 아래 시간 줄이 쓰는 높이 = 글자 크기 × 이 값 */
+    const val TIME_H = 1.5f
 
-        // 스티커: 오른쪽 위에 한두 줄로 촘촘히 (한 줄에 최소 2개가 들어가도록 크기를 줄임)
-        var ss = Math.min(clamp(cw * 0.22f, if (compact) 8f * u else 10f * u, (if (compact) 16f * u else 20f * u) * ks), ch * 0.17f)   // (1칸 · 2칸도 7일 위젯처럼 칸 폭의 22% — 좁은 칸에서도 스티커가 또렷하게)
-        val g = ss * 0.12f
-        ss = Math.min(ss, (cw * 0.5f - g) / 2f)
-        val gap = ss * 0.12f
-        val cols = clamp(Math.floor(((cw * 0.5f + gap) / (ss + gap)).toDouble()).toFloat(), 2f, 4f).toInt()
-        val step = ss + gap
-        val stkTop = topPad
+    fun solveDay(cw: Float, ch: Float, u: Float, hasTime: Boolean, hasTom: Boolean): DayPlan {
+        val ks = 1f + (clamp(Math.min(cw / (110f * u), ch / (110f * u)), 1f, 1.6f) - 1f) * 0.55f   // 칸이 폰 크기보다 큰 위젯은 같이 커짐
+        val pad = clamp(cw * 0.065f, 3.5f * u, 9f * u * ks)
+        val topPad = clamp(ch * 0.055f, 3f * u, 7f * u * ks)
+        val bottom = ch - clamp(ch * 0.05f, 3f * u, 6f * u * ks)
+        val dateSize = Math.min(clamp(cw * 0.13f, 9.5f * u, 15f * u * ks), ch * 0.18f)
+        val dateBase = topPad + dateSize * 0.92f
+        val dateEnd = topPad + dateSize * 1.15f
+        val holSize = dateSize * 0.72f
+        val ss = Math.min(clamp(cw * 0.125f, 8.5f * u, 17f * u * ks), ch * 0.17f)
+        val sg = 1f * u
+        val pill = clamp(ch * 0.125f, 10.5f * u, 15f * u * ks)
+        val pg = 1.2f * u
+        val tomS = clamp(cw * 0.085f, 8f * u, 11.5f * u * ks)
+        val tomH = if (hasTom) tomS * 1.5f else 0f
+        val nMax = clamp(cw * 0.18f, 12f * u, 26f * u * ks)
+        val nMin = 12f * u
+        val timeS = clamp(cw * 0.083f, 8f * u, 12f * u * ks)
+        val timeH = if (hasTime) timeS * TIME_H else 0f
+        fun memo(l: Int): Float = if (l <= 0) 0f else l * (pill + pg) + 1f * u
+        val headTall = Math.max(dateEnd + holSize * 1.2f, topPad + 2f * ss + sg - ss * 0.3f)
+        val headLow = Math.max(dateEnd, topPad + ss * 0.95f)
 
-        // 위쪽 · 메모 · 근무 동그라미의 크기와 자리는 칸 크기로만 정함 (그날 메모 · 스티커가 몇 개든 같음 → 동그라미가 날마다 달라지지 않게).
-        // 날짜 · 공휴일 글자 끝(textEnd)과 스티커 두 줄째 끝(stkEnd)을 늘 같은 기준으로 잡음
-        val textEnd = topPad + rowH + (if (compact) 0f else holSize * 1.3f)
-        val stkEnd = stkTop + 2 * ss + gap
-        val headEnd = Math.max(textEnd, stkEnd) + ch * 0.012f
-        val textLimit = textEnd + ch * 0.012f
-        // 근무 동그라미는 스티커 줄 아래쪽과 조금 겹쳐도 됨 (날짜 글자는 안 가림. 겹치는 높이는 스티커 한 줄 높이의 90% · 동그라미 크기의 18% 중 작은 쪽까지만 → "조금")
-        val dTop = clamp(Math.min(cw * 0.62f, ch * 0.36f), 12f * u, 44f * u * ks)   // 근무 동그라미 크기 (칸 폭의 약 62%)
-        val bandTop = Math.max(textLimit, headEnd - Math.min(ss * 0.9f, dTop * 0.18f))
-
-        val hasCircle = days.any { it != null && it.circle }
-        val phMax = clamp(Math.min(cw * 0.26f, ch * 0.15f), 10f * u, 19f * u * ks)
-        val phMin = Math.min(phMax, 10f * u)
-        val pg = Math.max(1f * u, ch * 0.012f)
-        val cg = Math.max(1f * u, ch * 0.012f)
-        val dMin = Math.min(dTop, 14f * u)
-        val availMemo = Math.max(0f, bottom - headEnd)    // 메모는 스티커 줄 아래에만
-        val availCircle = Math.max(0f, bottom - bandTop)  // 동그라미는 스티커 줄 아래쪽과 조금 겹쳐도 됨
-        fun blk(l: Int, p: Float): Float = if (l <= 0) 0f else l * p + (l - 1) * pg
-        fun fits(l: Int, p: Float, dm: Float): Boolean = blk(l, p) <= availMemo && blk(l, p) + (if (hasCircle) dm + 2 * cg else 0f) <= availCircle
-
-        // 메모 자리(줄 수 · 줄 높이)는 칸이 넉넉하면 목표대로, 좁으면 줄 높이 → 줄 수 순으로 줄임 (그래도 한 줄은 동그라미를 조금 줄여서라도 보이게)
-        var lines = Math.max(0, memoMax)
-        var ph = phMax
-        if (lines > 0 && !fits(lines, ph, dMin)) ph = phMin
-        while (lines > 1 && !fits(lines, ph, dMin)) lines--
-        if (lines > 0 && !fits(lines, ph, dMin) && !fits(lines, ph, dMin * 0.75f)) lines = 0
-        if (lines == 0) ph = 0f
-        val memoBlock = blk(lines, ph)
-
-        // 근무 동그라미: 메모 자리 위 ~ 날짜 · 스티커 아래 사이 한가운데 (자리가 모자라면 그 안에서만 줄임)
-        var circleD = 0f
-        var circleCy = bandTop
-        if (hasCircle) {
-            val top = bandTop
-            val bot = bottom - memoBlock
-            circleD = Math.max(0f, Math.min(dTop, bot - top - 2 * cg))
-            circleCy = top + (bot - top) / 2f
+        var head = headTall
+        var two = true
+        var at = if (hasTime) 1 else 0
+        var lines = 2
+        var tom = tomH
+        fun name(h: Float, a: Int, l: Int, t: Float): Float = (bottom - t - memo(l) - h - (if (a == 1) timeH else 0f)) / NAME_H
+        if (name(headTall, at, 2, tomH) >= nMin * 1.15f) {   // 넉넉한 칸: 스티커 두 줄 · 시간은 이름 아래 · 메모 두 줄 (더 크면 네 줄까지)
+            while (lines < 4 && name(headTall, at, lines + 1, tomH) >= nMax * 1.5f) lines++
+        } else {   // 낮은 칸: 스티커 한 줄 · 시간은 이름 옆(좁으면 뺌) · 메모 한 줄
+            head = headLow
+            two = false
+            lines = 1
+            at = if (!hasTime) 0 else if (cw >= 95f * u) 2 else if (name(headLow, 1, 1, tomH) >= nMin * 1.1f) 1 else 0
+            if (name(headLow, at, 2, tomH) >= nMin * 1.4f) lines = 2
+            if (name(headLow, at, 1, tom) < nMin) tom = 0f
+            if (name(headLow, at, 1, tom) < nMin * 0.8f) lines = 0
         }
+        val nm = clamp(name(head, at, lines, tom), Math.min(nMin * 0.7f, nMax), nMax)
+        return DayPlan(pad, dateSize, dateBase, holSize, ss, sg, topPad - Math.max(0f, ss - dateSize) * 0.4f, two, head, bottom - tom - memo(lines), nm, timeS, at, lines, pill, pg, bottom - tom, if (tom > 0f) tomS else 0f, bottom - tomS * 0.25f)
+    }
 
-        // 공휴일 글자(날짜 숫자 아래 빨간 글자): 앱 달력과 같은 두 글자 줄임말을 동그라미 · 스티커 · 메모와 안 겹치게 넣을 수 있는 가장 큰 크기로.
-        // 이것도 칸 크기로만 정함(그날 스티커가 몇 개든 같음 → 가장 빡빡한 경우인 스티커 4개 · 동그라미 있음으로 계산).
-        // 1칸 · 2칸은 늘 원래 크기(holSize)로 들어가고, 7일 위젯 폰 크기는 글자를 조금 줄여서 넣고, 그래도 안 되면 한 글자, 그것도 안 되면 안 그림(0).
-        val n1w = if (4 <= cols) 4 else 2
-        val n2w = 4 - n1w
-        fun holFits(chars: Int, size: Float): Boolean {
-            val lx0 = padX
-            val lx1 = padX + chars * size * 1.06f   // 한글 한 글자 ≈ 글자 크기 (조금 넉넉하게)
-            val ly0 = holBase - size * 0.85f
-            val ly1 = holBase + size * 0.2f
-            if (lx1 > cw - padX + 0.5f) return false
-            if (hasCircle && circleD > 0f) {   // 동그라미: 사각형에서 동그라미 중심까지 가장 가까운 점이 동그라미 안이면 겹침
-                val cx = cw / 2f
-                val nx = Math.max(lx0, Math.min(cx, lx1))
-                val ny = Math.max(ly0, Math.min(circleCy, ly1))
-                if (Math.hypot((cx - nx).toDouble(), (circleCy - ny).toDouble()) < circleD / 2f - 0.5f) return false
-            }
-            for (k in 0 until 4) {
-                val inRow1 = k < n1w
-                val idx = if (inRow1) k else k - n1w
-                val cnt = if (inRow1) n1w else n2w
-                val rowW = cnt * ss + (cnt - 1) * gap
-                val sx = cw - padX - rowW + idx * (ss + gap)
-                val sy = stkTop + (if (inRow1) 0f else step)
-                if (sx < lx1 - 0.5f && sx + ss > lx0 + 0.5f && sy < ly1 - 0.5f && sy + ss > ly0 + 0.5f) return false
-            }
-            if (lines > 0 && ly1 > bottom - (lines * ph + (lines - 1) * pg) + 0.5f) return false   // 메모
-            return true
-        }
-        var holChars = 0
-        var holLabelSize = holSize
-        var sc = 1.0f
-        while (sc > 0.699f) {
-            val sz = holSize * sc
-            if ((sc >= 0.999f || sz >= 5f * u) && holFits(2, sz)) { holChars = 2; holLabelSize = sz; break }
-            sc -= 0.05f
-        }
-        if (holChars == 0 && holFits(1, holSize)) { holChars = 1; holLabelSize = holSize }
+    // ───────── 7일 위젯 (v0.250) ─────────
 
-        return Row(padX, dateSize, dateBase, holSize, holBase, ss, gap, cols, stkTop, step, headEnd, textLimit, lines, ph, pg, bottom, circleCy, circleD, holChars, holLabelSize)
+    /**
+     * 7일 위젯의 칸 = 한 달 위젯의 칸과 같은 짜임(날짜 · 공휴일 이름 · 스티커 규칙이 같음)에서, 근무 글자를 위로 올리고 메모를 바로 아래부터 채움.
+     * 낮은 칸은 한 달 위젯처럼 메모 두 줄 자리를 먼저 잡고 그 위 한가운데에 근무 글자.
+     */
+    fun solveWeek(cw: Float, ch: Float, u: Float, hasCircle: Boolean, ink: Boolean): MonthPlan {   // ink: 칸 채우기(글자만 · 동그라미 바탕 없음)
+        val b = solveMonth(IntArray(1), cw, ch, u, hasCircle, 2, 1.14f, 0.62f)
+        val r = b.circleD / 2f
+        val cy = if (hasCircle) Math.min(b.circleCy[0], Math.max(b.stk2Top + b.stkSize, b.dateBase + b.holSize * 1.4f) + 2f * u + r) else b.dateBottom
+        val under = if (hasCircle) cy + r + 3f * u else Math.max(b.stk2Top + b.stkSize, b.dateBase + b.holSize * 1.4f) + 2f * u
+        val start = if (b.lines[0] > 0) Math.min(b.memoTop(b.lines[0]), under) else under
+        // 낮은 칸 · 칸 채우기: 숫자 아래 공휴일 이름과 안 닿게 글자를 조금 내림 (메모에는 안 닿게)
+        val low = b.dateBase + b.holSize * 1.4f + 0.8f * u + b.circleD * 0.32f
+        val cy2 = if (hasCircle && ink && low > cy && low + b.circleD * 0.3f + 1f * u <= start) low else cy
+        val n = Math.floor(((b.bottom - start + b.pillGap + 0.5f) / (b.pillH + b.pillGap)).toDouble()).toInt()
+        return MonthPlan(b.padX, b.dateSize, b.dateBase, b.dateBottom, b.stkSize, b.stkGap, b.stkTop, b.holSize, b.pillH, b.pillGap, b.bottom, b.circleD,
+            intArrayOf(Math.max(0, Math.min(8, n))), floatArrayOf(cy2), b.stk2Top, b.row2Ok, b.narrow, start)
+    }
+
+    /** 7일 위젯: 보이는 메모(줄 수 need: 1 또는 2)에 줄을 나눠 줌 — 먼저 한 줄씩, 남는 줄은 앞 메모부터 두 줄로. 돌려주는 것: 메모마다 줄 수 (못 보이는 메모는 0) */
+    fun share(need: IntArray, cap: Int): IntArray {
+        val out = IntArray(need.size) { if (it < cap) 1 else 0 }
+        var left = cap - Math.min(cap, need.size)
+        for (i in need.indices) if (left > 0 && out[i] == 1 && need[i] > 1) { out[i] = 2; left-- }
+        return out
     }
 
     // ───────── 한 달 위젯 ─────────
@@ -207,8 +174,13 @@ object WidgetLayout {
         /** 둘째 줄 스티커가 메모와 안 겹치게 들어갈 자리가 있는지 (아주 작은 칸에서는 false → 둘째 줄 스티커를 그리지 않음) */
         val row2Ok: Boolean = true,
         /** 명절 글자가 숫자 옆에 못 들어갈 만큼 좁은 칸이면 숫자 아래에 한 글자 (그 높이까지 메모와 띄움) */
-        val narrow: Boolean = false
+        val narrow: Boolean = false,
+        /** 7일 위젯: 메모가 시작하는 y (위에서부터 채움) · 음수 = 한 달 위젯처럼 맨 아래부터 쌓음 */
+        val memoStart: Float = -1f
     ) {
+        /** 메모 자리의 맨 위 (줄이 다 찼을 때) */
+        fun memoArea(r: Int): Float = if (memoStart >= 0f) memoStart else memoTop(lines[r])
+
         /** 메모를 shown 줄 보일 때 맨 위 y (맨 아래에 붙여 쌓음) */
         fun memoTop(shown: Int): Float = if (shown <= 0) bottom else bottom - (shown * pillH + (shown - 1) * pillGap)
     }
@@ -219,7 +191,7 @@ object WidgetLayout {
      * @param hasCircle 이 달에 근무 동그라미가 하나라도 있는지
      * @param memoMax 칸에 보일 메모 줄 수 최대 (위젯 설정)
      */
-    fun solveMonth(rowMemos: IntArray, cw: Float, rowH: Float, u: Float, hasCircle: Boolean, memoMax: Int, pillK: Float = 1f): MonthPlan {
+    fun solveMonth(rowMemos: IntArray, cw: Float, rowH: Float, u: Float, hasCircle: Boolean, memoMax: Int, pillK: Float = 1f, dK: Float = 0.5f): MonthPlan {
         // 칸이 폰 크기(약 58x72dp)보다 커지면 날짜 숫자 · 스티커 · 공휴일 글자 · 메모 줄을 같이 키움 (칸이 커진 비율의 절반쯤 — 동그라미 자리를 지키려고). 폰 크기 이하는 ks = 1 (예전과 같음)
         val ks = 1f + (clamp(Math.min(cw / (58f * u), rowH / (72f * u)), 1f, 1.6f) - 1f) * 0.55f
         val padX = clamp(cw * 0.07f, 2f * u, 4f * u * ks)
@@ -234,7 +206,7 @@ object WidgetLayout {
         val pillFull = Math.min(clamp(rowH * 0.19f, 9f * u, 12f * u * ks) * pillK, rowH * 0.34f)   // 모양 조정(메모 칸 높이 배율) · 기본 1
         var pillH = pillFull   // (3줄이면 줄 하나를 조금 낮춰서 동그라미 자리를 지킴)
         val pg = 1f * u
-        val dTop = clamp(Math.min(cw * 0.5f, rowH * 0.4f), 14f * u, 44f * u)   // 근무 동그라미 크기 (칸 폭의 절반 · 칸 높이의 40% 중 작은 쪽 · 상한은 7일 위젯과 같은 44dp — 칸이 큰 위젯에서도 칸에 맞게 커짐)
+        val dTop = clamp(Math.min(cw * dK, rowH * 0.4f), 14f * u, 44f * u)   // 근무 동그라미 크기 (칸 폭의 절반 · 칸 높이의 40% 중 작은 쪽 · 상한은 7일 위젯과 같은 44dp — 칸이 큰 위젯에서도 칸에 맞게 커짐)
         val dMin = Math.min(dTop, 12f * u)
         val cm = 1.5f * u   // 동그라미 위아래 여백 합
         fun blk(l: Int): Float = if (l <= 0) 0f else l * pillH + (l - 1) * pg

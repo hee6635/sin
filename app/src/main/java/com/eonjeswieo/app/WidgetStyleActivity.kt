@@ -97,13 +97,14 @@ class WidgetStyleActivity : Activity() {
         card.addView(seg("theme", listOf("light" to "밝게", "dark" to "어둡게", "system" to "폰 설정 따라"), "system", txt, sub))
         card.addView(seg("bg", listOf("" to "기본", "vivid" to "또렷하게"), "", txt, sub), gap(10f))
         card.addView(seg("look", listOf("fill" to "칸 채우기", "circle" to "동그라미"), "fill", txt, sub), gap(10f))
+        card.addView(seg("tx", listOf("1" to "한 글자", "2" to "두 글자"), "1", txt, sub), gap(10f))
         // 취소 · 저장
         val btns = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         btns.addView(textBtn("취소", txt) { setResult(RESULT_CANCELED); finish() }, LinearLayout.LayoutParams(0, dpi(52f), 1f))
         btns.addView(View(this).apply { setBackgroundColor(if (night) Color.parseColor("#3a3f48") else Color.parseColor("#e5e8eb")) }, LinearLayout.LayoutParams(dpi(1f), dpi(18f)))
         btns.addView(textBtn("저장", accent) {
             val out = JSONObject().put("theme", data.optString("theme", "system")).put("alpha", data.optInt("alpha", 100))
-                .put("bg", data.optString("bg", "")).put("look", data.optString("look", "fill"))
+                .put("bg", data.optString("bg", "")).put("look", data.optString("look", "fill")).put("tx", data.optInt("tx", 1))
             setResult(RESULT_OK, Intent().putExtra(EXTRA_OUT, out.toString())); finish()
         }, LinearLayout.LayoutParams(0, dpi(52f), 1f))
         card.addView(btns, gap(10f))
