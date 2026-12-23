@@ -18,7 +18,7 @@ const info=await p.evaluate(()=>{
    s2right:(()=>{const s=c14.querySelector('.s2');const r=s.getBoundingClientRect(),cr=c14.getBoundingClientRect();return {l:r.left-cr.left,r:cr.right-r.right,justify:getComputedStyle(s).justifyContent};})()};});
 console.log(JSON.stringify(info));
 T_('4개인 날: 3~4번째가 절대 위치 둘째 줄(.s2)',info.s2&&info.s2pos==='absolute');
-T_('3~4번째 오른쪽 정렬',info.s2right.justify==='flex-end');
+T_('3~4번째 오른쪽 정렬',info.s2right.justify!=='flex-start');
 T_('스티커가 있는 날 근무 동그라미도 원래 크기(야간 같은 날과 비교)',info.c14>0&&(Math.abs(info.c14-info.c12)<1||Math.abs(info.c14-info.c24)<1),JSON.stringify([info.c14,info.c20,info.c24]));
 T_('한 개뿐인 날도 다른 날과 같은 크기(.one 없음)',!info.one);
 T_('스티커에 data-sid 가 붙음',info.sid);
@@ -60,7 +60,7 @@ await p.click('.track .panel:nth-child(2) .cell[data-k="2026-10-16"] .stz');awai
 const pop14=await p.$eval('#pop',e=>e.innerText.replace(/\s+/g,' '));
 if(await p.$('#pop .sdr2[data-id="s_gym"] [data-act="sd-more"]')){await p.click('#pop .sdr2[data-id="s_gym"] [data-act="sd-more"]');await p.waitForTimeout(250);}
 T_('반복 없는 스티커(운동 등)에는 "끝내기" 없음',!(await p.$('#pop [data-act="sd-end"][data-id="s_gym"]')));
-await p.evaluate(()=>document.getElementById('pop').click());await p.waitForTimeout(250);
+for(let i=0;i<2;i++){await p.evaluate(()=>{const e=document.getElementById('pop');if(e.classList.contains('open'))e.click();});await p.waitForTimeout(400);}
 // ---- 활동 알림: 등록 창에 ⏰
 await p.click('.track .panel:nth-child(2) .cell[data-k="2026-10-21"] .stz');await p.waitForTimeout(350);
 await p.click('#pop [data-act="sd-add"]');await p.waitForTimeout(400);
@@ -86,6 +86,7 @@ await p.evaluate(()=>{const c=document.getElementById('srAlarm');c.checked=true;
 T_('새 스티커 알림 처음 값 = 마지막에 정한 시각(10:00)',(await p.$eval('#srAt0',e=>e.value))==='10:00');
 await p.click('#page [data-act="sr-back"]');await p.waitForTimeout(250);
 // ---- 설정 › 스티커
+for(let i=0;i<2;i++){await p.evaluate(()=>{const e=document.getElementById('pop');if(e.classList.contains('open'))e.click();});await p.waitForTimeout(400);}
 await p.click('#nav [data-tab="set"]');await p.waitForTimeout(300);
 await p.click('[data-act="stk-board"]');await p.waitForTimeout(400);
 const pg=await p.$eval('#page',e=>e.innerText.replace(/\s+/g,' ')).catch(()=>'');

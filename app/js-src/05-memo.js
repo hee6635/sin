@@ -933,7 +933,7 @@ function swSide(st,dir){   // dir: 1 = 다음날(오른쪽에 붙음) · -1 = �
   if(st.nb){st.nb.remove();st.nb=null;}
   st.dir=dir;const nk=swNext(st.w,dir),h=nk?swHtml(st.w,nk):null;if(h==null)return;
   const nb=document.createElement('div');nb.className='swc swn';nb.innerHTML=h;nb.querySelectorAll('[id]').forEach(x=>{x.dataset.swid=x.id;x.removeAttribute('id');});   // 옆 판엔 같은 id 없게 (v0.136 넘긴 뒤 그 판을 그대로 쓰면 되살림)
-  const cs=getComputedStyle(st.el),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,pt=parseFloat(cs.paddingTop)||0;   // 창 안쪽 여백만큼 비켜서 (옆 판이 더 크게 보였다 줄어드는 것 막기)
+  const cs=getComputedStyle(st.el),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,pt=!st.flex&&st.cur&&st.cur.offsetParent===st.el?st.cur.offsetTop:parseFloat(cs.paddingTop)||0;   // 창 안쪽 여백(+ 위 손잡이)만큼 비켜서 (옆 판이 더 크게 보였다 줄어드는 것 막기)
   nb.style.cssText=`position:absolute;left:${pl}px;top:${(st.el.scrollTop||0)+pt}px;width:${st.el.clientWidth-pl-pr}px;${st.flex?'display:flex;flex-direction:column;height:100%;':''}pointer-events:none`;
   st.el.appendChild(nb);st.nb=nb;
   nb.querySelectorAll('.wlta').forEach(x=>{x.readOnly=true;x.tabIndex=-1;wlGrow(x);});

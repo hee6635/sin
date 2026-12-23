@@ -62,7 +62,7 @@ const KST=(y,mo,d,h)=>Date.UTC(y,mo-1,d,h-9);const p2=n=>String(n).padStart(2,'0
     const p=await boot(b,{...base,shiftTimes:{'주':{start:'07:00',end:'19:00'},'야':{start:'19:00',end:'07:00'}},addons:{...base.addons,wx:true},wx:{home:'41111',work:'',fw:{},nm:{}},link:{hid:'dad',role:'guest',name:'엄마',perm:'write',mode:'view',uid:'mom',hash:'',stkAsked:1},fam2:{members,scheds:{dad:sch},memos:{},reqIn:{},reqOut:{},me:{sent:2,bonus:0},seenMemo:[],init:true},requests:[]},{tz:'Asia/Seoul',T:KST(2026,10,12,10),cfg,routes});
     await p.waitForTimeout(2200);
     const c=await p.evaluate(()=>{const m=__wx.famPeers()[0];__wx.famWxOpen?__wx.famWxOpen(m,'2026-10-12'):null;return [...document.querySelectorAll('#pop .wxcs .wxc')].map(x=>x.innerText.replace(/\s+/g,' '));});
-    T('가족 쉬는 날 날씨: 왼쪽 지금 · 오른쪽 오늘 요약',c.length===2&&/지금/.test(c[0])&&/오늘 요약/.test(c[1]),JSON.stringify(c));
+    T('가족 쉬는 날 날씨: 왼쪽 지금 · 오른쪽 오늘 요약',c.length===2&&/지금/.test(c[0])&&/최저\s*\/\s*최고/.test(c[1]),JSON.stringify(c));
     T('오류 없음 (가족 날씨)',p.errs.filter(x=>!/Failed to load/.test(x)).length===0,p.errs.join('|'));await p.close();
   }
   T.sum();await b.close();})();

@@ -22,7 +22,7 @@ T_('설정 › 앱: 화면 모드 라이트/다크/시스템(시스템 선택됨
 await p.click('[data-act="thememode"][data-v="dark"]');await p.waitForTimeout(300);
 T_('다크: html[data-theme=dark] · 앱 브릿지에 알림',(await p.evaluate(()=>document.documentElement.getAttribute('data-theme')))==='dark'&&(await p.evaluate(()=>window.__theme))==='dark');
 const bg=await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
-T_('다크: --bg 가 어두운 색',bg==='#111318',bg);
+T_('다크: --bg 가 어두운 색 (카드 · v0.246)',bg==='#1c1f26',bg);
 await p.click('[data-act="thememode"][data-v="light"]');await p.waitForTimeout(300);
 T_('라이트: data-theme=light',(await p.evaluate(()=>document.documentElement.getAttribute('data-theme')))==='light');
 await p.click('[data-act="thememode"][data-v="system"]');await p.waitForTimeout(300);

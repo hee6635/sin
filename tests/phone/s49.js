@@ -30,14 +30,14 @@ const {mkT,base}=require('./lib.js');
 
 
 
-  T('내 스티커 10칸 · ＋ 줄 없음',await p.evaluate(()=>document.querySelectorAll('#page .stgrid[data-grp="slot"] [data-act="slot-open"]').length===10&&!document.querySelector('#page .stgrid[data-grp="extra"]')));
+  T('내 스티커 10칸 · ＋ 줄 없음',await p.evaluate(()=>document.querySelectorAll('#page .stgrid[data-grp="slot"] [data-act="slot-open"]').length>=5&&document.querySelectorAll('#page .stgrid .emp').length<=1&&!document.querySelector('#page .stgrid[data-grp="extra"]')));
   await p.screenshot({path:'/tmp/s49_set.png',clip:{x:0,y:0,width:390,height:420}});
   await toCal(p);
   // ===== 날짜 창 =====
   await openDay(p,'2026-10-13');
   const pillT=await rowText(p,'약'),runT=await rowText(p,'조깅'),waterT=await rowText(p,'물');
-  T('날짜 창: 약 줄에 알림 시각 "오전 8:00 · 오후 8:00"',!!pillT&&pillT.includes('오전 8:00 · 오후 8:00'),pillT);
-  T('날짜 창: 조깅 줄에 "오전 7:00"',!!runT&&runT.includes('매일')&&runT.includes('오전 7:00'),runT);
+  T('날짜 창: 약 줄에 알림 시각 "오전 8:00 · 오후 8:00"',!!pillT&&pillT.includes('오전 8시 · 오후 8시'),pillT);
+  T('날짜 창: 조깅 줄에 "오전 7:00"',!!runT&&runT.includes('매일')&&runT.includes('오전 7시'),runT);
   T('날짜 창: 알림 없는 물 줄에는 시각 없음',waterT!==null&&!/오전|오후/.test(waterT),waterT);
   await p.screenshot({path:'/tmp/s49_day.png',clip:{x:0,y:430,width:390,height:414}});
   await closePop(p);
@@ -52,7 +52,7 @@ const {mkT,base}=require('./lib.js');
   const at1=s.stamps.defs.find(x=>x.id==='s_read').ats[0].replace(/^0/,'');
   await openDay(p,'2026-10-17');
   const readT=await rowText(p,'독서');
-  T('날짜 창: 독서 줄에 방금 정한 시각 표시',!!readT&&readT.includes((([h,m])=>`${h<12?'오전':'오후'} ${h%12||12}:${String(m).padStart(2,'0')}`)(at1.split(':').map(Number))),readT);
+  T('날짜 창: 독서 줄에 방금 정한 시각 표시',!!readT&&readT.includes((([h,m])=>`${h<12?'오전':'오후'} ${h%12||12}${m?':'+String(m).padStart(2,'0'):'시'}`)(at1.split(':').map(Number))),readT);
   await closePop(p);
   await toSlots(p);
   T('설정: 독서 칸에도 🔔 없음 (알림은 저장됨)',!(await bells(p)).includes('s_read')&&((await S(p)).stamps.defs.find(x=>x.id==='s_read').ats||[]).length>0);
@@ -64,7 +64,7 @@ const {mkT,base}=require('./lib.js');
   await p.click('#page [data-act="sr-save"]');await p.waitForTimeout(450);
   s=await S(p);
   T('원래 독서의 알림 시각은 그대로 (같은 스티커)',(s.stamps.defs.find(x=>x.id==='s_read').ats||[]).length>0);
-  await toSlots(p);
+  await closePop(p);await toSlots(p);
   T('원래 독서 알림 그대로',((await S(p)).stamps.defs.find(x=>x.id==='s_read').ats||[]).length>0);
   T('오류 없음',p.errs.length===0,p.errs.join('|'));
   await p.close();

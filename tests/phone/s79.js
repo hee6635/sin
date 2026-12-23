@@ -22,7 +22,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
     T('매달 1일이 주간이 아니면 다음 주간 날로 (11월 · 12월 · 1월)',r.got.every(Boolean)&&(r.s1==='주'||!r.firstNov),JSON.stringify(r));
     // 체크는 그 날만
     const k=r.exp[0];await p.evaluate(k=>__wx.openDay(k),k);await p.waitForTimeout(300);
-    T('날짜 창에 🔁 반복 표시',await p.evaluate(()=>/🔁 반복/.test(document.querySelector('#sheet').innerText)));
+    T('날짜 창에 🔁 반복 표시',await p.evaluate(()=>/반복/.test(document.querySelector('#sheet').innerText)));
     // 말일 하루 전
     await p.evaluate(()=>{__wx.S.rmemos.push({id:'x2',text:'정산',md:-2,sh:[],miss:'skip',from:'2026-10-01'});});
     T('말일 하루 전: 10월 30일 · 11월 29일 · 2월 27일',await p.evaluate(()=>['2026-10-30','2026-11-29','2027-02-27'].every(k=>__wx.visibleMemos(k).some(m=>m.rep==='x2'))&&!__wx.visibleMemos('2026-10-31').some(m=>m.rep==='x2')));

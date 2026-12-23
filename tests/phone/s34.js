@@ -27,7 +27,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
   T('스티커가 칸에 붙음',await p.evaluate(()=>!!document.querySelector('#page .cell[data-k="2026-10-14"] .stp .se')));
   T('저장됐고 내 스티커 기록은 그대로',await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eonjeswieo:v1'));const m=s.family.find(x=>x.id==='f2');return !!(m.stk&&m.stk['2026-10-14']&&m.stk['2026-10-14'].length)&&!s.stamps.log['2026-10-14'];}));}
  else console.log('(스티커 정의 없음 - 건너뜀)');
- T('메모는 로컬(family)에 저장',await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eonjeswieo:v1'));return s.family.find(x=>x.id==='f2').notes['2026-10-14']==='병원 가는 날';}));
+ T('메모는 로컬(family)에 저장',await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eonjeswieo:v1'));return s.family.find(x=>x.id==='f2').notes['2026-10-14'].join()==='병원 가는 날';}));
  await p.screenshot({path:'/tmp/claude-0/-home-user-sin/78e2bc2a-7f65-5612-9a8c-557939742276/scratchpad/man2.png'});
  // 뒤로
  await p.evaluate(()=>{document.querySelector('[data-act="close"]')&&document.querySelector('[data-act="close"]').click();});await p.waitForTimeout(300);

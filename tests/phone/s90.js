@@ -13,10 +13,10 @@ const KST=(y,mo,d,h)=>Date.UTC(y,mo-1,d,h-9);const p2=n=>String(n).padStart(2,'0
     await p.waitForTimeout(2200);
     const cards=async k=>{await p.evaluate(()=>__wx.closePop());await p.evaluate(k=>__wx.wxOpenDay(k),k);await p.waitForTimeout(500);return p.evaluate(()=>[...document.querySelectorAll('#pop .wxcs .wxc')].map(c=>c.innerText.replace(/\s+/g,' ')));};
     const a=await cards('2026-10-12');
-    T('쉬는 날 오늘: 왼쪽 "지금 오전 10시 12°" · 오른쪽 "오늘 요약 4° / 15° · 일교차 11°"',a.length===2&&/지금/.test(a[0])&&/12°/.test(a[0])&&/오늘 요약/.test(a[1])&&/4° \/ 15°/.test(a[1])&&/일교차 11°/.test(a[1]),JSON.stringify(a));
+    T('쉬는 날 오늘: 왼쪽 "지금 오전 10시 12°" · 오른쪽 "오늘 요약 4° / 15° · 일교차 11°"',a.length===2&&/지금/.test(a[0])&&/12°/.test(a[0])&&/최저\s*\/\s*최고/.test(a[1])&&/4° \/ 15°/.test(a[1])&&/일교차 11°/.test(a[1]),JSON.stringify(a));
     T('옷 · 시간별 줄은 그대로',await p.evaluate(()=>!!document.querySelector('#pop .wxrw.all')&&!!document.querySelector('#pop .wxhr')));
     const c=await cards('2026-10-13');
-    T('쉬는 날 다른 날: 왼쪽 "하루 10월 13일" 날씨 · 오른쪽 "하루 요약 4° / 15°"',c.length===2&&/하루 10월 13일/.test(c[0])&&/하루 요약/.test(c[1])&&/4° \/ 15°/.test(c[1]),JSON.stringify(c));
+    T('쉬는 날 다른 날: 왼쪽 "하루 10월 13일" 날씨 · 오른쪽 "하루 요약 4° / 15°"',c.length===2&&/^날씨/.test(c[0])&&/최저\s*\/\s*최고/.test(c[1])&&/4° \/ 15°/.test(c[1]),JSON.stringify(c));
     const w=await cards('2026-10-14');
     T('근무 날은 출근 · 퇴근 그대로',w.length===2&&/출근/.test(w[0])&&/퇴근/.test(w[1]),JSON.stringify(w));
     T('오류 없음 (쉬는 날 날씨)',p.errs.filter(x=>!/Failed to load/.test(x)).length===0,p.errs.join('|'));await p.close();

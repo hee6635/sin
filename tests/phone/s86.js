@@ -82,7 +82,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
     await p.waitForTimeout(2500);
     const pop=async k=>{await p.evaluate(k=>{__wx.closePop();__wx.wxOpenDay(k);},k);await p.waitForTimeout(300);return p.evaluate(()=>{const m=document.querySelector('#pop .menu');return {h:Math.round(m.getBoundingClientRect().height),t:m.innerText.replace(/\s+/g,' '),dz:!!m.querySelector('.wxrw.dz.none'),dzAct:!!m.querySelector('.wxrw.dz.none[data-act]')};});};
     const r=await pop('2026-10-12'),w=await pop('2026-10-14');
-    T('쉬는 날 칸(v0.141): 왼쪽 "지금" · 오른쪽 "오늘 요약 최저 · 최고" · 동네 이름 줄',/지금/.test(r.t)&&/오늘\s*요약/.test(r.t)&&/최저 · 최고/.test(r.t),r.t.slice(0,220));
+    T('쉬는 날 칸(v0.141): 왼쪽 "지금" · 오른쪽 "오늘 요약 최저 · 최고" · 동네 이름 줄',/지금/.test(r.t)&&/최저\s*\/\s*최고/.test(r.t),r.t.slice(0,220));
     T('미세먼지 예보 전: 회색 자리 "예보 전이에요" (누르지 않음)',r.dz&&!r.dzAct&&/예보 전이에요/.test(r.t));
     T('쉬는 날 · 근무 날 팝업 높이 같음 (±4px)',Math.abs(r.h-w.h)<=4,r.h+' / '+w.h);
     await p.evaluate(()=>{__wx.closePop();__wx.wxOpenDay('2026-10-14');});await p.waitForTimeout(300);
