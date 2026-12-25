@@ -744,6 +744,25 @@ class WidgetDayActivity : Activity() {
         return box
     }
 
+    /** 업무 일지 그림 (앱의 선 그림과 같은 모양 · 24 칸 기준) */
+    private class ClipIcon(c: android.content.Context, col: Int) : View(c) {
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = col
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = 1.9f
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            super.onDraw(canvas)
+            canvas.save()
+            canvas.scale(width / 24f, height / 24f)
+            canvas.drawRoundRect(android.graphics.RectF(5f, 3f, 19f, 21f), 2f, 2f, p)
+            canvas.drawLines(floatArrayOf(9f, 3f, 9f, 5f, 9f, 5f, 15f, 5f, 15f, 5f, 15f, 3f, 9f, 10f, 15f, 10f, 9f, 14f, 15f, 14f, 9f, 18f, 12f, 18f), p)
+            canvas.restore()
+        }
+    }
+
     private fun wlRowView(day: JSONObject, pal: Pal): View? {
         val w = day.optJSONObject("wlr") ?: return null
         val name = w.optString("n", "")
@@ -760,7 +779,9 @@ class WidgetDayActivity : Activity() {
         row.background = rounded(if (dark) 0xFF2C2A48.toInt() else 0xFFEFECFB.toInt(), 16)
         val ilp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         ilp.rightMargin = dp(10)
-        row.addView(tv("📋", 18f, pal.fg, false), ilp)
+        ilp.width = dp(22)
+        ilp.height = dp(22)
+        row.addView(ClipIcon(this, if (dark) 0xFFA99FE0.toInt() else 0xFF6A5FC0.toInt()), ilp)
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         col.addView(tv(name, 16f, if (dark) 0xFFCFC6FA.toInt() else 0xFF4A3F9A.toInt(), true))

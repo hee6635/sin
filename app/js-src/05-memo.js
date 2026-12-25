@@ -620,13 +620,13 @@ function memoSection(k){
 
       ${fm?`<div class="note ${fm?'fam':''}">${fm?'♥ 가족 모두에게 보여요 · 알림이 가요':(wlOn()?'🔒 나만 볼 수 있어요 · 색 · 시간 · 가족 · 일지는 "자세히"에서':'🔒 나만 볼 수 있어요 · 색 · 할 일 · 시간 · 가족에게는 "자세히"에서')}</div>`:''}
       <div class="irow${memoEdit?' medim':''}">
-        <input type="text" ${memoEdit?'disabled':'id="memoInput"'} class="${fm?'fam':'my'}" value="${memoEdit?'':esc(memoText)}" placeholder="${fm?'가족에게 남길 메모':isSolo()?'메모':'나만 보는 메모'}" enterkeyhint="send">
+        <button class="mdet2 mplus" data-act="memo-detail" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button><input type="text" ${memoEdit?'disabled':'id="memoInput"'} class="${fm?'fam':'my'}" value="${memoEdit?'':esc(memoText)}" placeholder="${fm?'가족에게 남길 메모':isSolo()?'메모':'나만 보는 메모'}" enterkeyhint="send">
         <button class="send ${fm?'fam':'my'}" ${memoEdit?'disabled':'data-act="memo-send"'} aria-label="보내기">${ICON.send}</button><span class="flab">${fm?'가족에게 남길 메모':isSolo()?'메모':'나만 보는 메모'}</span>
       </div>
       ${role()==='guest'&&fm?`<div style="margin-top:6px">${usageHint()}</div>`:''}
       ${S.link&&fm&&famRemain()<=3?`<div class="usage-hint" style="margin-top:6px;text-align:center">${famRemTxt()}</div>`:''}
     </div>`;
-  return `<div class="sec memsec"><div class="sec-t">메모<button class="mdet2 mplus" data-act="memo-detail" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button></div>${tabs}${body}${bar}</div>`;   // v0.155 입력칸도 메모 카드 안 · 자세히는 제목 줄 오른쪽
+  return `<div class="sec memsec" aria-label="메모">${tabs}${body}${bar}</div>`;   // v0.155 입력칸도 메모 카드 안 · v0.260 "메모" 제목 줄 없음 · ⊕ 는 입력칸 왼쪽
 }
 /* ---- 메모 자세히 (전체 화면): 색 · 할 일 · 시간/알림 · 나만/가족에게 ---- */
 const MEMO_COL=['#fff1c4','#ffd9e4','#ffe0c7','#d6f5df','#d2f1ef','#d9ecff','#e8eaee'];   // 연보라는 가족 메모 색과 닮아서 뺌 (이미 칠한 메모는 그대로)
@@ -658,7 +658,7 @@ function renderMemoDetail(){   // v0.158 새 모양 (시안 design/remain): 글 
       ${host&&!d.shared&&!d.wl?npRow('repeat','반복',npVal(d.rr?esc(rrText(d.rr)):'안 함'),{tap:1,act:'md-rep'}):''}
     </div>
     ${d.rep?`<div class="pg-sec">${npRow('trash-2','반복 그만하기','',{tap:1,act:'rm-del',cls:'danger-row',attrs:` data-id="${esc(d.rep)}"`})}</div>`:''}
-    ${wlOn()&&!d.id&&!wlHas(d.k)?`<div class="pg-sec">${npRow('file-text',esc(S.wlog.name?S.wlog.name+' 만들기':'일지 만들기'),npVal(''),{tap:1,act:'wl-new',attrs:` data-k="${d.k}"`})}</div>`:''}
+    ${wlOn()&&!d.shared&&!d.id&&!wlHas(d.k)?`<div class="pg-sec">${npRow('clipboard',esc(S.wlog.name?S.wlog.name+' 만들기':'일지 만들기'),npVal(''),{tap:1,act:'wl-new',attrs:` data-k="${d.k}"`})}</div>`:''}
     </div>`,'memodetail');
 }
 function mdSave(){
@@ -852,11 +852,11 @@ function goDay(k,quiet){
 // 사진 넘기듯 — 창 틀은 그대로, 안 내용과 옆 날짜 내용이 붙은 채로 손가락을 따라 움직이고, 놓으면 스프링으로 자리 잡음
 // (touch-action: pan-y 로 폰이 옆 동작을 가져가지 않게 · 옆으로 밀어 보는 곳 · 쓰는 중인 글 칸은 빼고)
 let dsw=null;
-const SW_SKIP='.tchips,input,select,[contenteditable],.wxhs,.stk-row,.noswipe';
+const SW_SKIP='.tchips,input:not(#memoInput):not(#vcmemo):not(#manNote),select,[contenteditable],.wxhs,.stk-row,.noswipe';
 const swReduce=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 function swTarget(t){
   if(!t.closest||t.closest(SW_SKIP))return null;
-  const ta=t.closest('textarea');if(ta&&document.activeElement===ta)return null;   // 쓰는 중인 칸은 그대로 (안 쓰는 칸은 밀 수 있음)
+  const ta=t.closest('textarea,input');if(ta&&document.activeElement===ta)return null;   // 쓰는 중인 칸은 그대로 (안 쓰는 칸은 밀 수 있음)
   if(sheetMode==='day'&&sheetKey&&t.closest('#sheet.open'))return {w:'day',el:$('#sheet')};
   if(sheetMode==='mandy'&&manDayK&&t.closest('#sheet.open'))return {w:'man',el:$('#sheet')};
   if(sheetMode==='vcday'&&rqD.k&&t.closest('#sheet.open'))return {w:'vc',el:$('#sheet')};
@@ -923,7 +923,7 @@ function swSide(st,dir){   // dir: 1 = 다음날(오른쪽에 붙음) · -1 = �
   if(st.w==='wx')wxHrScroll(nb);   // v0.132 시간별 줄을 미리 제자리로 (넘긴 뒤 툭 바뀌지 않게)   // 업무 메모 칸 높이도 미리 맞춤 (넘어간 뒤 칸이 늘어나는 것 막기)
   // v0.121 창 높이도 미리: 옆 날짜 판의 높이를 재서, 미는 만큼 창 높이를 그쪽으로 (도착한 뒤 높이가 툭 바뀌지 않게)
   st.h0=st.h0||st.el.getBoundingClientRect().height;st.h1=null;
-  if(!st.flex&&!st.el.classList.contains('full')){const pb=parseFloat(cs.paddingBottom)||0,bt=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0),mx=parseFloat(cs.maxHeight);
+  if(!st.flex&&!st.el.classList.contains('fold')&&!st.el.classList.contains('full')){const pb=parseFloat(cs.paddingBottom)||0,bt=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0),mx=parseFloat(cs.maxHeight);
     let h=nb.getBoundingClientRect().height+pt+pb+bt;if(mx>0)h=Math.min(h,mx);if(h>0&&Math.abs(h-st.h0)>1)st.h1=h;}
 }
 function swHeight(st,p){if(st.h1==null||!st.h0)return;st.el.style.height=(st.h0+(st.h1-st.h0)*Math.max(0,Math.min(1,p))).toFixed(1)+'px';}

@@ -212,10 +212,10 @@ function calPanel(y,m){
     const pills=[];
     // 가족 · 나만은 색으로 구분 (♥ · 🔒 는 아래 설명 줄에 한 번만)
     const pst=x=>`${x.done?' done':''}" ${memCol(x)?`style="--mc:${esc(memCol(x))}"`:''}`;
-    if(!sharing&&wlHas(k))pills.push(`<div class="pl wl">📋 ${esc(wlName())}</div>`);   // 업무 일지: 메모 맨 위 · 메모와 같은 높이 · 공유 그림엔 안 나옴
+    if(!sharing&&wlHas(k))pills.push(`<div class="pl wl">${esc(wlName())}</div>`);   // 업무 일지: 메모 맨 위 · 메모와 같은 높이 · 공유 그림엔 안 나옴
     fam.filter(x=>!x.till).forEach(x=>pills.push(`<div class="pl fam${pst(x)}>${linkify(firstLine(x.text))}</div>`));
     if(!sharing)mine.filter(x=>!x.till).forEach(x=>pills.push(`<div class="pl my${pst(x)}>${linkify(memoLine(x))}</div>`));
-    boardOnDate(k).filter(n=>!sharing||n.shared).forEach(n=>pills.push(`<div class="pl ${n.shared?'fam':'my'}">📝 ${esc(piLabel(n))}</div>`));
+    boardOnDate(k).filter(n=>!sharing||n.shared).forEach(n=>pills.push(`<div class="pl ${n.shared?'fam':'my'} nt">${esc(piLabel(n))}</div>`));
     ddayHits(k).forEach(x=>pills.push(`<div class="pl dd">${ico(x.emoji||'⭐')} ${esc(x.name)}</div>`));
     let pvH=false;
     if(wl0&&wl0.n){const ar=laneArrange(wl0.slot(k),pills,maxLines);if(ar.slots.length){pvH=ar.slots.some(x=>x&&x.m);pills.splice(0,pills.length,...ar.slots.map(x=>x==null?'<div class="pl pvl pve">&nbsp;</div>':x.memo!=null?x.memo:perPill(x,k,d)),...ar.rest);while(pills.length<maxLines)pills.push('<div class="pl pvl pve">&nbsp;</div>');}}   // 줄 수를 채워 칸마다 줄 높이가 같게 (띠가 계단 없이 이어짐)
@@ -350,7 +350,7 @@ function cellPop(o){try{if(!o)return;const c=cellVis(o.k);if(!c)return;const b=c
 let paint=null;
 /* 이미지 공유 중: 🔒 나만 보는 메모 · 요청은 빼고 그림 */
 let sharing=false,shareStk=false;   // 이미지 공유 중: 메모 · 스티커는 켠 것만 (매번 꺼짐으로 시작)
-function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app');a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});render();}
+function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app');a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});render();const sb=$('#share-action-bar');sb.style.transform='';MO.pullable(sb,shareEnd);}
 function shareEnd(){sharing=false;shareStk=false;const a=$('#app');a.classList.remove('share-mode','share-memo');render();}
 function paintBar(){return `<div class="paintbar"><span class="pb-ic">${npi('paintbrush',20)}<small>쭉 그어요</small></span><div class="pb-t">${S.types.map(x=>`<button class="${paint.k===x.k?'on':''}" data-act="paint-k" data-s="${esc(x.k)}">${badge(x.k,'sm')}</button>`).join('')}</div><button class="btn sm ghost" data-act="paint-cancel">취소</button><button class="btn sm" data-act="paint-done">결정<span id="pbN">${paintChanged()?' '+paintChanged()+'일':''}</span></button></div>`;}
 // 칠하기를 시작한 뒤 바뀐 날 수 (시작할 때의 모습과 비교)

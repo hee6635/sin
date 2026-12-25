@@ -51,7 +51,7 @@ const ONLY=process.env.ONLY||'';
     await click(p,'[data-act="wl-close"]');await p.waitForTimeout(500);
     let s=await ls(p);
     T('닫으면 메모장 글 저장(인계 2줄 · 특이 1줄)',s.wlog.name==='인수인계'&&s.wlog.days['2026-10-12'].b==='원료 재고 확인\n순찰 2회'&&s.wlog.days['2026-10-12'].d==='냉각수 압력 낮음'&&s.wlog.seen===true,JSON.stringify(s.wlog.days));
-    const row=await p.evaluate(()=>{const r=document.querySelector('.wlrow'),m=document.querySelector('#sheet .mcard');return r&&{t:r.textContent.replace(/\s+/g,' '),h:r.getBoundingClientRect().height,mh:m.getBoundingClientRect().height,first:r.previousElementSibling&&/^메모/.test(r.previousElementSibling.textContent.trim())};});
+    const row=await p.evaluate(()=>{const r=document.querySelector('.wlrow'),m=document.querySelector('#sheet .mcard');return r&&{t:r.textContent.replace(/\s+/g,' '),h:r.getBoundingClientRect().height,mh:m.getBoundingClientRect().height,first:!r.previousElementSibling&&!!r.closest('.memsec')};});
     T('날짜 창: 메모 맨 위 일지 줄 "인수인계 · 인계 2 · 특이 1" · 두 줄 메모와 같은 높이 (v0.246)',!!row&&/인수인계/.test(row.t)&&/인계 2 · 특이 1/.test(row.t)&&row.first&&row.h>=56&&row.h<=68,JSON.stringify(row));
     await p.evaluate(()=>document.querySelector('#sheet [data-act="close"]').click());await p.waitForTimeout(400);
     const cell=await p.evaluate(()=>{const c=document.querySelector('#track .panel:nth-child(2) .cell[data-k="2026-10-12"]');const pl=[...c.querySelectorAll('.pill-wrap>.pl')];return {cls:pl.map(x=>x.className),hs:pl.map(x=>Math.round(x.getBoundingClientRect().height)),t:pl.map(x=>x.textContent)};});

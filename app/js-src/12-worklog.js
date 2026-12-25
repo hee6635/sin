@@ -16,7 +16,7 @@ function wlSecTexts(k){
   wlSecs().forEach(sc=>{const t=String(day[sc.id]||'').replace(/\s+$/,'');if(!t.trim()||left<=0)return;const c=t.slice(0,left);left-=c.length;out.push({id:sc.id,n:sc.n,t:c});});
   return out;
 }
-function wlRowHtml(k){const c=wlCounts(k);return `<button class="wlrow" data-act="wl-open" data-k="${k}"><span class="ic">📋</span><span class="tx"><b>${esc(wlName())}</b><small>${c.map(([sc,n])=>`${esc(sc.n)} ${n}`).join(' · ')}</small></span><span class="go">›</span></button>`;}
+function wlRowHtml(k){const c=wlCounts(k);return `<button class="wlrow" data-act="wl-open" data-k="${k}"><span class="ic">${npi('clipboard',19)}</span><span class="tx"><b>${esc(wlName())}</b><small>${c.map(([sc,n])=>`${esc(sc.n)} ${n}`).join(' · ')}</small></span><span class="go">›</span></button>`;}
 let wlEd=null,wlNameK='',wlNoticeK='',wlsT=0;
 function wlNamePrompt(k){
   wlNameK=k;

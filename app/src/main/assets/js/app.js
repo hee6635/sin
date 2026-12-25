@@ -681,7 +681,7 @@ function widgetJson(){
     };
     const vm=visibleMemos(k),m1=vm.find(x=>x.shared)||vm[0],bd=boardOnDate(k)[0],dd=ddayHits(k)[0];
     const wm=t=>linkParts(firstLine(t)).map(q=>q.u?'\u0001'+linkUrl(q.u)+'\u0003링크\u0002':q.t).join('');   // 주소는 앱처럼 "링크"(위젯이 파랗게 그림)
-    const ml=[],wl1=wlHas(k);if(wl1)ml.push('📋 '+wlName());   // 업무 일지: 메모 맨 위 한 줄(표시만 · 글은 안 보냄) → 위젯은 wl:1 로 첫 줄을 연보라로
+    const ml=[],wl1=wlHas(k);if(wl1)ml.push(wlName());   // 업무 일지: 메모 맨 위 한 줄(표시만 · 글은 안 보냄) → 위젯은 wl:1 로 첫 줄을 연보라로
     // v0.233 기간 띠: 업무 일지 다음 줄 (pv: 색 · s 왼쪽 끝 · e 오른쪽 끝 · b 진짜 시작 · x 진짜 끝) · 띠로 보이는 메모는 메모 줄에서 뺌
     // v0.236 기간 띠 줄(lane): 주마다 겹치면 두 줄 · 앱 달력과 같음 (pl: 띠 자리마다 {c,s,e,b,x} 또는 빈자리 0) · mk: 줄 종류 w 일지 · p 띠 · e 빈자리 · f 가족 · m 메모 · o 포스트잇/D-day → 위젯이 줄 수에 맞춰 빈자리를 채움
     const mk=[];if(wl1)mk.push('w');
@@ -1430,10 +1430,10 @@ function calPanel(y,m){
     const pills=[];
     // 가족 · 나만은 색으로 구분 (♥ · 🔒 는 아래 설명 줄에 한 번만)
     const pst=x=>`${x.done?' done':''}" ${memCol(x)?`style="--mc:${esc(memCol(x))}"`:''}`;
-    if(!sharing&&wlHas(k))pills.push(`<div class="pl wl">📋 ${esc(wlName())}</div>`);   // 업무 일지: 메모 맨 위 · 메모와 같은 높이 · 공유 그림엔 안 나옴
+    if(!sharing&&wlHas(k))pills.push(`<div class="pl wl">${esc(wlName())}</div>`);   // 업무 일지: 메모 맨 위 · 메모와 같은 높이 · 공유 그림엔 안 나옴
     fam.filter(x=>!x.till).forEach(x=>pills.push(`<div class="pl fam${pst(x)}>${linkify(firstLine(x.text))}</div>`));
     if(!sharing)mine.filter(x=>!x.till).forEach(x=>pills.push(`<div class="pl my${pst(x)}>${linkify(memoLine(x))}</div>`));
-    boardOnDate(k).filter(n=>!sharing||n.shared).forEach(n=>pills.push(`<div class="pl ${n.shared?'fam':'my'}">📝 ${esc(piLabel(n))}</div>`));
+    boardOnDate(k).filter(n=>!sharing||n.shared).forEach(n=>pills.push(`<div class="pl ${n.shared?'fam':'my'} nt">${esc(piLabel(n))}</div>`));
     ddayHits(k).forEach(x=>pills.push(`<div class="pl dd">${ico(x.emoji||'⭐')} ${esc(x.name)}</div>`));
     let pvH=false;
     if(wl0&&wl0.n){const ar=laneArrange(wl0.slot(k),pills,maxLines);if(ar.slots.length){pvH=ar.slots.some(x=>x&&x.m);pills.splice(0,pills.length,...ar.slots.map(x=>x==null?'<div class="pl pvl pve">&nbsp;</div>':x.memo!=null?x.memo:perPill(x,k,d)),...ar.rest);while(pills.length<maxLines)pills.push('<div class="pl pvl pve">&nbsp;</div>');}}   // 줄 수를 채워 칸마다 줄 높이가 같게 (띠가 계단 없이 이어짐)
@@ -1568,7 +1568,7 @@ function cellPop(o){try{if(!o)return;const c=cellVis(o.k);if(!c)return;const b=c
 let paint=null;
 /* 이미지 공유 중: 🔒 나만 보는 메모 · 요청은 빼고 그림 */
 let sharing=false,shareStk=false;   // 이미지 공유 중: 메모 · 스티커는 켠 것만 (매번 꺼짐으로 시작)
-function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app');a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});render();}
+function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app');a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});render();const sb=$('#share-action-bar');sb.style.transform='';MO.pullable(sb,shareEnd);}
 function shareEnd(){sharing=false;shareStk=false;const a=$('#app');a.classList.remove('share-mode','share-memo');render();}
 function paintBar(){return `<div class="paintbar"><span class="pb-ic">${npi('paintbrush',20)}<small>쭉 그어요</small></span><div class="pb-t">${S.types.map(x=>`<button class="${paint.k===x.k?'on':''}" data-act="paint-k" data-s="${esc(x.k)}">${badge(x.k,'sm')}</button>`).join('')}</div><button class="btn sm ghost" data-act="paint-cancel">취소</button><button class="btn sm" data-act="paint-done">결정<span id="pbN">${paintChanged()?' '+paintChanged()+'일':''}</span></button></div>`;}
 // 칠하기를 시작한 뒤 바뀐 날 수 (시작할 때의 모습과 비교)
@@ -2218,7 +2218,7 @@ const slotDefs=()=>S.stamps.defs.filter(x=>!x.retired&&!x.one);
 // ＋ 로 붙인 스티커 중 아직 쓰는 것(반복 규칙이 남았거나 앞으로 날짜가 있음)만 설정에 보임
 function extraDefs(){const tk=fmt(new Date());return S.stamps.defs.filter(x=>x.one&&!x.retired&&((x.rep&&x.rep!=='none'&&(!x.to||x.to>=tk))||(x.dates||[]).some(d=>d>=tk)));}
 // 빈 칸은 "＋ 새로" 하나로 (빈 칸이 없으면 안 보임)
-function stNewBtn(act,k){const e=slotDefs().find(s=>s.empty);return e?`<button class="emp new" data-act="${act}" data-id="${e.id}"${k?` data-k="${k}"`:''}><span class="si">${npi('plus',22)}</span><small>새로</small></button>`:'';}
+function stNewBtn(act,k){const e=slotDefs().find(s=>s.empty);return e?`<button class="emp new" data-act="${act}" data-id="${e.id}"${k?` data-k="${k}"`:''}><span class="si">${npi('plus',22)}</span><small>추가</small></button>`:'';}
 function openStampPick(k){
   if(stampsOn(k).length>=stampMax()){stampFull();return;}
   const d=parse(k);
@@ -2824,7 +2824,7 @@ function openPage(html,mode){
 function closePage(){wpShow(false);manPaint=null;Object.keys(glowPrev).forEach(k=>{if(/^(fc|mc):/.test(k))delete glowPrev[k];});if(pageMode==='tune'){if(tuneDirty()&&!confirm('저장하지 않은 값이 있어요.\n저장하지 않고 나갈까요?'))return;tuneDraft=null;applyTune();$('#page').innerHTML='';}if(pageMode==='alarm')try{if(hasBridge('stopPreview'))window.AndroidBridge.stopPreview();}catch(e){}const pb=pageBack0||!$('#page').classList.contains('open');pageBack0=false;$('#page').classList.remove('open');pageMode=null;applyTdc();draft=null;render();if(!pb)pgBehind(false);}
 // v0.145 새 모양 선 아이콘 (lucide · ISC)
 const NPI={"repeat": "<path d=\"m17 2 4 4-4 4\" /> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\" /> <path d=\"m7 22-4-4 4-4\" /> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\" />", "calendar-off": "<path d=\"M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18\" /> <path d=\"M21 15.5V6a2 2 0 0 0-2-2H9.5\" /> <path d=\"M16 2v4\" /> <path d=\"M3 10h7\" /> <path d=\"M21 10h-5.5\" /> <path d=\"m2 2 20 20\" />", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <path d=\"M16 9a5 5 0 0 1 0 6\" /> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />", "alarm-clock": "<circle cx=\"12\" cy=\"13\" r=\"8\" /> <path d=\"M12 9v4l2 2\" /> <path d=\"M5 3 2 6\" /> <path d=\"m22 6-3-3\" /> <path d=\"M6.38 18.7 4 21\" /> <path d=\"M17.64 18.67 20 21\" />", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\" /> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />", "bell-ring": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\" /> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\" /> <path d=\"M4 2C2.8 3.7 2 5.7 2 8\" /> <path d=\"M22 8c0-2.3-.8-4.3-2-6\" />", "cloud-sun": "<path d=\"M12 2v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"M20 12h2\" /> <path d=\"m19.07 4.93-1.41 1.41\" /> <path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\" /> <path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\" />", "file-text": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />", "trash-2": "<path d=\"M3 6h18\" /> <path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\" /> <path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\" /> <line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\" /> <line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\" />", "calendar": "<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" />", "paintbrush": "<path d=\"m14.622 17.897-10.68-2.913\" /> <path d=\"M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z\" /> <path d=\"M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15\" />", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /> <circle cx=\"12\" cy=\"10\" r=\"3\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" />", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "eraser": "<path d=\"m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21\" /> <path d=\"M22 21H7\" /> <path d=\"m5 11 9 9\" />", "calendar-days": "<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" /> <path d=\"M8 14h.01\" /> <path d=\"M12 14h.01\" /> <path d=\"M16 14h.01\" /> <path d=\"M8 18h.01\" /> <path d=\"M12 18h.01\" /> <path d=\"M16 18h.01\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "minus": "<path d=\"M5 12h14\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />","chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />", "music": "<path d=\"M9 18V5l12-2v13\" /> <circle cx=\"6\" cy=\"18\" r=\"3\" /> <circle cx=\"18\" cy=\"16\" r=\"3\" />", "bell": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\" /> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\" />", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <circle cx=\"9\" cy=\"9\" r=\"2\" /> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "heart": "<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\" />"};
-Object.assign(NPI,{"mail":'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',"archive":'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',"message":'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',"pause":'<path d="M9 6v12"/><path d="M15 6v12"/>',"sticky-note": "<path d=\"M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z\" /> <path d=\"M15 3v4a2 2 0 0 0 2 2h4\" />", "smile": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M8 14s1.5 2 4 2 4-2 4-2\" /> <line x1=\"9\" x2=\"9.01\" y1=\"9\" y2=\"9\" /> <line x1=\"15\" x2=\"15.01\" y1=\"9\" y2=\"9\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "smartphone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />"});
+Object.assign(NPI,{"mail":'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',"archive":'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',"message":'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',"pause":'<path d="M9 6v12"/><path d="M15 6v12"/>',"clipboard": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3M9 10h6M9 14h6M9 18h3"/>', "sticky-note": "<path d=\"M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z\" /> <path d=\"M15 3v4a2 2 0 0 0 2 2h4\" />", "smile": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M8 14s1.5 2 4 2 4-2 4-2\" /> <line x1=\"9\" x2=\"9.01\" y1=\"9\" y2=\"9\" /> <line x1=\"15\" x2=\"15.01\" y1=\"9\" y2=\"9\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "smartphone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />"});
 const npi=(n,sz=18)=>NPI[n]?`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NPI[n]}</svg>`:"";
 const spSeg=(act,on)=>`<div class="npseg sm"><button class="${on?'':'on'}" data-act="${act}" data-v="0">글자</button><button class="${on?'on':''}" data-act="${act}" data-v="1">그림</button></div>`;   // 근무 표시 고르기 (근무 종류 창 · 처음 설정)
 const npRow=(icon,name,right,o={})=>`<div class="prow${/npseg sm"/.test(right||"")?" segr":""}${o.tap?" tap":""}${o.cls?" "+o.cls:""}"${o.act?` data-act="${o.act}"`:""}${o.attrs||""}><span class="npi">${npi(icon)}</span><div class="pl2">${name}${o.d?`<small class="keep">${o.d}</small>`:""}</div>${right||""}</div>`;
@@ -2927,14 +2927,14 @@ const MO=(()=>{
     if(was){[...m.children].slice(0,8).forEach((x,i)=>x.animate([{opacity:0},{opacity:1}],{duration:180,delay:i*25,fill:'backwards'}));return;}   // 창 → 창: 내용만 바뀜
     if(m.matches('.menu,.wlp')){popSrc=null;   // v0.247 아래 창(날씨 · 스티커 · 메뉴)은 내용까지 다 보이는 채로 아래에서 올라옴 (누른 자리에서 빈 판이 커지고 나중에 글이 뜨던 것)
       pop.animate([{backgroundColor:'rgba(0,0,0,0)'},{backgroundColor:getComputedStyle(pop).backgroundColor}],{duration:280});m.style.willChange='transform';
-      const a=m.animate([{transform:'translateY(calc(100% + 24px))'},{transform:'none'}],{duration:420,easing:EI});a.onfinish=a.oncancel=()=>{m.style.willChange='';};return;}
+      m.animate([{transform:'translateY(calc(100% + 24px))'},{transform:'none'}],{duration:420,easing:EI});return;}   // v0.260 will-change 는 창이 열려 있는 동안 그대로: 다 온 순간 떼면 폰이 층을 다시 나눠 그리며 한 조각이 한 프레임 비어 번쩍였음 (사용자 영상)
     const el=src();popSrc=el&&!el.closest('#pop')?el:null;const c=popSrc&&popSrc.getBoundingClientRect();
     m.style.opacity='0';hideKids(m);
     requestAnimationFrame(()=>{if(!m.isConnected)return;m.style.opacity='';const b=m.getBoundingClientRect();m.style.transformOrigin='0 0';m.style.willChange='transform';
       pop.animate([{backgroundColor:'rgba(0,0,0,0)'},{backgroundColor:getComputedStyle(pop).backgroundColor}],{duration:280});
       const a=c?m.animate([{transform:tfOf(c,b),opacity:0},{opacity:1,offset:.1},{transform:'none',opacity:1}],{duration:360,easing:EO})   // v0.208 흰 판은 바로 불투명하게 (반투명한 판 너머로 뒤 글자가 겹쳐 번쩍이던 것) → 내용은 판이 거의 다 커진 뒤
                :m.animate([{transform:'translateY(110%)'},{transform:'none'}],{duration:360,easing:EO});
-      showKids(m,c?230:60);a.onfinish=()=>{m.style.transformOrigin='';m.style.willChange='';};});}
+      showKids(m,c?230:60);a.onfinish=()=>{m.style.transformOrigin='';};});}
   function popClose(old){if(RM()||!old.classList.contains('open'))return false;const m=old.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(!m||m.style.opacity==='0')return false;
     const fresh=old.cloneNode(false);fresh.className='';fresh.removeAttribute('style');old.parentNode.insertBefore(fresh,old);old.style.pointerEvents='none';old.classList.remove('open');old.classList.add('ghost');old.setAttribute('aria-hidden','true');old.inert=true;
     const b=m.getBoundingClientRect(),byPull=pullY,s=popSrc&&popSrc.isConnected?popSrc:null;popSrc=null;m.style.transformOrigin='0 0';m.style.willChange='transform';
@@ -3476,7 +3476,8 @@ function memberStatus(m,now){
   return ['🏠','집',h<s?`${tt.s} ${ty.name||''} ${st?(sch?'등교':'등원'):'출근'}`.replace(/\s+/g,' '):''];
 }
 // v0.169 가족 "지금" 카드: 이모지 대신 선 아이콘 칸 + 상태 크게 + 아래 다음 일 (시안 design/viewfam)
-function famStRow(m,e,l,sub,now,sk){
+function famStRow(m,e,l,sub,now,sk,bare){
+  if(bare)return `<div class="stt"><b>${esc(String(l||''))}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>`;   // v0.260 여럿이 나란한 카드: 그림 없이 글만 (낮은 카드)
   const L=String(l||''),E=String(e||'');
   let ic='clock',c='#6b7684',bdg='';
   const skTy=sk&&m.kind!=='sched'?typeOf(sk):sk&&m.sch?schType(m.sch,sk):null,skC=skTy&&!skTy.rest?tColors(skTy):null;   // v0.171 출근 전 · 퇴근 후 · 시간 없는 근무 = 근무 글자 동그라미
@@ -3532,7 +3533,7 @@ function renderFamily(){
   const myWx=isHost&&wxOn()&&wxRaw(S.wx.home)?(()=>{try{return wxMine(new Date(now),now);}catch(e){return null;}})():null;
   const myRs=myWx?wxRestMini(myWx,new Date(now)):null,myWxC=myRs?{...myWx,c:myRs}:myWx,myWxM=myRs&&myWx.day?{...myWx,c:[myRs[0],{l:'오늘',tt:`${myWx.day.lo}°/${myWx.day.hi}°`}]}:myWx;   // v0.143 쉬는 날: 지금 · 오늘 최저/최고
   const av=isHost?'<i class="mav">나</i>':'<i class="mav">근</i>';
-  const meRow=sub=>famStRow({kind:'shift'},st.e||'',st.t,sub,now,st.sk);   // v0.171 내 카드도 이모지 대신 선 아이콘 칸 (가족 카드와 같은 모양)
+  const meRow=(sub,bare)=>famStRow({kind:'shift'},st.e||'',st.t,sub,now,st.sk,bare);   // v0.171 내 카드도 이모지 대신 선 아이콘 칸 (가족 카드와 같은 모양)
   const stLine=meRow(st.sub);
   const meCard=myWx?`<div class="nc w me2">
       <div class="mtop" ${isHost?'data-act="fam-mycal"':''}>${av}<div class="mst">${stLine}${st.prog!==undefined?`<div class="bar"><i style="width:${Math.round(st.prog*100)}%"></i></div>`:''}</div></div>
@@ -3542,9 +3543,9 @@ function renderFamily(){
       ${st.prog!==undefined?`<div class="bar"><i style="width:${Math.round(st.prog*100)}%"></i></div>`:''}
     </div>`;
   // v0.121 가족이 있으면 나 · 가족 카드 모두 같은 크기 · 같은 모양: 상태 · 막대 · 작은 날씨 줄 · (비 · 미세먼지면) 결론 한 줄
-  const pbar=v=>v!==undefined&&v!==null?`<div class="bar"><i style="width:${Math.round(v*100)}%"></i></div>`:'<div class="bar" style="visibility:hidden"></div>';   // v0.124 막대가 없어도 자리는 남김 → 카드끼리 날씨 칸 높이가 맞음
-  const meCard2=`<div class="nc w fc2" ${isHost?'data-act="fam-mycal"':''}><div class="ctop"><i style="background:var(--mec)">${isHost?'나':'근'}</i><div class="cst">${isHost?'':'<small>근무자</small>'}</div></div>${meRow(st.sub||st.left||'')}${pbar(st.prog)}${myWx?wxMiniHtml(myWxM,'data-act="wx-fam" data-u="me"'):''}</div>`;
-  const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}>${m.kind==='sched'?'':`<span class="mced" data-act="fam-edit" data-id="${m.id}" aria-label="고치기">${npi('pencil',18)}</span>`}<div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small></div></div>${famStRow(m,e,l,sub,now,sk)}${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
+  const pbar=v=>v!==undefined&&v!==null?`<div class="bar"><i style="width:${Math.round(v*100)}%"></i></div>`:'';   // v0.260 막대가 없으면 자리도 없음 (낮은 카드 · 날씨 칸은 아래 맞춤이라 카드끼리 높이가 맞음)
+  const meCard2=`<div class="nc w fc2" ${isHost?'data-act="fam-mycal"':''}><div class="ctop"><i style="background:var(--mec)">${isHost?'나':'근'}</i><div class="cst">${isHost?'':'<small>근무자</small>'}${meRow(st.sub||st.left||'',1)}</div></div>${pbar(st.prog)}${myWx?wxMiniHtml(myWxM,'data-act="wx-fam" data-u="me"'):''}</div>`;
+  const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}><div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small>${famStRow(m,e,l,sub,now,sk,1)}</div></div>${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
   const cheerBtns='';   // v0.106: 응원 버튼 없앰
   // 이번 주 시간표
   // 가족 시간표: 오늘 가운데(앞뒤 30일) 또는 주 단위(앞뒤 4주) · 옆으로 쓸어서 넘김 · 오늘 열은 위에서 아래까지 하나의 네모 박스
@@ -3706,7 +3707,7 @@ const manBase=(m,d)=>{if(m.kind==='shift')return famShift({...m,ov:null},d);cons
 function manChoices(m,d){if(m.kind==='shift')return S.types.map(x=>[x.k,badge(x.k,'sm'),x.name]);return famTypes(famEra(m,d||new Date(vcY,vcM,15))).map(t=>[t.k,ftBadge(t,'sm'),t.name]);}
 function manSetOv(m,k,v){m.ov=m.ov||{};if(v===manBase(m,parse(k)))delete m.ov[k];else m.ov[k]=v;if(!Object.keys(m.ov).length)delete m.ov;}
 function manGrid(m){
-  const y=vcY,mo=vcM,first=new Date(y,mo,1),lead=leadOf(first),days=new Date(y,mo+1,0).getDate(),rows=Math.ceil((lead+days)/7),start=addDays(first,-lead),tk=fmt(new Date());
+  const y=vcY,mo=vcM,first=new Date(y,mo,1),lead=leadOf(first),rows=manPaint?Math.ceil((lead+new Date(y,mo+1,0).getDate())/7):6,start=addDays(first,-lead),tk=fmt(new Date());
   let cells='';
   for(let i=0;i<rows*7;i++){
     const d=addDays(start,i),k=fmt(d),hol=holName(k),dow=d.getDay();
@@ -3770,7 +3771,7 @@ function manDayHtml(k){
     <div class="sec mansec"><div class="sec-t">스티커<button class="mdet2" data-act="mstk-page">설정</button></div>
     <div class="sgrid sg5 mstk">${defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).map(x=>{const n=on.filter(y=>y===x.id).length,N=Math.max(1,x.times||1),pl=manPlanned(m,x,k),cls=n>=N?'on':n>0?'on half':'todo';return `<button class="${cls}" data-act="man-stk" data-k="${k}" data-id="${esc(x.id)}" data-hold="mstk" data-hid="${esc(x.id)}"><span class="si">${ico(x.emoji)}${N>1&&(n||pl)?`<em class="cnt">${n}/${N}</em>`:''}</span><small>${x.act&&(pl||n)?esc(t12(x.act.s,true)):esc(x.name||'')}</small></button>`;}).join('')}<button class="emp" data-act="man-stk-pick" data-k="${k}"><span class="si">${npi('plus',20)}</span><small>붙이기</small></button></div>
     </div>
-    <div class="sec memsec"><div class="sec-t">메모</div>${note.map((x,i)=>i===manNoteI?`<div class="mcard my medit"><div class="medbox"><div class="merow"><input type="text" id="manNoteE" class="my medin" maxlength="60" value="${esc(x)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="mn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="mn-del">지우기</a><a data-act="mn-no">취소</a></div></div></div>`:`<div class="mcard my" data-act="mn-tap" data-i="${i}"><div class="mt2"><span class="tx">${esc(x)}</span></div></div>`).join('')}<div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="60" value="" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
+    <div class="sec memsec" aria-label="메모">${note.map((x,i)=>i===manNoteI?`<div class="mcard my medit"><div class="medbox"><div class="merow"><input type="text" id="manNoteE" class="my medin" maxlength="60" value="${esc(x)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="mn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="mn-del">지우기</a><a data-act="mn-no">취소</a></div></div></div>`:`<div class="mcard my" data-act="mn-tap" data-i="${i}"><div class="mt2"><span class="tx">${esc(x)}</span></div></div>`).join('')}<div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="60" value="" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
     </div>`;
 }
 function openManDay(k){
@@ -3785,7 +3786,7 @@ function manGo(k,quiet){
   if(!quiet)buzz(6);openManDay(k);
 }
 function manStkRefresh(){if(pageMode==='manstk'){openManStkPage();return;}renderManCalPage();if(manDayK&&sheetMode==='mandy'&&$('#sheet').classList.contains('open'))openManDay(manDayK);}
-// 가족 스티커 설정 (내 스티커 설정과 같은 모양): 길게 끌어 순서 · 누르면 고치기 · ＋ 더하기(새로 · 내 스티커에서) · 빼도 지난 기록은 남음
+// 가족 스티커 설정 (내 스티커 설정과 같은 모양): 길게 끌어 순서 · 누르면 고치기 · ＋ 추가(새로 · 내 스티커에서) · 빼도 지난 기록은 남음
 function openManStkPage(){
   const m=manMember();if(!m)return;closeSheet();
   const defs=manSdefs(m).filter(x=>!x.retired);
@@ -3793,7 +3794,7 @@ function openManStkPage(){
   pageBack=renderManCalPage;
   openPage(`${pageHead(esc(m.name)+' 스티커')}<div class="pg-b np">
     <div class="pg-cap">스티커<span class="cnt2">${defs.length}</span></div>
-    <div class="pg-sec sgrid sg5 stgrid mstgrid" style="padding:10px">${defs.map(btn).join('')}${defs.length>=MAN_STK_MAX?'':`<button class="emp npadd" data-act="mslot-add"><span class="si">${npi('plus',20)}</span><small>더하기</small></button>`}</div>
+    <div class="pg-sec sgrid sg5 stgrid mstgrid" style="padding:10px">${defs.map(btn).join('')}${defs.length>=MAN_STK_MAX?'':`<button class="emp npadd" data-act="mslot-add"><span class="si">${npi('plus',20)}</span><small>추가</small></button>`}</div>
   </div>`,'manstk');
 }
 function openManStkAdd(){
@@ -3851,7 +3852,7 @@ function openManStkPick(k){
   const m=manMember();if(!m)return;const d=parse(k),on=(m.stk&&m.stk[k])||[];
   const defs=manSdefs(m).filter(x=>!x.retired&&!on.includes(x.id)&&!manPlanned(m,x,k));
   openPop(`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})<b>${esc(m.name)} · 붙일 스티커</b></div>
-    <div class="mi sgrid sg5">${defs.map(x=>`<button data-act="man-stk-place" data-id="${esc(x.id)}" data-k="${k}"><span class="si">${ico(x.emoji)}</span><small>${esc(x.name||'')}</small></button>`).join('')}${manSdefs(m).filter(x=>!x.retired).length>=MAN_STK_MAX?'':`<button class="plus" data-act="man-stk-add" data-k="${k}" aria-label="새 스티커"><span class="si">＋</span><small>새로</small></button>`}</div>
+    <div class="mi sgrid sg5">${defs.map(x=>`<button data-act="man-stk-place" data-id="${esc(x.id)}" data-k="${k}"><span class="si">${ico(x.emoji)}</span><small>${esc(x.name||'')}</small></button>`).join('')}${manSdefs(m).filter(x=>!x.retired).length>=MAN_STK_MAX?'':`<button class="plus" data-act="man-stk-add" data-k="${k}" aria-label="새 스티커"><span class="si">＋</span><small>추가</small></button>`}</div>
     <div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="pop-close">닫기</button></div>`);
 }
 function openManStampReg(id,k,back,place){
@@ -3940,10 +3941,10 @@ function famSchedHtml(m){   // v0.158 새 모양 (시안 design/remain): 종류 
     return `${eras.length?`<div class="chips npmc">${`<button class="${ei<0?'on':''}" data-act="fe-era" data-i="-1">처음 ~ ${nd(fmt(addDays(parse(eras[0].from),-1)))}</button>`}${eras.map((e,i)=>`<button class="${ei===i?'on':''}" data-act="fe-era" data-i="${i}">${nd(e.from)}부터</button>`).join('')}</div>`:''}
       <div class="pg-cap">일정 종류</div>
       <div class="pg-sec fpsec">${L.map(t=>`<div class="prow tap" data-act="fe-ft" data-k="${esc(t.k)}"><span class="npi fpb">${ftBadge(t,'sm')}</span><div class="pl2">${esc(t.name||'')}</div>${npVal(!t.rest&&t.s?`${t12(t.s,true)} ~ ${t12(t.e,true)}`:'')}</div>`).join('')}
-        ${npRow('plus','종류 더하기','',{tap:1,act:'fe-ftadd',cls:'addr'})}</div>
+        ${npRow('plus','종류 추가','',{tap:1,act:'fe-ftadd',cls:'addr'})}</div>
       ${m.kind==='office'?`<div class="pg-cap">가는 요일</div><div class="pg-sec pad"><div class="chips wlchips wd7" style="margin-top:0">${dayB}</div></div>`:''}
       ${wxOn()?`<div class="pg-cap">날씨 볼 곳</div><div class="pg-sec">${npRow('home','집',npVal(wxOk(m.home)?esc(wxName(m.home)):'우리 집과 같음'),{tap:1,act:'fe-home'})}${m.kind!=='free'?npRow('map-pin',st?'학교 · 유치원':'회사',npVal(wxOk(cfg.loc)?esc(wxName(cfg.loc)):'집과 같음'),{tap:1,act:'fe-loc'}):''}</div>`:''}
-      ${st?`<div class="pg-cap">방학</div><div class="pg-sec">${(cfg.vac||[]).map((v,i)=>`<div class="prow"><span class="npi">${npi('calendar-days')}</span>${tpick('feVf'+i,v.from,'','date')}<span class="tsep">~</span>${tpick('feVt'+i,v.to,'','date')}<button class="xbtn" data-act="fe-vdel" data-i="${i}" aria-label="지우기">${npi('x',16)}</button></div>`).join('')}${npRow('plus','방학 기간 더하기','',{tap:1,act:'fe-vadd',cls:'addr'})}</div>`:''}
+      ${st?`<div class="pg-cap">방학</div><div class="pg-sec">${(cfg.vac||[]).map((v,i)=>`<div class="prow"><span class="npi">${npi('calendar-days')}</span>${tpick('feVf'+i,v.from,'','date')}<span class="tsep">~</span>${tpick('feVt'+i,v.to,'','date')}<button class="xbtn" data-act="fe-vdel" data-i="${i}" aria-label="지우기">${npi('x',16)}</button></div>`).join('')}${npRow('plus','방학 기간 추가','',{tap:1,act:'fe-vadd',cls:'addr'})}</div>`:''}
       <div class="pg-sec" style="margin-top:12px">${npRow('flag','이 날부터 새 일정',npVal(''),{tap:1,act:'fe-era-add'})}${ei>=0?npRow('trash-2','이 구간 지우기','',{tap:1,act:'fe-era-del',cls:'danger-row'}):''}
       ${m.kind!=='free'?npRow('calendar-x','공휴일엔 쉬어요',`<label class="sw"><input type="checkbox" id="feHol" ${m.holOff!==false?'checked':''}><i></i></label>`):''}</div>`;
 }
@@ -4599,13 +4600,13 @@ function memoSection(k){
 
       ${fm?`<div class="note ${fm?'fam':''}">${fm?'♥ 가족 모두에게 보여요 · 알림이 가요':(wlOn()?'🔒 나만 볼 수 있어요 · 색 · 시간 · 가족 · 일지는 "자세히"에서':'🔒 나만 볼 수 있어요 · 색 · 할 일 · 시간 · 가족에게는 "자세히"에서')}</div>`:''}
       <div class="irow${memoEdit?' medim':''}">
-        <input type="text" ${memoEdit?'disabled':'id="memoInput"'} class="${fm?'fam':'my'}" value="${memoEdit?'':esc(memoText)}" placeholder="${fm?'가족에게 남길 메모':isSolo()?'메모':'나만 보는 메모'}" enterkeyhint="send">
+        <button class="mdet2 mplus" data-act="memo-detail" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button><input type="text" ${memoEdit?'disabled':'id="memoInput"'} class="${fm?'fam':'my'}" value="${memoEdit?'':esc(memoText)}" placeholder="${fm?'가족에게 남길 메모':isSolo()?'메모':'나만 보는 메모'}" enterkeyhint="send">
         <button class="send ${fm?'fam':'my'}" ${memoEdit?'disabled':'data-act="memo-send"'} aria-label="보내기">${ICON.send}</button><span class="flab">${fm?'가족에게 남길 메모':isSolo()?'메모':'나만 보는 메모'}</span>
       </div>
       ${role()==='guest'&&fm?`<div style="margin-top:6px">${usageHint()}</div>`:''}
       ${S.link&&fm&&famRemain()<=3?`<div class="usage-hint" style="margin-top:6px;text-align:center">${famRemTxt()}</div>`:''}
     </div>`;
-  return `<div class="sec memsec"><div class="sec-t">메모<button class="mdet2 mplus" data-act="memo-detail" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button></div>${tabs}${body}${bar}</div>`;   // v0.155 입력칸도 메모 카드 안 · 자세히는 제목 줄 오른쪽
+  return `<div class="sec memsec" aria-label="메모">${tabs}${body}${bar}</div>`;   // v0.155 입력칸도 메모 카드 안 · v0.260 "메모" 제목 줄 없음 · ⊕ 는 입력칸 왼쪽
 }
 /* ---- 메모 자세히 (전체 화면): 색 · 할 일 · 시간/알림 · 나만/가족에게 ---- */
 const MEMO_COL=['#fff1c4','#ffd9e4','#ffe0c7','#d6f5df','#d2f1ef','#d9ecff','#e8eaee'];   // 연보라는 가족 메모 색과 닮아서 뺌 (이미 칠한 메모는 그대로)
@@ -4637,7 +4638,7 @@ function renderMemoDetail(){   // v0.158 새 모양 (시안 design/remain): 글 
       ${host&&!d.shared&&!d.wl?npRow('repeat','반복',npVal(d.rr?esc(rrText(d.rr)):'안 함'),{tap:1,act:'md-rep'}):''}
     </div>
     ${d.rep?`<div class="pg-sec">${npRow('trash-2','반복 그만하기','',{tap:1,act:'rm-del',cls:'danger-row',attrs:` data-id="${esc(d.rep)}"`})}</div>`:''}
-    ${wlOn()&&!d.id&&!wlHas(d.k)?`<div class="pg-sec">${npRow('file-text',esc(S.wlog.name?S.wlog.name+' 만들기':'일지 만들기'),npVal(''),{tap:1,act:'wl-new',attrs:` data-k="${d.k}"`})}</div>`:''}
+    ${wlOn()&&!d.shared&&!d.id&&!wlHas(d.k)?`<div class="pg-sec">${npRow('clipboard',esc(S.wlog.name?S.wlog.name+' 만들기':'일지 만들기'),npVal(''),{tap:1,act:'wl-new',attrs:` data-k="${d.k}"`})}</div>`:''}
     </div>`,'memodetail');
 }
 function mdSave(){
@@ -4831,11 +4832,11 @@ function goDay(k,quiet){
 // 사진 넘기듯 — 창 틀은 그대로, 안 내용과 옆 날짜 내용이 붙은 채로 손가락을 따라 움직이고, 놓으면 스프링으로 자리 잡음
 // (touch-action: pan-y 로 폰이 옆 동작을 가져가지 않게 · 옆으로 밀어 보는 곳 · 쓰는 중인 글 칸은 빼고)
 let dsw=null;
-const SW_SKIP='.tchips,input,select,[contenteditable],.wxhs,.stk-row,.noswipe';
+const SW_SKIP='.tchips,input:not(#memoInput):not(#vcmemo):not(#manNote),select,[contenteditable],.wxhs,.stk-row,.noswipe';
 const swReduce=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}};
 function swTarget(t){
   if(!t.closest||t.closest(SW_SKIP))return null;
-  const ta=t.closest('textarea');if(ta&&document.activeElement===ta)return null;   // 쓰는 중인 칸은 그대로 (안 쓰는 칸은 밀 수 있음)
+  const ta=t.closest('textarea,input');if(ta&&document.activeElement===ta)return null;   // 쓰는 중인 칸은 그대로 (안 쓰는 칸은 밀 수 있음)
   if(sheetMode==='day'&&sheetKey&&t.closest('#sheet.open'))return {w:'day',el:$('#sheet')};
   if(sheetMode==='mandy'&&manDayK&&t.closest('#sheet.open'))return {w:'man',el:$('#sheet')};
   if(sheetMode==='vcday'&&rqD.k&&t.closest('#sheet.open'))return {w:'vc',el:$('#sheet')};
@@ -4902,7 +4903,7 @@ function swSide(st,dir){   // dir: 1 = 다음날(오른쪽에 붙음) · -1 = �
   if(st.w==='wx')wxHrScroll(nb);   // v0.132 시간별 줄을 미리 제자리로 (넘긴 뒤 툭 바뀌지 않게)   // 업무 메모 칸 높이도 미리 맞춤 (넘어간 뒤 칸이 늘어나는 것 막기)
   // v0.121 창 높이도 미리: 옆 날짜 판의 높이를 재서, 미는 만큼 창 높이를 그쪽으로 (도착한 뒤 높이가 툭 바뀌지 않게)
   st.h0=st.h0||st.el.getBoundingClientRect().height;st.h1=null;
-  if(!st.flex&&!st.el.classList.contains('full')){const pb=parseFloat(cs.paddingBottom)||0,bt=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0),mx=parseFloat(cs.maxHeight);
+  if(!st.flex&&!st.el.classList.contains('fold')&&!st.el.classList.contains('full')){const pb=parseFloat(cs.paddingBottom)||0,bt=(parseFloat(cs.borderTopWidth)||0)+(parseFloat(cs.borderBottomWidth)||0),mx=parseFloat(cs.maxHeight);
     let h=nb.getBoundingClientRect().height+pt+pb+bt;if(mx>0)h=Math.min(h,mx);if(h>0&&Math.abs(h-st.h0)>1)st.h1=h;}
 }
 function swHeight(st,p){if(st.h1==null||!st.h0)return;st.el.style.height=(st.h0+(st.h1-st.h0)*Math.max(0,Math.min(1,p))).toFixed(1)+'px';}
@@ -5460,6 +5461,7 @@ function openLookPage(){   // v0.146 새 모양
   const fs=S.fontScale||100;
   const seg=(arr,cur,act)=>`<div class="npseg sm">${arr.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
   openPage(`${pageHead('화면')}<div class="pg-b np">
+    <div class="lkpv" id="lkPv" aria-hidden="true"></div>
     <div class="pg-cap">달력</div>
     <div class="pg-sec">
       ${npRow('grid','달력 모양',seg([['circle','동그라미'],['fill','칸 채우기']],S.calLook==='fill'?'fill':'circle','callook'))}
@@ -5473,7 +5475,18 @@ function openLookPage(){   // v0.146 새 모양
       ${npRow('type','글자 크기',seg([[100,'보통'],[120,'크게']],fs>100?120:100,'font'))}
       ${npRow('paintbrush','배경',seg([['','기본'],['vivid','또렷하게']],S.bg||'','bgmode'))}
     </div>
-    </div>`,'look');
+    </div>`,'look');lookPrev();
+}
+// v0.260 화면 설정 맨 위: 오늘이 있는 주 한 줄 (진짜 달력을 그대로 그려 그 줄만 남김 · 가족 것만 보는 폰은 그 사람 달력)
+function lookPrev(){
+  const e=$('#lkPv');if(!e)return;
+  try{const n=new Date(),p=famView()&&famPeers().length?vcEnsure():null;
+    if(p){const y=vcY,m=vcM;vcY=n.getFullYear();vcM=n.getMonth();e.innerHTML=vcGrid(p);vcY=y;vcM=m;}else e.innerHTML=calPanel(n.getFullYear(),n.getMonth());
+    const g=e.querySelector('.grid'),L=[...g.children],w=Math.floor(Math.max(0,L.findIndex(x=>x.classList.contains('today')))/7);
+    L.forEach((x,i)=>{if(Math.floor(i/7)!==w)x.remove();else{x.removeAttribute('data-act');x.removeAttribute('data-k');}});g.style.gridTemplateRows='1fr';
+    g.style.height=Math.round(Math.max(100,Math.min(130,(innerHeight-200)/6)))+'px';   // 실제 칸과 비슷한 높이
+    e.querySelectorAll('[data-act]').forEach(x=>{x.removeAttribute('data-act');x.removeAttribute('data-k');});fitDn(e);memoShift(e);
+  }catch(err){e.remove();}
 }
 // 설정 › 알림: 흩어져 있던 알림 설정을 한 곳에
 function openNotifPage(){
@@ -5484,7 +5497,7 @@ function openNotifPage(){
       ${npRow('smile','스티커 알림 시간',npVal(''),{tap:1,act:'stk-board'})}
       ${snd?npRow('bell','알림 소리',npVal('폰 설정'),{tap:1,act:'remind-sound'}):''}
       ${npRow('alarm-clock','알람',npVal('알람 탭'),{tap:1,act:'notif-alarm'})}
-      ${npRow('settings','알람이 잘 울리게',npVal(nativeIssues().length?`${nativeIssues().length}개 꺼짐`:''),{tap:1,act:'notif-perm'})}
+      ${npRow('alarm-clock','알람이 잘 울리게',npVal(nativeIssues().length?`${nativeIssues().length}개 꺼짐`:''),{tap:1,act:'notif-perm'})}
     </div>
   </div>`,'notif');
 }
@@ -6277,7 +6290,7 @@ const ADDONS=[
 const adOn=k=>ad(k);
 const addonCount=()=>ADDONS.filter(a=>adOn(a[0])).length;
 const AD_GO={comp:'more-comp',together:'tog-open',colleague:'go-colleague',stats:'more-stats',wlog:'wl-set',wx:'wx-set'};   // 켜진 칸을 누르면 그 설정
-const AD_SHORT={comp:['휴무일·기념일','회사 휴무 · 생일'],together:['같이 쉬는 날','가족 탭에 표시'],colleague:['동료 근무','다른 조 근무표'],stats:['근무 통계','대근 · 연차 · 수당'],wlog:['업무 일지','인수인계 · 나만 봄'],wx:['출퇴근 시간 · 날씨','알람 · 날짜 창']};
+const AD_SHORT={comp:['휴무일 · 기념일','회사 휴무 · 생일'],together:['같이 쉬는 날','가족 탭에 표시'],colleague:['동료 근무','다른 조 근무표'],stats:['근무 통계','대근 · 연차 · 수당'],wlog:['업무 일지','인수인계 · 나만 봄'],wx:['출퇴근 시간 · 날씨','알람 · 날짜 창']};
 function openAddonPage(){   // v0.146 줄 + 스위치 (꺼진 줄을 누르면 켜짐 · 켜진 줄은 그 설정 · 끄기는 스위치)
   openPage(`${pageHead('부가 기능')}
     <div class="pg-b np">
@@ -6511,7 +6524,7 @@ function openSlipPage(){
 function slipSet(f,v){S.salary.slips=S.salary.slips||{};const x=(S.salary.slips[slipYM]=S.salary.slips[slipYM]||{ot:0,nt:0,lv:0,lvd:0,tot:0});x[f]=Math.max(0,Math.round(+v||0));if(f==='lvd')x.lvd=Math.min(31,x.lvd);if(!x.ot&&!x.nt&&!x.lv&&!x.tot)delete S.salary.slips[slipYM];save();}
 function stList(l){
   const c=stLast;if(!c)return;
-  const L={dae:['대근',[...c.dw,...c.de,...c.dh].sort()],dw:['평일 대근',c.dw],de:['주말 대근',c.de],dh:['명절·공휴일 대근',c.dh],vac:['연차/휴가',c.vac],edu:['교육',c.edu],req:['연장 기록',c.req],hol:['휴일 출근',c.holWork]}[l];if(!L)return;
+  const L={dae:['대근',[...c.dw,...c.de,...c.dh].sort()],dw:['평일 대근',c.dw],de:['주말 대근',c.de],dh:['명절 · 공휴일 대근',c.dh],vac:['연차/휴가',c.vac],edu:['교육',c.edu],req:['연장 기록',c.req],hol:['휴일 출근',c.holWork]}[l];if(!L)return;
   const row=k=>{const d=parse(k),h=l==='req'?dayHours(d):null;return `<button class="mi" data-act="st-go" data-k="${k}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})<small style="margin-left:auto;color:var(--muted)">${esc(shiftLabel(shiftOf(d)))}${h&&h.req?` · +${Math.round(h.req*10)/10}시간`:''}${holName(k)?' · '+esc(holName(k)):''}</small></button>`;};
   openPop(`<div class="mh">${L[0]}<b>${L[1].length}일</b></div><div class="wxlist">${L[1].map(row).join('')||'<div class="mi" style="color:var(--muted)">없어요</div>'}</div><button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);
 }
@@ -9451,12 +9464,12 @@ function vcMemoHtml(k){
     if(mine&&vcMemoEdit===m.id)return `<div class="mcard fam"><div class="mt2" style="width:100%"><input type="text" id="vcmedit" maxlength="200" value="${esc(m.text)}" style="width:100%"><div class="vcm-btns"><button class="btn sm ghost" data-act="vc-memo-cancel" data-k="${k}">취소</button><button class="btn sm" data-act="vc-memo-save" data-k="${k}" data-mid="${m.id}">저장</button></div></div></div>`;
     return `<div class="mcard fam${memCol(m)?' cl':''}${m.todo&&m.done?' done':''}"${memCol(m)?` style="--mc:${esc(memCol(m))}"`:''}>${HRT}<div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:m.by!==role()})}</span>${memoMeta(m)}</div>${mine?`<span class="vcm-act"><button data-act="vc-memo-edit" data-k="${k}" data-mid="${m.id}" aria-label="고치기">${npi('pencil',17)}</button><button data-act="vc-memo-del" data-k="${k}" data-mid="${m.id}" aria-label="지우기">${npi('trash-2',17)}</button></span>`:''}</div>`;
   }).join('');
-  return `<div class="sec-t vcmt">가족 메모<button class="mdet2 mplus" data-act="vc-memo-more" data-k="${k}" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button></div>${list}
-    <div class="vcmemo-bar"><input type="text" id="vcmemo" maxlength="200" placeholder="가족에게 남길 메모" enterkeyhint="send"><button class="send fam" data-act="vc-memo-send" data-k="${k}" aria-label="보내기">${ICON.send}</button><span class="flab">가족에게 남길 메모</span></div>
+  return `${list}
+    <div class="vcmemo-bar"><button class="mdet2 mplus" data-act="vc-memo-more" data-k="${k}" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button><input type="text" id="vcmemo" maxlength="200" placeholder="가족에게 남길 메모" enterkeyhint="send"><button class="send fam" data-act="vc-memo-send" data-k="${k}" aria-label="보내기">${ICON.send}</button><span class="flab">가족에게 남길 메모</span></div>
     ${famRemain()<=3?`<div class="usage-hint" style="margin-top:4px">${famRemTxt()} · 가족 모두에게 보이고 알림이 가요</div>`:''}`;
 }
 function vcGrid(p){
-  const sch=p.sch,y=vcY,m=vcM,first=new Date(y,m,1),lead=leadOf(first),days=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+days)/7),start=addDays(first,-lead),tk=fmt(new Date());
+  const sch=p.sch,y=vcY,m=vcM,first=new Date(y,m,1),lead=leadOf(first),rows=vcSel.on?Math.ceil((lead+new Date(y,m+1,0).getDate())/7):6,start=addDays(first,-lead),tk=fmt(new Date());   // v0.260 내 달력처럼 늘 6줄 (여러 날 요청을 고르는 중엔 아래 띠가 자리를 써서 그 달만큼만)
   let cells='';const mxl=memoLines();
   let wl0=null;
   for(let i=0;i<rows*7;i++){
@@ -9551,7 +9564,7 @@ function vcDayHtml(k){
     <div class="dsbody vrbody">
     <div class="sec shsec vcrq ${isOpen?'open':''}">${isOpen&&form?'<div class="sh-hd"><span>근무 바꿔 달라고 하기</span></div>':''}${card}</div>
     ${vcDayWx(p,k)}
-    <div class="sec vcm memsec">${vcMemoHtml(k)}</div></div>`;
+    <div class="sec vcm memsec" aria-label="가족 메모">${vcMemoHtml(k)}</div></div>`;
 }
 // v0.194 근무를 고를 때마다 "교육 → 주간으로 바꿔 달라고 할게요" 줄도 바꿈 (지금 근무와 같으면 숨김)
 function vcAskLine(chips){
@@ -9853,7 +9866,7 @@ function wlSecTexts(k){
   wlSecs().forEach(sc=>{const t=String(day[sc.id]||'').replace(/\s+$/,'');if(!t.trim()||left<=0)return;const c=t.slice(0,left);left-=c.length;out.push({id:sc.id,n:sc.n,t:c});});
   return out;
 }
-function wlRowHtml(k){const c=wlCounts(k);return `<button class="wlrow" data-act="wl-open" data-k="${k}"><span class="ic">📋</span><span class="tx"><b>${esc(wlName())}</b><small>${c.map(([sc,n])=>`${esc(sc.n)} ${n}`).join(' · ')}</small></span><span class="go">›</span></button>`;}
+function wlRowHtml(k){const c=wlCounts(k);return `<button class="wlrow" data-act="wl-open" data-k="${k}"><span class="ic">${npi('clipboard',19)}</span><span class="tx"><b>${esc(wlName())}</b><small>${c.map(([sc,n])=>`${esc(sc.n)} ${n}`).join(' · ')}</small></span><span class="go">›</span></button>`;}
 let wlEd=null,wlNameK='',wlNoticeK='',wlsT=0;
 function wlNamePrompt(k){
   wlNameK=k;

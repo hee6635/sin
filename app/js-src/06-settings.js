@@ -251,6 +251,7 @@ function openLookPage(){   // v0.146 새 모양
   const fs=S.fontScale||100;
   const seg=(arr,cur,act)=>`<div class="npseg sm">${arr.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
   openPage(`${pageHead('화면')}<div class="pg-b np">
+    <div class="lkpv" id="lkPv" aria-hidden="true"></div>
     <div class="pg-cap">달력</div>
     <div class="pg-sec">
       ${npRow('grid','달력 모양',seg([['circle','동그라미'],['fill','칸 채우기']],S.calLook==='fill'?'fill':'circle','callook'))}
@@ -264,7 +265,18 @@ function openLookPage(){   // v0.146 새 모양
       ${npRow('type','글자 크기',seg([[100,'보통'],[120,'크게']],fs>100?120:100,'font'))}
       ${npRow('paintbrush','배경',seg([['','기본'],['vivid','또렷하게']],S.bg||'','bgmode'))}
     </div>
-    </div>`,'look');
+    </div>`,'look');lookPrev();
+}
+// v0.260 화면 설정 맨 위: 오늘이 있는 주 한 줄 (진짜 달력을 그대로 그려 그 줄만 남김 · 가족 것만 보는 폰은 그 사람 달력)
+function lookPrev(){
+  const e=$('#lkPv');if(!e)return;
+  try{const n=new Date(),p=famView()&&famPeers().length?vcEnsure():null;
+    if(p){const y=vcY,m=vcM;vcY=n.getFullYear();vcM=n.getMonth();e.innerHTML=vcGrid(p);vcY=y;vcM=m;}else e.innerHTML=calPanel(n.getFullYear(),n.getMonth());
+    const g=e.querySelector('.grid'),L=[...g.children],w=Math.floor(Math.max(0,L.findIndex(x=>x.classList.contains('today')))/7);
+    L.forEach((x,i)=>{if(Math.floor(i/7)!==w)x.remove();else{x.removeAttribute('data-act');x.removeAttribute('data-k');}});g.style.gridTemplateRows='1fr';
+    g.style.height=Math.round(Math.max(100,Math.min(130,(innerHeight-200)/6)))+'px';   // 실제 칸과 비슷한 높이
+    e.querySelectorAll('[data-act]').forEach(x=>{x.removeAttribute('data-act');x.removeAttribute('data-k');});fitDn(e);memoShift(e);
+  }catch(err){e.remove();}
 }
 // 설정 › 알림: 흩어져 있던 알림 설정을 한 곳에
 function openNotifPage(){
@@ -275,7 +287,7 @@ function openNotifPage(){
       ${npRow('smile','스티커 알림 시간',npVal(''),{tap:1,act:'stk-board'})}
       ${snd?npRow('bell','알림 소리',npVal('폰 설정'),{tap:1,act:'remind-sound'}):''}
       ${npRow('alarm-clock','알람',npVal('알람 탭'),{tap:1,act:'notif-alarm'})}
-      ${npRow('settings','알람이 잘 울리게',npVal(nativeIssues().length?`${nativeIssues().length}개 꺼짐`:''),{tap:1,act:'notif-perm'})}
+      ${npRow('alarm-clock','알람이 잘 울리게',npVal(nativeIssues().length?`${nativeIssues().length}개 꺼짐`:''),{tap:1,act:'notif-perm'})}
     </div>
   </div>`,'notif');
 }

@@ -195,7 +195,8 @@ function memberStatus(m,now){
   return ['🏠','집',h<s?`${tt.s} ${ty.name||''} ${st?(sch?'등교':'등원'):'출근'}`.replace(/\s+/g,' '):''];
 }
 // v0.169 가족 "지금" 카드: 이모지 대신 선 아이콘 칸 + 상태 크게 + 아래 다음 일 (시안 design/viewfam)
-function famStRow(m,e,l,sub,now,sk){
+function famStRow(m,e,l,sub,now,sk,bare){
+  if(bare)return `<div class="stt"><b>${esc(String(l||''))}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>`;   // v0.260 여럿이 나란한 카드: 그림 없이 글만 (낮은 카드)
   const L=String(l||''),E=String(e||'');
   let ic='clock',c='#6b7684',bdg='';
   const skTy=sk&&m.kind!=='sched'?typeOf(sk):sk&&m.sch?schType(m.sch,sk):null,skC=skTy&&!skTy.rest?tColors(skTy):null;   // v0.171 출근 전 · 퇴근 후 · 시간 없는 근무 = 근무 글자 동그라미
@@ -251,7 +252,7 @@ function renderFamily(){
   const myWx=isHost&&wxOn()&&wxRaw(S.wx.home)?(()=>{try{return wxMine(new Date(now),now);}catch(e){return null;}})():null;
   const myRs=myWx?wxRestMini(myWx,new Date(now)):null,myWxC=myRs?{...myWx,c:myRs}:myWx,myWxM=myRs&&myWx.day?{...myWx,c:[myRs[0],{l:'오늘',tt:`${myWx.day.lo}°/${myWx.day.hi}°`}]}:myWx;   // v0.143 쉬는 날: 지금 · 오늘 최저/최고
   const av=isHost?'<i class="mav">나</i>':'<i class="mav">근</i>';
-  const meRow=sub=>famStRow({kind:'shift'},st.e||'',st.t,sub,now,st.sk);   // v0.171 내 카드도 이모지 대신 선 아이콘 칸 (가족 카드와 같은 모양)
+  const meRow=(sub,bare)=>famStRow({kind:'shift'},st.e||'',st.t,sub,now,st.sk,bare);   // v0.171 내 카드도 이모지 대신 선 아이콘 칸 (가족 카드와 같은 모양)
   const stLine=meRow(st.sub);
   const meCard=myWx?`<div class="nc w me2">
       <div class="mtop" ${isHost?'data-act="fam-mycal"':''}>${av}<div class="mst">${stLine}${st.prog!==undefined?`<div class="bar"><i style="width:${Math.round(st.prog*100)}%"></i></div>`:''}</div></div>
@@ -261,9 +262,9 @@ function renderFamily(){
       ${st.prog!==undefined?`<div class="bar"><i style="width:${Math.round(st.prog*100)}%"></i></div>`:''}
     </div>`;
   // v0.121 가족이 있으면 나 · 가족 카드 모두 같은 크기 · 같은 모양: 상태 · 막대 · 작은 날씨 줄 · (비 · 미세먼지면) 결론 한 줄
-  const pbar=v=>v!==undefined&&v!==null?`<div class="bar"><i style="width:${Math.round(v*100)}%"></i></div>`:'<div class="bar" style="visibility:hidden"></div>';   // v0.124 막대가 없어도 자리는 남김 → 카드끼리 날씨 칸 높이가 맞음
-  const meCard2=`<div class="nc w fc2" ${isHost?'data-act="fam-mycal"':''}><div class="ctop"><i style="background:var(--mec)">${isHost?'나':'근'}</i><div class="cst">${isHost?'':'<small>근무자</small>'}</div></div>${meRow(st.sub||st.left||'')}${pbar(st.prog)}${myWx?wxMiniHtml(myWxM,'data-act="wx-fam" data-u="me"'):''}</div>`;
-  const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}>${m.kind==='sched'?'':`<span class="mced" data-act="fam-edit" data-id="${m.id}" aria-label="고치기">${npi('pencil',18)}</span>`}<div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small></div></div>${famStRow(m,e,l,sub,now,sk)}${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
+  const pbar=v=>v!==undefined&&v!==null?`<div class="bar"><i style="width:${Math.round(v*100)}%"></i></div>`:'';   // v0.260 막대가 없으면 자리도 없음 (낮은 카드 · 날씨 칸은 아래 맞춤이라 카드끼리 높이가 맞음)
+  const meCard2=`<div class="nc w fc2" ${isHost?'data-act="fam-mycal"':''}><div class="ctop"><i style="background:var(--mec)">${isHost?'나':'근'}</i><div class="cst">${isHost?'':'<small>근무자</small>'}${meRow(st.sub||st.left||'',1)}</div></div>${pbar(st.prog)}${myWx?wxMiniHtml(myWxM,'data-act="wx-fam" data-u="me"'):''}</div>`;
+  const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}><div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small>${famStRow(m,e,l,sub,now,sk,1)}</div></div>${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
   const cheerBtns='';   // v0.106: 응원 버튼 없앰
   // 이번 주 시간표
   // 가족 시간표: 오늘 가운데(앞뒤 30일) 또는 주 단위(앞뒤 4주) · 옆으로 쓸어서 넘김 · 오늘 열은 위에서 아래까지 하나의 네모 박스
@@ -425,7 +426,7 @@ const manBase=(m,d)=>{if(m.kind==='shift')return famShift({...m,ov:null},d);cons
 function manChoices(m,d){if(m.kind==='shift')return S.types.map(x=>[x.k,badge(x.k,'sm'),x.name]);return famTypes(famEra(m,d||new Date(vcY,vcM,15))).map(t=>[t.k,ftBadge(t,'sm'),t.name]);}
 function manSetOv(m,k,v){m.ov=m.ov||{};if(v===manBase(m,parse(k)))delete m.ov[k];else m.ov[k]=v;if(!Object.keys(m.ov).length)delete m.ov;}
 function manGrid(m){
-  const y=vcY,mo=vcM,first=new Date(y,mo,1),lead=leadOf(first),days=new Date(y,mo+1,0).getDate(),rows=Math.ceil((lead+days)/7),start=addDays(first,-lead),tk=fmt(new Date());
+  const y=vcY,mo=vcM,first=new Date(y,mo,1),lead=leadOf(first),rows=manPaint?Math.ceil((lead+new Date(y,mo+1,0).getDate())/7):6,start=addDays(first,-lead),tk=fmt(new Date());
   let cells='';
   for(let i=0;i<rows*7;i++){
     const d=addDays(start,i),k=fmt(d),hol=holName(k),dow=d.getDay();
@@ -489,7 +490,7 @@ function manDayHtml(k){
     <div class="sec mansec"><div class="sec-t">스티커<button class="mdet2" data-act="mstk-page">설정</button></div>
     <div class="sgrid sg5 mstk">${defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).map(x=>{const n=on.filter(y=>y===x.id).length,N=Math.max(1,x.times||1),pl=manPlanned(m,x,k),cls=n>=N?'on':n>0?'on half':'todo';return `<button class="${cls}" data-act="man-stk" data-k="${k}" data-id="${esc(x.id)}" data-hold="mstk" data-hid="${esc(x.id)}"><span class="si">${ico(x.emoji)}${N>1&&(n||pl)?`<em class="cnt">${n}/${N}</em>`:''}</span><small>${x.act&&(pl||n)?esc(t12(x.act.s,true)):esc(x.name||'')}</small></button>`;}).join('')}<button class="emp" data-act="man-stk-pick" data-k="${k}"><span class="si">${npi('plus',20)}</span><small>붙이기</small></button></div>
     </div>
-    <div class="sec memsec"><div class="sec-t">메모</div>${note.map((x,i)=>i===manNoteI?`<div class="mcard my medit"><div class="medbox"><div class="merow"><input type="text" id="manNoteE" class="my medin" maxlength="60" value="${esc(x)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="mn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="mn-del">지우기</a><a data-act="mn-no">취소</a></div></div></div>`:`<div class="mcard my" data-act="mn-tap" data-i="${i}"><div class="mt2"><span class="tx">${esc(x)}</span></div></div>`).join('')}<div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="60" value="" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
+    <div class="sec memsec" aria-label="메모">${note.map((x,i)=>i===manNoteI?`<div class="mcard my medit"><div class="medbox"><div class="merow"><input type="text" id="manNoteE" class="my medin" maxlength="60" value="${esc(x)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="mn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="mn-del">지우기</a><a data-act="mn-no">취소</a></div></div></div>`:`<div class="mcard my" data-act="mn-tap" data-i="${i}"><div class="mt2"><span class="tx">${esc(x)}</span></div></div>`).join('')}<div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="60" value="" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
     </div>`;
 }
 function openManDay(k){
@@ -504,7 +505,7 @@ function manGo(k,quiet){
   if(!quiet)buzz(6);openManDay(k);
 }
 function manStkRefresh(){if(pageMode==='manstk'){openManStkPage();return;}renderManCalPage();if(manDayK&&sheetMode==='mandy'&&$('#sheet').classList.contains('open'))openManDay(manDayK);}
-// 가족 스티커 설정 (내 스티커 설정과 같은 모양): 길게 끌어 순서 · 누르면 고치기 · ＋ 더하기(새로 · 내 스티커에서) · 빼도 지난 기록은 남음
+// 가족 스티커 설정 (내 스티커 설정과 같은 모양): 길게 끌어 순서 · 누르면 고치기 · ＋ 추가(새로 · 내 스티커에서) · 빼도 지난 기록은 남음
 function openManStkPage(){
   const m=manMember();if(!m)return;closeSheet();
   const defs=manSdefs(m).filter(x=>!x.retired);
@@ -512,7 +513,7 @@ function openManStkPage(){
   pageBack=renderManCalPage;
   openPage(`${pageHead(esc(m.name)+' 스티커')}<div class="pg-b np">
     <div class="pg-cap">스티커<span class="cnt2">${defs.length}</span></div>
-    <div class="pg-sec sgrid sg5 stgrid mstgrid" style="padding:10px">${defs.map(btn).join('')}${defs.length>=MAN_STK_MAX?'':`<button class="emp npadd" data-act="mslot-add"><span class="si">${npi('plus',20)}</span><small>더하기</small></button>`}</div>
+    <div class="pg-sec sgrid sg5 stgrid mstgrid" style="padding:10px">${defs.map(btn).join('')}${defs.length>=MAN_STK_MAX?'':`<button class="emp npadd" data-act="mslot-add"><span class="si">${npi('plus',20)}</span><small>추가</small></button>`}</div>
   </div>`,'manstk');
 }
 function openManStkAdd(){
@@ -570,7 +571,7 @@ function openManStkPick(k){
   const m=manMember();if(!m)return;const d=parse(k),on=(m.stk&&m.stk[k])||[];
   const defs=manSdefs(m).filter(x=>!x.retired&&!on.includes(x.id)&&!manPlanned(m,x,k));
   openPop(`<div class="mh">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})<b>${esc(m.name)} · 붙일 스티커</b></div>
-    <div class="mi sgrid sg5">${defs.map(x=>`<button data-act="man-stk-place" data-id="${esc(x.id)}" data-k="${k}"><span class="si">${ico(x.emoji)}</span><small>${esc(x.name||'')}</small></button>`).join('')}${manSdefs(m).filter(x=>!x.retired).length>=MAN_STK_MAX?'':`<button class="plus" data-act="man-stk-add" data-k="${k}" aria-label="새 스티커"><span class="si">＋</span><small>새로</small></button>`}</div>
+    <div class="mi sgrid sg5">${defs.map(x=>`<button data-act="man-stk-place" data-id="${esc(x.id)}" data-k="${k}"><span class="si">${ico(x.emoji)}</span><small>${esc(x.name||'')}</small></button>`).join('')}${manSdefs(m).filter(x=>!x.retired).length>=MAN_STK_MAX?'':`<button class="plus" data-act="man-stk-add" data-k="${k}" aria-label="새 스티커"><span class="si">＋</span><small>추가</small></button>`}</div>
     <div class="mi" style="gap:8px"><button class="btn ghost grow" data-act="pop-close">닫기</button></div>`);
 }
 function openManStampReg(id,k,back,place){
@@ -659,10 +660,10 @@ function famSchedHtml(m){   // v0.158 새 모양 (시안 design/remain): 종류 
     return `${eras.length?`<div class="chips npmc">${`<button class="${ei<0?'on':''}" data-act="fe-era" data-i="-1">처음 ~ ${nd(fmt(addDays(parse(eras[0].from),-1)))}</button>`}${eras.map((e,i)=>`<button class="${ei===i?'on':''}" data-act="fe-era" data-i="${i}">${nd(e.from)}부터</button>`).join('')}</div>`:''}
       <div class="pg-cap">일정 종류</div>
       <div class="pg-sec fpsec">${L.map(t=>`<div class="prow tap" data-act="fe-ft" data-k="${esc(t.k)}"><span class="npi fpb">${ftBadge(t,'sm')}</span><div class="pl2">${esc(t.name||'')}</div>${npVal(!t.rest&&t.s?`${t12(t.s,true)} ~ ${t12(t.e,true)}`:'')}</div>`).join('')}
-        ${npRow('plus','종류 더하기','',{tap:1,act:'fe-ftadd',cls:'addr'})}</div>
+        ${npRow('plus','종류 추가','',{tap:1,act:'fe-ftadd',cls:'addr'})}</div>
       ${m.kind==='office'?`<div class="pg-cap">가는 요일</div><div class="pg-sec pad"><div class="chips wlchips wd7" style="margin-top:0">${dayB}</div></div>`:''}
       ${wxOn()?`<div class="pg-cap">날씨 볼 곳</div><div class="pg-sec">${npRow('home','집',npVal(wxOk(m.home)?esc(wxName(m.home)):'우리 집과 같음'),{tap:1,act:'fe-home'})}${m.kind!=='free'?npRow('map-pin',st?'학교 · 유치원':'회사',npVal(wxOk(cfg.loc)?esc(wxName(cfg.loc)):'집과 같음'),{tap:1,act:'fe-loc'}):''}</div>`:''}
-      ${st?`<div class="pg-cap">방학</div><div class="pg-sec">${(cfg.vac||[]).map((v,i)=>`<div class="prow"><span class="npi">${npi('calendar-days')}</span>${tpick('feVf'+i,v.from,'','date')}<span class="tsep">~</span>${tpick('feVt'+i,v.to,'','date')}<button class="xbtn" data-act="fe-vdel" data-i="${i}" aria-label="지우기">${npi('x',16)}</button></div>`).join('')}${npRow('plus','방학 기간 더하기','',{tap:1,act:'fe-vadd',cls:'addr'})}</div>`:''}
+      ${st?`<div class="pg-cap">방학</div><div class="pg-sec">${(cfg.vac||[]).map((v,i)=>`<div class="prow"><span class="npi">${npi('calendar-days')}</span>${tpick('feVf'+i,v.from,'','date')}<span class="tsep">~</span>${tpick('feVt'+i,v.to,'','date')}<button class="xbtn" data-act="fe-vdel" data-i="${i}" aria-label="지우기">${npi('x',16)}</button></div>`).join('')}${npRow('plus','방학 기간 추가','',{tap:1,act:'fe-vadd',cls:'addr'})}</div>`:''}
       <div class="pg-sec" style="margin-top:12px">${npRow('flag','이 날부터 새 일정',npVal(''),{tap:1,act:'fe-era-add'})}${ei>=0?npRow('trash-2','이 구간 지우기','',{tap:1,act:'fe-era-del',cls:'danger-row'}):''}
       ${m.kind!=='free'?npRow('calendar-x','공휴일엔 쉬어요',`<label class="sw"><input type="checkbox" id="feHol" ${m.holOff!==false?'checked':''}><i></i></label>`):''}</div>`;
 }

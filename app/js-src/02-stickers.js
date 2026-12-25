@@ -149,7 +149,7 @@ const slotDefs=()=>S.stamps.defs.filter(x=>!x.retired&&!x.one);
 // ＋ 로 붙인 스티커 중 아직 쓰는 것(반복 규칙이 남았거나 앞으로 날짜가 있음)만 설정에 보임
 function extraDefs(){const tk=fmt(new Date());return S.stamps.defs.filter(x=>x.one&&!x.retired&&((x.rep&&x.rep!=='none'&&(!x.to||x.to>=tk))||(x.dates||[]).some(d=>d>=tk)));}
 // 빈 칸은 "＋ 새로" 하나로 (빈 칸이 없으면 안 보임)
-function stNewBtn(act,k){const e=slotDefs().find(s=>s.empty);return e?`<button class="emp new" data-act="${act}" data-id="${e.id}"${k?` data-k="${k}"`:''}><span class="si">${npi('plus',22)}</span><small>새로</small></button>`:'';}
+function stNewBtn(act,k){const e=slotDefs().find(s=>s.empty);return e?`<button class="emp new" data-act="${act}" data-id="${e.id}"${k?` data-k="${k}"`:''}><span class="si">${npi('plus',22)}</span><small>추가</small></button>`:'';}
 function openStampPick(k){
   if(stampsOn(k).length>=stampMax()){stampFull();return;}
   const d=parse(k);

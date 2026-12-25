@@ -10,7 +10,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  T('옛 가족 데이터로 가족 탭이 켜짐',await p0.evaluate(()=>!!document.getElementById('fgs')&&document.body.innerText.includes('엄마')));
  T('옛 데이터 오류 없음',p0.errs.length===0,p0.errs.join('|'));
  await p.click('#nav [data-tab="fam"]');await p.waitForTimeout(500);
- T('직접 만든 가족 카드에 ✏️',await p.evaluate(()=>document.querySelectorAll('.nc .mced').length===2));
+ T('가족 카드 2장 · 길게 누르면 고치기 (v0.260 연필은 뺌)',await p.evaluate(()=>document.querySelectorAll('.nc[data-hold="fam"]').length===2&&!document.querySelector('.nc .mced')));
  // 짧게 누르면 달력
  await p.evaluate(()=>document.querySelector('.nc[data-act="fam-mancal"][data-id="f2"]').click());await p.waitForTimeout(400);
  T('짧게 누르면 그 가족 달력',await p.evaluate(()=>document.getElementById('page').innerText.includes('동생 달력')&&!!document.querySelector('#page .cell')));
@@ -46,7 +46,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  await p.evaluate(()=>document.querySelector('[data-act="fe-save"]').click());await p.waitForTimeout(400);
  T('저장 후 패턴 반영',await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('eonjeswieo:v1'));const m=s.family.find(x=>x.id==='f2');return m.pat.length===9&&m.pat[0]==='휴';}));
  // 내 조 따라가기로 바꾸면 own 꺼짐
- await p.evaluate(()=>document.querySelector('.nc[data-id="f2"] .mced').click());await p.waitForTimeout(300);
+ {const q=await (await p.$('.nc[data-id="f2"]')).boundingBox();await p.mouse.move(q.x+20,q.y+q.height-12);await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();await p.waitForTimeout(400);}
  await p.evaluate(()=>document.querySelector('[data-act="fe-own"][data-v="0"]').click());await p.waitForTimeout(300);
  T('따라가기로 바꾸면 패턴 칸이 숨음',await p.evaluate(()=>document.querySelectorAll('#page .pgrid .pc').length===0));
  // 시간표 이름 누르면 달력

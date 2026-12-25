@@ -818,12 +818,12 @@ function vcMemoHtml(k){
     if(mine&&vcMemoEdit===m.id)return `<div class="mcard fam"><div class="mt2" style="width:100%"><input type="text" id="vcmedit" maxlength="200" value="${esc(m.text)}" style="width:100%"><div class="vcm-btns"><button class="btn sm ghost" data-act="vc-memo-cancel" data-k="${k}">취소</button><button class="btn sm" data-act="vc-memo-save" data-k="${k}" data-mid="${m.id}">저장</button></div></div></div>`;
     return `<div class="mcard fam${memCol(m)?' cl':''}${m.todo&&m.done?' done':''}"${memCol(m)?` style="--mc:${esc(memCol(m))}"`:''}>${HRT}<div class="mt2"><span class="tx">${linkify(m.text,{click:true,fam:m.by!==role()})}</span>${memoMeta(m)}</div>${mine?`<span class="vcm-act"><button data-act="vc-memo-edit" data-k="${k}" data-mid="${m.id}" aria-label="고치기">${npi('pencil',17)}</button><button data-act="vc-memo-del" data-k="${k}" data-mid="${m.id}" aria-label="지우기">${npi('trash-2',17)}</button></span>`:''}</div>`;
   }).join('');
-  return `<div class="sec-t vcmt">가족 메모<button class="mdet2 mplus" data-act="vc-memo-more" data-k="${k}" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button></div>${list}
-    <div class="vcmemo-bar"><input type="text" id="vcmemo" maxlength="200" placeholder="가족에게 남길 메모" enterkeyhint="send"><button class="send fam" data-act="vc-memo-send" data-k="${k}" aria-label="보내기">${ICON.send}</button><span class="flab">가족에게 남길 메모</span></div>
+  return `${list}
+    <div class="vcmemo-bar"><button class="mdet2 mplus" data-act="vc-memo-more" data-k="${k}" aria-label="자세히 쓰기"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button><input type="text" id="vcmemo" maxlength="200" placeholder="가족에게 남길 메모" enterkeyhint="send"><button class="send fam" data-act="vc-memo-send" data-k="${k}" aria-label="보내기">${ICON.send}</button><span class="flab">가족에게 남길 메모</span></div>
     ${famRemain()<=3?`<div class="usage-hint" style="margin-top:4px">${famRemTxt()} · 가족 모두에게 보이고 알림이 가요</div>`:''}`;
 }
 function vcGrid(p){
-  const sch=p.sch,y=vcY,m=vcM,first=new Date(y,m,1),lead=leadOf(first),days=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+days)/7),start=addDays(first,-lead),tk=fmt(new Date());
+  const sch=p.sch,y=vcY,m=vcM,first=new Date(y,m,1),lead=leadOf(first),rows=vcSel.on?Math.ceil((lead+new Date(y,m+1,0).getDate())/7):6,start=addDays(first,-lead),tk=fmt(new Date());   // v0.260 내 달력처럼 늘 6줄 (여러 날 요청을 고르는 중엔 아래 띠가 자리를 써서 그 달만큼만)
   let cells='';const mxl=memoLines();
   let wl0=null;
   for(let i=0;i<rows*7;i++){
@@ -918,7 +918,7 @@ function vcDayHtml(k){
     <div class="dsbody vrbody">
     <div class="sec shsec vcrq ${isOpen?'open':''}">${isOpen&&form?'<div class="sh-hd"><span>근무 바꿔 달라고 하기</span></div>':''}${card}</div>
     ${vcDayWx(p,k)}
-    <div class="sec vcm memsec">${vcMemoHtml(k)}</div></div>`;
+    <div class="sec vcm memsec" aria-label="가족 메모">${vcMemoHtml(k)}</div></div>`;
 }
 // v0.194 근무를 고를 때마다 "교육 → 주간으로 바꿔 달라고 할게요" 줄도 바꿈 (지금 근무와 같으면 숨김)
 function vcAskLine(chips){
