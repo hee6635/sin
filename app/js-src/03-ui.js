@@ -67,10 +67,22 @@ function hmPlay(root,sel,m){try{if(RMq())return;wPlay(root,m.__w);const c={},E='
     if(!nw&&y0!=null){const dy=y0-(e.getBoundingClientRect().top-rt);if(Math.abs(dy)>=4)e.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:320,easing:E,composite:'add'});}   /* 위 칸이 없어져 자리가 옮겨진 칸은 미끄러져 옴 */
     const a1=e.offsetHeight;if(Math.abs(a1-a0)<4||(nw&&a1<4)){e.style.overflow='';return;}   // 한 박자 뒤 다 그려진 높이로 (바로 재면 아직 덜 그려져 끝에 툭)
     const an=e.animate(nw?[{height:'0px',opacity:0},{height:a1+'px',opacity:1}]:[{height:a0+'px'},{height:a1+'px'}],{duration:320,easing:E});an.onfinish=an.oncancel=()=>{e.style.overflow='';};});});}catch(e){}}
+/* v0.254 되돌리기 버튼 (시안 design/undo/2-motion.mp4): 근무를 바꾸면 오른쪽에서 밀려 나오고 칠하기 버튼은 그만큼 가려짐 · 되돌리면 옆으로 나감. transform · clip-path 만 움직임 */
+function ubSnap(sh){const r=sh.querySelector('.ubrow');if(!r)return null;const u=r.querySelector('.ub');return {u:u&&u.offsetTop===r.firstElementChild.offsetTop?u:null,has:!!u,w:u?u.offsetWidth:0};}
+function ubPlay(sh,o){try{const r=sh.querySelector('.ubrow');if(!r||!o||RMq())return;let u=r.querySelector('.ub');if(!!u===o.has)return;
+  const pb=r.firstElementChild,inn=!!u,T={duration:inn?500:440,easing:'cubic-bezier(.3,.7,.1,1)'};if(!r.offsetWidth)return;
+  if(inn){const b=sh.querySelector('.tchip .orig');if(b)b.animate([{transform:'scale(.4)',opacity:0},{transform:'none',opacity:1}],{duration:300,easing:'cubic-bezier(.3,1.4,.5,1)'});
+    if(u.offsetTop!==pb.offsetTop){u.animate([{transform:'translateX(100%)',opacity:0},{transform:'none',opacity:1}],T);return;}}   // 글자가 커서 두 줄이 된 때
+  else{if(!o.u)return;u=o.u;u.removeAttribute('data-act');u.setAttribute('aria-hidden','true');u.inert=true;}
+  const w=inn?u.offsetWidth:o.w,g=w+8,full=r.offsetWidth;r.classList.add('mv');u.style.width=w+'px';pb.style.width=full+'px';if(!inn)r.appendChild(u);
+  const C=[{clipPath:'inset(0 0 0 0 round 16px)'},{clipPath:`inset(0 ${g}px 0 0 round 16px)`}],M=[{transform:`translateX(${g}px)`},{transform:'none'}],K=[{transform:'rotate(150deg)'},{transform:'none'}];
+  if(!inn){C.reverse();M.reverse();K.reverse();K[1]={transform:'rotate(-200deg)'};}
+  pb.animate(C,T);const v=u.querySelector('svg');if(v)v.animate(K,T);const a=u.animate(M,{...T,fill:'forwards'});
+  a.onfinish=a.oncancel=()=>{r.classList.remove('mv');pb.style.width='';if(inn){u.style.width='';a.onfinish=a.oncancel=null;a.cancel();}else u.remove();};}catch(e){}}
 function openSheet(html,full){
   const sh=$('#sheet'),sc=$('#scrim'),top=!!pageMode,was=sh.classList.contains('open'),dk=full?foldKey():null,wasF=was&&sh.classList.contains('fold');sh.classList.remove('closing');
   // v0.212 같은 날짜 창을 다시 그릴 때(근무 바꿈 · 메모 · 스티커 …) 카드 높이가 바뀌면 툭 말고 스르르
-  const rk=sheetMode+'|'+(dk||''),k0=(sh.dataset.rk||'').split('|')[1],same=was&&sh.dataset.rk===rk,h0=same?hmSnap(sh,'.dsbody>*'):null;
+  const rk=sheetMode+'|'+(dk||''),k0=(sh.dataset.rk||'').split('|')[1],same=was&&sh.dataset.rk===rk,h0=same?hmSnap(sh,'.dsbody>*'):null,ub0=same&&sh.querySelector('.shsec.open')?ubSnap(sh):null;
   sh.innerHTML=html;sh.dataset.rk=rk;
   if(dk){   // v0.247 날짜 판: 달력을 그 주로 접고 아래에서 올라옴 (뒤에 달력이 없으면 .ffree = 그냥 아래 판)
     const nw=!sh.classList.contains('fold');if(nw){sh.style.transition='none';sh.classList.remove('open');sh.classList.add('fold');}   // 새로 열 때는 화면 아래에서 시작
@@ -79,7 +91,7 @@ function openSheet(html,full){
     if(wasF&&!same&&k0)foldSwap(dk>k0?1:-1);
     clearTimeout(fdT);
   }else{if(fd||sh.classList.contains('fold')){sh.classList.remove('open');foldClose();if(fd)sh.classList.remove('fold');else foldEnd();}sc.classList.add('open');}
-  if(h0)hmPlay(sh,'.dsbody>*',h0);sh.classList.add('open');sh.classList.toggle('top',top);sc.classList.toggle('top',top);try{MO.pullable(sh,closeSheet);}catch(e){}}
+  if(ub0)ubPlay(sh,ub0);if(h0)hmPlay(sh,'.dsbody>*',h0);sh.classList.add('open');sh.classList.toggle('top',top);sc.classList.toggle('top',top);try{MO.pullable(sh,closeSheet);}catch(e){}}
 function closeSheet(){
   if(sheetKey){const m0=JSON.stringify(S.memos[sheetKey]||null);tidyMemos(sheetKey);if(JSON.stringify(S.memos[sheetKey]||null)!==m0)save();}
   const need=sheetKey&&dataRev!==renderRev;   // v0.200 바뀔 때마다 이미 달력을 다시 그려 둠 → 닫을 때는 바뀐 게 남아 있을 때만

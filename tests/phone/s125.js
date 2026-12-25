@@ -1,0 +1,22 @@
+// v0.254: 날짜 창 되돌리기 버튼 — 근무를 바꾸면 옆에서 나오고 · 되돌리기나 "원래" 동그라미를 누르면 옆으로 사라짐
+const {chromium,boot,mkT,base}=require('./lib.js');
+(async()=>{const T=mkT();const b=await chromium.launch();const K='2026-10-13';
+ const run=async(n,o,st={})=>{const p=await boot(b,{...base,...st},{...o,fold:true});await p.evaluate(k=>__wx.openDay(k),K);await p.waitForTimeout(700);await p.evaluate(()=>{if(!document.querySelector('#sheet .shsec.open'))document.querySelector('#sheet [data-act="shift-tog"]').click();});await p.waitForTimeout(700);
+  const q=()=>p.evaluate(()=>{const r=document.querySelector('#sheet .ubrow'),u=r&&r.querySelector('.ub'),pb=r&&r.querySelector('.paint-btn:not(.ub)'),R=e=>{const b=e.getBoundingClientRect();return [b.left,b.right,b.top].map(Math.round);};return {row:r&&R(r),ub:u&&R(u),pb:pb&&R(pb),mv:r&&r.classList.contains('mv'),over:pb?pb.scrollWidth-pb.clientWidth:0};});
+  const chip=s=>p.evaluate(s=>[...document.querySelectorAll('#sheet .tchip[data-act="setshift"]')].find(s==='orig'?e=>e.querySelector('.orig'):e=>!e.classList.contains('on')&&!e.querySelector('.orig')).click(),s);
+  let r=await q();T(n+': 바꾸기 전엔 버튼 없음 · 칠하기가 한 줄 전체',r.row&&!r.ub&&r.pb[1]===r.row[1],JSON.stringify(r));
+  const h0=await p.evaluate(()=>document.querySelector('#sheet .sh-card').offsetHeight);
+  await chip('x');const f=[];for(let i=0;i<5;i++){f.push(await q());await p.waitForTimeout(40);}await p.waitForTimeout(700);r=await q();
+  if(!o.rm)T(n+': 바꾸면 오른쪽에서 밀려 나옴',f[0].mv&&f[0].ub&&f[0].ub[0]>r.ub[0]+10&&f[0].pb[0]===r.pb[0],JSON.stringify([f.map(x=>x.ub&&x.ub[0]),r]));
+  T(n+': 다 나오면 두 버튼이 나란히 · 줄 안에 · 글자 안 잘림',r.ub&&!r.mv&&r.ub[1]===r.row[1]&&r.ub[2]===r.pb[2]&&r.ub[0]-r.pb[1]===8&&r.over<=1&&!/원래 근무:/.test(await p.evaluate(()=>document.querySelector('#sheet').innerText)),JSON.stringify(r));
+  T(n+': 창 높이 그대로',(h1=>Math.abs(h1-h0)<=2)(await p.evaluate(()=>document.querySelector('#sheet .sh-card').offsetHeight)),JSON.stringify([h0,await p.evaluate(()=>[document.querySelector('#sheet .sh-card').offsetHeight,document.querySelector('#sheet .tchips').offsetHeight,document.querySelector('#sheet .ubrow').offsetHeight,document.querySelector('#sheet .tchips').className])]));
+  const og=await p.evaluate(()=>{const e=document.querySelector('#sheet .tchip .orig'),a=e.getBoundingClientRect(),c=e.closest('.tchip').querySelector('.badge').getBoundingClientRect();return [a.left-c.right,a.left-c.left,a.bottom-c.top];});
+  T(n+': "원래" 딱지가 동그라미에 붙음',og[0]<0&&og[1]>0&&og[2]>0,JSON.stringify(og));
+  await p.evaluate(()=>document.querySelector('#sheet .ub').click());await p.waitForTimeout(60);const g=await q();await p.waitForTimeout(700);r=await q();
+  T(n+': 되돌리기 → 나가는 중엔 보이고 끝나면 없음 · 원래 근무',(o.rm||g.mv&&g.ub)&&!r.ub&&!r.mv&&r.pb[1]===r.row[1]&&!(await p.evaluate(k=>__wx.S.overrides[k],K)),JSON.stringify([g,r]));
+  await chip('x');await p.waitForTimeout(700);await chip('orig');await p.waitForTimeout(700);r=await q();T(n+': "원래" 동그라미를 눌러도 사라짐',!r.ub&&!(await p.evaluate(k=>__wx.S.overrides[k],K)),JSON.stringify(r));
+  await chip('x');await p.waitForTimeout(80);await p.evaluate(()=>document.querySelector('#sheet .ub').click());await p.waitForTimeout(80);await chip('x');await p.waitForTimeout(800);r=await q();T(n+': 빠르게 연달아 눌러도 제자리',r.ub&&!r.mv&&r.ub[1]===r.row[1]&&await p.evaluate(()=>document.querySelectorAll('#sheet .ub').length)===1,JSON.stringify(r));
+  await p.evaluate(()=>__wx.openDay('2026-10-14'));await p.waitForTimeout(700);await p.evaluate(k=>__wx.openDay(k),K);await p.waitForTimeout(30);r=await q();T(n+': 이미 바꾼 날을 열면 처음부터 보임 (움직임 없음)',r.ub&&!r.mv,JSON.stringify(r));
+  await p.waitForTimeout(500);await p.screenshot({path:`/tmp/s125_${n}.png`});T(n+': 오류 없음',!p.errs.length,JSON.stringify(p.errs));await p.close();};
+ await Promise.all([run('390',{w:390}),run('344',{w:344,h:640}),run('707',{w:707,h:823}),run('360어둡게',{w:360},{theme:'dark'}),run('모션끔',{w:390,rm:true})]);
+ await b.close();T.sum();})();

@@ -780,15 +780,14 @@ function dayHtml(k){
   }else{
     const famOthers=visibleMemos(k).filter(m=>m.shared&&m.by!=='host');
     const warn=famOthers.length?`<div class="family-warning-box" style="border-color:var(--fam);background:var(--fam-bg)"><b style="color:var(--fam)">♥ 가족 메모가 있는 날이에요</b><p>"${esc(firstLine(famOthers[0].text))}"</p></div>`:'';
-    const quick=S.types.slice(0,quickN());if(!quick.some(x=>x.k===c)&&S.types.some(x=>x.k===c))quick.push(typeOf(c));
+    const quick=S.types.slice(0,quickN());if(!quick.some(x=>x.k===c)&&S.types.some(x=>x.k===c))quick.push(typeOf(c));if(ov&&!quick.some(x=>x.k===base)&&S.types.some(x=>x.k===base))quick.push(typeOf(base));   /* 원래 근무도 늘 보이게 ("원래" 딱지) */
     const shiftBtns=quick.map(x=>`<button class="tchip ${c===x.k?'on':''}" data-act="setshift" data-s="${esc(x.k)}">
         ${badge(x.k,'tc')}<small>${esc(x.name)}</small>${ov&&x.k===base?'<i class="orig">원래</i>':''}</button>`).join('');
     topPart=persOn(k)?'':`
       <div class="sec shsec${shiftOpenNow()?' open':''}">
         <div class="sh-body"><div class="sh-card">
         ${(()=>{const ot=otChip(k,c),mo=S.types.length>quick.length,n=quick.length+(ot?1:0)+(mo?1:0);return `<div class="tchips ${tgc(n)}">${shiftBtns}${ot}${mo?`<button class="tchip add" data-act="type-more"><span class="badge tc add">${npi('plus',20)}</span><small>더보기</small></button>`:''}</div>`;})()}
-        ${ov?`<div class="hint" style="margin:6px 0 0">원래 근무: ${esc(shiftLabel(base))} · <a data-act="resetshift">되돌리기</a></div>`:''}
-        <button class="paint-btn" data-act="paint-open" data-k="${esc(c)}">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>
+        <div class="ubrow${ov?' on':''}"><button class="paint-btn" data-act="paint-open" data-k="${esc(c)}">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>${ov?`<button class="paint-btn ub" data-act="resetshift" aria-label="원래 근무(${esc(shiftLabel(base))})로 되돌리기">${npi('rotate-ccw',17)}<b>되돌리기</b></button>`:''}</div>
         </div></div>
       </div>${openReqs.length?`${reqHtml}`:''}`;
     topPart+=``;   /* v0.176 가족 메모 띠(warn) 뺌 — 아래 메모 목록에 같은 메모가 "아내" 표시로 있음 (\x01 = 위 · 아래 나눔 표시는 그대로) */

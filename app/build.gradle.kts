@@ -13,8 +13,8 @@ android {
         applicationId = "com.eonjeswieo.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 267
-        versionName = "0.253"
+        versionCode = 268
+        versionName = "0.254"
     }
 
     signingConfigs {

@@ -1181,7 +1181,7 @@ a.lnk{cursor:pointer;-webkit-tap-highlight-color:transparent}a.lnk:active{opacit
 @media (min-width:600px){.dn .hn,.hnb{font-size:12px}.hnb{height:15px;line-height:14px}}
 /* 날짜 화면 근무 칩: 바꾼 날만 원래 근무에 작은 표시 */
 .tchip{position:relative}
-.tchip .orig{position:absolute;top:-5px;right:-3px;font-style:normal;font-size:9.5px;font-weight:800;line-height:15px;padding:0 4px;border-radius:7px;background:var(--fg);color:var(--bg)}
+.tchip .orig{position:absolute;top:-5px;left:calc(50% + 6px);white-space:nowrap;font-style:normal;font-size:9.5px;font-weight:800;line-height:15px;padding:0 4px;border-radius:7px;background:var(--fg);color:var(--bg)}
 /* 가족 동그라미 사진 */
 .nwho i,.fn i,.fav i{overflow:hidden}
 .nwho i img,.fn i img,.fav i img{width:100%;height:100%;object-fit:cover;display:block}
@@ -2267,3 +2267,5 @@ html[data-theme="dark"] .bpi{filter:brightness(1.18)}
 #pop.pi-pop.onb{background:color-mix(in srgb,var(--pi-wall) 66%,#000)}   /* 포스트잇 쓸 때 벽의 다른 메모가 버튼 사이로 비치지 않게 */
 .chips.wd7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.np .chips.wd7 button{padding:8px 0}   /* 요일 7개는 늘 한 줄 */
 @media (max-width:359px){.np .prow.pcol .tdc-row{flex-wrap:nowrap;gap:0;justify-content:space-between}#pop .ftcs{flex-wrap:nowrap;gap:0;justify-content:space-between}.np .npseg:not(.sm):not(.sm5) button{flex:1 1 auto;padding:0 6px;font-size:14px;white-space:nowrap}}   /* 아주 좁은 폰(폴드 접은 화면): 하나만 다음 줄로 떨어지지 않게 */
+.ubrow i{line-height:1}.ubrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;position:relative}.ubrow .paint-btn{margin-top:0;width:auto;white-space:nowrap;flex:1.4 1 auto}.ubrow .paint-btn.ub{flex:1 1 auto;justify-content:center;background:var(--surface);color:var(--fg)}.ubrow .ub svg{color:var(--muted)}.ubrow.on:not(.mv) i{display:none}
+.ubrow.mv{overflow:hidden;border-radius:16px}.ubrow.mv .paint-btn{flex:none}.ubrow.mv .ub{position:absolute;right:0;top:0;height:100%}   /* 되돌리기가 나오고 들어가는 동안 */
