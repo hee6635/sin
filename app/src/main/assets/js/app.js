@@ -3814,7 +3814,8 @@ function openFtEdit(tgt,key,after,m){
 function ftPull(){const d=ftDraft;if(!d)return;const n=$('#ftName'),a=$('#ftAb');if(n)d.name=n.value.trim().slice(0,10);if(a)d.ab=[...a.value.trim()].slice(0,2).join('');}
 // 그림을 고르는 중이면 그 그림 · 아니면 달력 글자 (저장 전이라 S.shiftPic 말고 이 창에서 고른 값으로)
 function ftPreview(){
-  const d=ftDraft,pc=picTint(typePicOn('ft'),d);if(pc)return `<span id="ftPrev" class="badge pic${d.rest?' r':''}">${picImg(pc)}</span>`;
+  const d=ftDraft,pc=picTint(typePicOn('ft'),d);const bg=d.rest?'':d.color;if(pc)return pvCell('ftPrev',bg,`<span class="badge pic">${picImg(pc)}</span>`);
+  if(pvAsCell()){const ab=ftAb(d);return pvCell('ftPrev',bg,`<span class="badge ${d.rest?'r':'c'}${[...ab].length>1?' two':''}"${bg?` style="--tb:${bg}"`:''}>${esc(ab)}</span>`);}
   return ftBadge({name:d.name,ab:d.ab,rest:d.rest,color:d.color},'nopic').replace('<span ','<span id="ftPrev" ');
 }
 function renderFtEdit(){
@@ -3823,7 +3824,7 @@ function renderFtEdit(){
   const tm=d.rest?'':(()=>{let mm=tm2m(d.e)-tm2m(d.s);if(mm<=0)mm+=1440;return `<div class="hint" style="padding:2px 16px 6px;text-align:center">총 <b>${Math.round(mm/6)/10}시간</b></div>`;})();
   openPop(`<div class="mh">${d.m&&d.m.name?esc(d.m.name)+' · ':''}일정 종류<b>${d.isNew?'새 종류':esc(d.name||'종류')}</b></div>
     <div class="mi"><div class="pl2" style="flex:none;width:68px">이름</div><input type="text" id="ftName" value="${esc(d.name)}" maxlength="10" placeholder="예: 유치원 · 방과후 · 회사"></div>
-    <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:10px">${ftPreview()}</span></div>
+    <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:auto">${ftPreview()}</span></div>
     <div class="mi np"><div class="pl2" style="flex:none;width:68px">모양</div>${spSeg('type-sp',typeSp('ft'))}</div><div class="picw ftpw">${typePicRow('ft')}</div>
     <div class="mi np"><div class="npseg" style="flex:1"><button class="${!d.rest?'on':''}" data-act="ft-rest" data-v="0">가는 날</button><button class="${d.rest?'on':''}" data-act="ft-rest" data-v="1">쉬는 날</button></div></div>
     ${d.rest?'':`<div class="mi"><div class="pl2" style="flex:none;width:68px">시간</div>${tpick('ftS',d.s)}<span class="tsep">→</span>${tpick('ftE',d.e)}</div>${tm}
@@ -5038,11 +5039,15 @@ function filterTypePick(q){
 }
 // 근무 종류 고치기를 여는 값 (어디서 열어도 같은 것 · 무급 · 그림도 그대로)
 const typeDraftOf=x=>({isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest:!!x.rest,unpaid:!!x.unpaid,pic:x.pic||'',pcol:x.pcol||0});
+// v0.259 미리보기 = 달력 칸 모양: 그림이거나 칸 채우기 달력이면 바탕색까지 칠해서 보여 줌 (동그라미 + 글자는 동그라미가 곧 바탕색)
+const pvAsCell=pc=>!!pc||S.calLook==='fill';
+const pvCell=(id,bg,inner)=>`<span id="${id}" class="pvcell"${bg?` style="--pb:${bg}"`:''}><i>${new Date().getDate()}</i>${inner}</span>`;
 function typePreview(){
   const t=typeDraft,c=tColors(t),k=t.k||'?';
   if(t.k===NONE_K)return `<span id="tdPrev" class="badge r big nonb ph">없음</span>`;
-  const pc=picTint(typePicOn(),t);if(pc)return `<span id="tdPrev" class="badge pic big">${picImg(pc)}</span>`;
+  const pc=picTint(typePicOn(),t);if(pc)return pvCell('tdPrev',c&&c.bg,`<span class="badge pic">${picImg(pc)}</span>`);
   const tw=k.length>2?' two three':'';
+  if(pvAsCell())return pvCell('tdPrev',c&&c.bg,`<span class="badge ${c?'c':'r'}${tw}"${c?` style="--tb:${c.bg}"`:''}>${esc(k)}</span>`);
   return c?`<span id="tdPrev" class="badge c big${tw}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`:`<span id="tdPrev" class="badge r big${tw}">${esc(k)}</span>`;
 }
 // v0.256 근무 표시(글자 · 그림)를 이 창에서도 고름: 확인을 눌러야 달력 전체에 적용 · 그림이면 아래로 그림 줄이 펼쳐짐
@@ -5061,7 +5066,8 @@ function slotTog(w,html){
 function typeRowsFit(root){(root||document).querySelectorAll('.picrow,.pcrow').forEach(r=>{const b=r.querySelector('.on');if(b&&b.offsetLeft+b.offsetWidth>r.clientWidth)r.scrollLeft=b.offsetLeft-r.clientWidth/2+30;});}   // 고른 것이 보이게
 // 위 미리보기: 같은 그림이면 색만 · 아니면 새로 톡
 function typePrevSync(pop,w){
-  const id=w==='ft'?'#ftPrev':'#tdPrev',pv=$(id);if(!pv)return;const h=w==='ft'?ftPreview():typePreview();if(pv.outerHTML===h)return;pv.outerHTML=h;
+  const id=w==='ft'?'#ftPrev':'#tdPrev',pv=$(id);if(!pv)return;const h=w==='ft'?ftPreview():typePreview();if(pv.outerHTML===h)return;const b0=getComputedStyle(pv).backgroundColor;pv.outerHTML=h;
+  if(!pop&&!RMq()){const n=$(id),b1=getComputedStyle(n).backgroundColor;if(b1!==b0)n.animate([{backgroundColor:b0},{backgroundColor:b1}],{duration:260,easing:'ease-out'});}   // 바탕색은 스르르
   if(pop&&!RMq())$(id).animate([{transform:'scale(.7)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'none'}],{duration:320,easing:'ease-out'});
 }
 const typeColLbl=w=>{const l=$(w==='ft'?'#ftCl':'#tdCl');if(l)l.textContent=typePicOn(w)?'바탕색':'색';};
@@ -5078,6 +5084,8 @@ function typePicMark(pop,at){
   if(!on||!w.querySelector('.pcrow'))slotTog(w,typeColRow(at));
   else{w.querySelectorAll('.pcrow button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(t.pcol||0)));w.querySelector('.bpi').setAttribute('src',`shift/${on}.png`);}
 }
+// 바탕색을 골랐을 때: 창을 새로 그리지 않고 고른 칸 · 미리보기만
+function typeBgPick(v,w){pwD(w).color=v;pwAll(w,w==='ft'?'.ftc':'.pal button').forEach(b=>b.classList.toggle('on',(w==='ft'?b.dataset.v:b.dataset.c)===v));typePrevSync(false,w);}
 // 이름 · 글자를 치면 맞는 그림이 바로
 const pwCh=w=>w==='ft'?ftAb(ftDraft):typeDraft.k||'가';   // "글자" 칸에 보이는 글자
 function typePicSync(w){const r=pw$(w,'.picrow'),a=r&&r.querySelector('.on'),v0=a?a.dataset.v:'';if(r&&(v0==='-'?'':v0)!==typePicOn(w)){r.outerHTML=typePicTiles(w);typeRowsFit(pw$(w,'.picw'));typePicMark(false,w);}else{typePrevSync(false,w);const g=r&&r.querySelector('[data-v="-"] b');if(g)g.textContent=pwCh(w);}}
@@ -5104,7 +5112,7 @@ function openTypeEdit(){
       <b style="flex:1;text-align:center">${t.isNew?'새 근무 종류':'근무 종류 편집'}</b>
       <button class="ib ok" data-act="type-save">확인</button>
     </div>
-    <div style="display:flex;justify-content:center;padding:6px 0 16px">${typePreview()}</div>
+    <div class="tdpw">${typePreview()}</div>
     <div class="row">
       <div style="width:90px"><div class="lbl" style="margin-top:0">달력 글자</div><input type="text" id="tdK" value="${t.k===NONE_K?'':esc(t.k)}" maxlength="3" placeholder="${t.k===NONE_K?'없음':'예: 연'}" ${BUILTIN.includes(t.orig)||t.orig===NONE_K?'disabled':''}></div>
       <div class="grow"><div class="lbl" style="margin-top:0">이름</div><input type="text" id="tdName" value="${esc(t.name)}" maxlength="12" placeholder="예: 연차"></div>
@@ -7712,7 +7720,7 @@ document.addEventListener('click',e=>{
       m._ed=m.eras.findIndex(e=>e.from===from);closePop();famReRender();toast(`${+from.slice(5,7)}월 ${+from.slice(8)}일부터 쓸 일정이에요 · 종류 · 시간 · 위치를 고쳐 주세요`);break;}
     case 'fe-era-del':{const m=famDraft,i=famEdIdx(m);if(i<0)break;if(!confirm('이 구간을 지울까요? (그 날짜들은 앞 구간 일정으로 돌아가요)'))break;m.eras.splice(i,1);if(!m.eras.length)delete m.eras;m._ed=-1;famReRender();break;}
     case 'ft-rest':ftPull();ftDraft.rest=t.dataset.v==='1';renderFtEdit();break;
-    case 'ft-col':ftPull();ftDraft.color=t.dataset.v;renderFtEdit();break;
+    case 'ft-col':if(ftDraft)typeBgPick(t.dataset.v,'ft');break;
     case 'ft-save':ftSave();break;
     case 'ft-del':ftDel();break;
     case 'fe-save':{
@@ -7981,7 +7989,7 @@ document.addEventListener('click',e=>{
     case 'type-new':typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};sheetSwap(1,openTypeEdit);break;
     case 'type-new-page':typeReturn='page';typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};openTypeEdit();break;
     case 'type-edit-page':{typeReturn='page';const x=typeOf(t.dataset.s);typeDraft=typeDraftOf(x);openTypeEdit();break;}
-    case 'type-color':if(typeDraft){typeDraft.color=t.dataset.c;openTypeEdit();}break;
+    case 'type-color':if(typeDraft)typeBgPick(t.dataset.c);break;
     case 'type-pic':{const w=pwOf(t),d=pwD(w);if(d){const g=picGuess(d.k,d.name),v=t.dataset.v;d.pic=v===g||(v==='-'&&!g)?'':v;typePicMark(true,w);}break;}
     case 'type-pcol':{const w=pwOf(t),d=pwD(w);if(d){d.pcol=+t.dataset.v||0;typePicMark(true,w);}break;}
     case 'type-sp':typeSpSet(t.dataset.v==='1',pwOf(t));break;

@@ -1060,11 +1060,15 @@ function filterTypePick(q){
 }
 // 근무 종류 고치기를 여는 값 (어디서 열어도 같은 것 · 무급 · 그림도 그대로)
 const typeDraftOf=x=>({isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest:!!x.rest,unpaid:!!x.unpaid,pic:x.pic||'',pcol:x.pcol||0});
+// v0.259 미리보기 = 달력 칸 모양: 그림이거나 칸 채우기 달력이면 바탕색까지 칠해서 보여 줌 (동그라미 + 글자는 동그라미가 곧 바탕색)
+const pvAsCell=pc=>!!pc||S.calLook==='fill';
+const pvCell=(id,bg,inner)=>`<span id="${id}" class="pvcell"${bg?` style="--pb:${bg}"`:''}><i>${new Date().getDate()}</i>${inner}</span>`;
 function typePreview(){
   const t=typeDraft,c=tColors(t),k=t.k||'?';
   if(t.k===NONE_K)return `<span id="tdPrev" class="badge r big nonb ph">없음</span>`;
-  const pc=picTint(typePicOn(),t);if(pc)return `<span id="tdPrev" class="badge pic big">${picImg(pc)}</span>`;
+  const pc=picTint(typePicOn(),t);if(pc)return pvCell('tdPrev',c&&c.bg,`<span class="badge pic">${picImg(pc)}</span>`);
   const tw=k.length>2?' two three':'';
+  if(pvAsCell())return pvCell('tdPrev',c&&c.bg,`<span class="badge ${c?'c':'r'}${tw}"${c?` style="--tb:${c.bg}"`:''}>${esc(k)}</span>`);
   return c?`<span id="tdPrev" class="badge c big${tw}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`:`<span id="tdPrev" class="badge r big${tw}">${esc(k)}</span>`;
 }
 // v0.256 근무 표시(글자 · 그림)를 이 창에서도 고름: 확인을 눌러야 달력 전체에 적용 · 그림이면 아래로 그림 줄이 펼쳐짐
@@ -1083,7 +1087,8 @@ function slotTog(w,html){
 function typeRowsFit(root){(root||document).querySelectorAll('.picrow,.pcrow').forEach(r=>{const b=r.querySelector('.on');if(b&&b.offsetLeft+b.offsetWidth>r.clientWidth)r.scrollLeft=b.offsetLeft-r.clientWidth/2+30;});}   // 고른 것이 보이게
 // 위 미리보기: 같은 그림이면 색만 · 아니면 새로 톡
 function typePrevSync(pop,w){
-  const id=w==='ft'?'#ftPrev':'#tdPrev',pv=$(id);if(!pv)return;const h=w==='ft'?ftPreview():typePreview();if(pv.outerHTML===h)return;pv.outerHTML=h;
+  const id=w==='ft'?'#ftPrev':'#tdPrev',pv=$(id);if(!pv)return;const h=w==='ft'?ftPreview():typePreview();if(pv.outerHTML===h)return;const b0=getComputedStyle(pv).backgroundColor;pv.outerHTML=h;
+  if(!pop&&!RMq()){const n=$(id),b1=getComputedStyle(n).backgroundColor;if(b1!==b0)n.animate([{backgroundColor:b0},{backgroundColor:b1}],{duration:260,easing:'ease-out'});}   // 바탕색은 스르르
   if(pop&&!RMq())$(id).animate([{transform:'scale(.7)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'none'}],{duration:320,easing:'ease-out'});
 }
 const typeColLbl=w=>{const l=$(w==='ft'?'#ftCl':'#tdCl');if(l)l.textContent=typePicOn(w)?'바탕색':'색';};
@@ -1100,6 +1105,8 @@ function typePicMark(pop,at){
   if(!on||!w.querySelector('.pcrow'))slotTog(w,typeColRow(at));
   else{w.querySelectorAll('.pcrow button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(t.pcol||0)));w.querySelector('.bpi').setAttribute('src',`shift/${on}.png`);}
 }
+// 바탕색을 골랐을 때: 창을 새로 그리지 않고 고른 칸 · 미리보기만
+function typeBgPick(v,w){pwD(w).color=v;pwAll(w,w==='ft'?'.ftc':'.pal button').forEach(b=>b.classList.toggle('on',(w==='ft'?b.dataset.v:b.dataset.c)===v));typePrevSync(false,w);}
 // 이름 · 글자를 치면 맞는 그림이 바로
 const pwCh=w=>w==='ft'?ftAb(ftDraft):typeDraft.k||'가';   // "글자" 칸에 보이는 글자
 function typePicSync(w){const r=pw$(w,'.picrow'),a=r&&r.querySelector('.on'),v0=a?a.dataset.v:'';if(r&&(v0==='-'?'':v0)!==typePicOn(w)){r.outerHTML=typePicTiles(w);typeRowsFit(pw$(w,'.picw'));typePicMark(false,w);}else{typePrevSync(false,w);const g=r&&r.querySelector('[data-v="-"] b');if(g)g.textContent=pwCh(w);}}
@@ -1126,7 +1133,7 @@ function openTypeEdit(){
       <b style="flex:1;text-align:center">${t.isNew?'새 근무 종류':'근무 종류 편집'}</b>
       <button class="ib ok" data-act="type-save">확인</button>
     </div>
-    <div style="display:flex;justify-content:center;padding:6px 0 16px">${typePreview()}</div>
+    <div class="tdpw">${typePreview()}</div>
     <div class="row">
       <div style="width:90px"><div class="lbl" style="margin-top:0">달력 글자</div><input type="text" id="tdK" value="${t.k===NONE_K?'':esc(t.k)}" maxlength="3" placeholder="${t.k===NONE_K?'없음':'예: 연'}" ${BUILTIN.includes(t.orig)||t.orig===NONE_K?'disabled':''}></div>
       <div class="grow"><div class="lbl" style="margin-top:0">이름</div><input type="text" id="tdName" value="${esc(t.name)}" maxlength="12" placeholder="예: 연차"></div>

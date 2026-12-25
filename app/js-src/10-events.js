@@ -249,7 +249,7 @@ document.addEventListener('click',e=>{
       m._ed=m.eras.findIndex(e=>e.from===from);closePop();famReRender();toast(`${+from.slice(5,7)}월 ${+from.slice(8)}일부터 쓸 일정이에요 · 종류 · 시간 · 위치를 고쳐 주세요`);break;}
     case 'fe-era-del':{const m=famDraft,i=famEdIdx(m);if(i<0)break;if(!confirm('이 구간을 지울까요? (그 날짜들은 앞 구간 일정으로 돌아가요)'))break;m.eras.splice(i,1);if(!m.eras.length)delete m.eras;m._ed=-1;famReRender();break;}
     case 'ft-rest':ftPull();ftDraft.rest=t.dataset.v==='1';renderFtEdit();break;
-    case 'ft-col':ftPull();ftDraft.color=t.dataset.v;renderFtEdit();break;
+    case 'ft-col':if(ftDraft)typeBgPick(t.dataset.v,'ft');break;
     case 'ft-save':ftSave();break;
     case 'ft-del':ftDel();break;
     case 'fe-save':{
@@ -518,7 +518,7 @@ document.addEventListener('click',e=>{
     case 'type-new':typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};sheetSwap(1,openTypeEdit);break;
     case 'type-new-page':typeReturn='page';typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};openTypeEdit();break;
     case 'type-edit-page':{typeReturn='page';const x=typeOf(t.dataset.s);typeDraft=typeDraftOf(x);openTypeEdit();break;}
-    case 'type-color':if(typeDraft){typeDraft.color=t.dataset.c;openTypeEdit();}break;
+    case 'type-color':if(typeDraft)typeBgPick(t.dataset.c);break;
     case 'type-pic':{const w=pwOf(t),d=pwD(w);if(d){const g=picGuess(d.k,d.name),v=t.dataset.v;d.pic=v===g||(v==='-'&&!g)?'':v;typePicMark(true,w);}break;}
     case 'type-pcol':{const w=pwOf(t),d=pwD(w);if(d){d.pcol=+t.dataset.v||0;typePicMark(true,w);}break;}
     case 'type-sp':typeSpSet(t.dataset.v==='1',pwOf(t));break;

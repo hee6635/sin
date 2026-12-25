@@ -533,7 +533,8 @@ function openFtEdit(tgt,key,after,m){
 function ftPull(){const d=ftDraft;if(!d)return;const n=$('#ftName'),a=$('#ftAb');if(n)d.name=n.value.trim().slice(0,10);if(a)d.ab=[...a.value.trim()].slice(0,2).join('');}
 // 그림을 고르는 중이면 그 그림 · 아니면 달력 글자 (저장 전이라 S.shiftPic 말고 이 창에서 고른 값으로)
 function ftPreview(){
-  const d=ftDraft,pc=picTint(typePicOn('ft'),d);if(pc)return `<span id="ftPrev" class="badge pic${d.rest?' r':''}">${picImg(pc)}</span>`;
+  const d=ftDraft,pc=picTint(typePicOn('ft'),d);const bg=d.rest?'':d.color;if(pc)return pvCell('ftPrev',bg,`<span class="badge pic">${picImg(pc)}</span>`);
+  if(pvAsCell()){const ab=ftAb(d);return pvCell('ftPrev',bg,`<span class="badge ${d.rest?'r':'c'}${[...ab].length>1?' two':''}"${bg?` style="--tb:${bg}"`:''}>${esc(ab)}</span>`);}
   return ftBadge({name:d.name,ab:d.ab,rest:d.rest,color:d.color},'nopic').replace('<span ','<span id="ftPrev" ');
 }
 function renderFtEdit(){
@@ -542,7 +543,7 @@ function renderFtEdit(){
   const tm=d.rest?'':(()=>{let mm=tm2m(d.e)-tm2m(d.s);if(mm<=0)mm+=1440;return `<div class="hint" style="padding:2px 16px 6px;text-align:center">총 <b>${Math.round(mm/6)/10}시간</b></div>`;})();
   openPop(`<div class="mh">${d.m&&d.m.name?esc(d.m.name)+' · ':''}일정 종류<b>${d.isNew?'새 종류':esc(d.name||'종류')}</b></div>
     <div class="mi"><div class="pl2" style="flex:none;width:68px">이름</div><input type="text" id="ftName" value="${esc(d.name)}" maxlength="10" placeholder="예: 유치원 · 방과후 · 회사"></div>
-    <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:10px">${ftPreview()}</span></div>
+    <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:auto">${ftPreview()}</span></div>
     <div class="mi np"><div class="pl2" style="flex:none;width:68px">모양</div>${spSeg('type-sp',typeSp('ft'))}</div><div class="picw ftpw">${typePicRow('ft')}</div>
     <div class="mi np"><div class="npseg" style="flex:1"><button class="${!d.rest?'on':''}" data-act="ft-rest" data-v="0">가는 날</button><button class="${d.rest?'on':''}" data-act="ft-rest" data-v="1">쉬는 날</button></div></div>
     ${d.rest?'':`<div class="mi"><div class="pl2" style="flex:none;width:68px">시간</div>${tpick('ftS',d.s)}<span class="tsep">→</span>${tpick('ftE',d.e)}</div>${tm}

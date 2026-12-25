@@ -1373,8 +1373,8 @@ html[data-cal="fill"] .cell.today{background:transparent}
 html:not([data-cal="fill"]) .cell.today{background:transparent!important}   /* v0.152 동그라미 모양: 오늘은 테두리만 (바탕색이 메모 색을 가려서) */
 html[data-cal="fill"] .cell.today .dn{padding-left:5px;padding-top:0}   /* 오늘도 일반 날과 같은 자리 */
 /* 오늘 숫자는 일반 날과 똑같이(알약 · 색 없음): 오늘 표시는 칸 바탕 + 아래 그림자 + 오른쪽 띠가 맡음 */
-html[data-cal="fill"]{--cbm:26%}html[data-cal="fill"][data-theme="dark"]{--cbm:44%}
-@media (prefers-color-scheme:dark){html[data-cal="fill"]:not([data-theme="light"]){--cbm:44%}}
+html{--cbm:26%}html[data-theme="dark"]{--cbm:44%}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--cbm:44%}}
 html[data-cal="fill"] .cell[style*="--cb"]{background:color-mix(in srgb,var(--cb) var(--cbm),var(--bg))}
 html[data-cal="fill"] .cell.out{background:color-mix(in srgb,#8a919a 4%,var(--bg))}html[data-cal="fill"] .cell.out[style*="--cb"]{background:color-mix(in srgb,var(--cb) 12%,color-mix(in srgb,#8a919a 4%,var(--bg)))}   /* 앞뒤 달: 아주 연한 회색 바탕(휴무 칸도) → 31일 휴무 · 1일 휴무가 둘 다 흰색이라 헷갈리던 것 */
 html[data-cal="fill"] .band{display:none}
@@ -1390,9 +1390,9 @@ html[data-cal="fill"][data-theme="dark"]{--hol-bg:#3a2429;--holx:#e49aaa}
 :root[data-theme="dark"]{--restx:#ec8fa2}
 /* v0.97 배경 "또렷하게": 파스텔 대신 진하게 — 근무 칸 색 · 글자 굵기 · 휴 빨강 · 칸 테두리 (글자 대비 4.5:1 이상) */
 :root[data-bg="vivid"]{--bg:#ffffff;--fg:#0f1215;--muted:#4e555e;--line:#c9ced5;--restx:#c8102e;--rest:#c8102e}
-html[data-bg="vivid"][data-cal="fill"]{--cbm:58%}
+html[data-bg="vivid"]{--cbm:58%}
 html[data-bg="vivid"] .bwrap .badge.r{font-weight:800;opacity:1}
-html[data-bg="vivid"][data-cal="fill"] .bwrap .badge.c{color:color-mix(in srgb,var(--tb) 22%,#000);font-weight:800}
+html[data-bg="vivid"][data-cal="fill"] .bwrap .badge.c,html[data-bg="vivid"] .pvcell .badge.c{color:color-mix(in srgb,var(--tb) 22%,#000);font-weight:800}
 html[data-bg="vivid"] .bwrap .badge.c{font-weight:800}
 html[data-bg="vivid"]:not([data-cal="fill"]) .bwrap .badge.c{filter:saturate(1.8) brightness(.9);color:#fff;text-shadow:0 0 1px rgba(0,0,0,.35)}   /* 동그라미: 진하게 · 흰 글자 (어두운 화면) */
 html[data-bg="vivid"]:not([data-theme="dark"]):not([data-cal="fill"]) .bwrap .badge.c{filter:saturate(1.4);color:#0f1215;text-shadow:none}   /* v0.113 밝은 화면: 검은 글자 · 동그라미는 조금만 진하게 */
@@ -1401,13 +1401,13 @@ html[data-bg="vivid"] .cell .num{font-weight:800}
 html[data-bg="vivid"][data-cal="fill"] .cell:not(.out){box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 html[data-bg="vivid"] .cell .pl{font-weight:600;filter:saturate(1.3)}
 :root[data-bg="vivid"][data-theme="dark"]{--bg:#000000;--fg:#ffffff;--muted:#b4bac2;--line:#3a3f46;--restx:#ff7088;--rest:#ff7088}
-html[data-bg="vivid"][data-theme="dark"][data-cal="fill"]{--cbm:62%}
-html[data-bg="vivid"][data-theme="dark"][data-cal="fill"] .bwrap .badge.c{color:color-mix(in srgb,var(--tb) 25%,#fff)}
+html[data-bg="vivid"][data-theme="dark"]{--cbm:62%}
+html[data-bg="vivid"][data-theme="dark"][data-cal="fill"] .bwrap .badge.c,html[data-bg="vivid"][data-theme="dark"] .pvcell .badge.c{color:color-mix(in srgb,var(--tb) 25%,#fff)}
 html[data-bg="vivid"][data-theme="dark"][data-cal="fill"] .cell:not(.out){box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 @media (prefers-color-scheme:dark){
   :root[data-bg="vivid"]:not([data-theme="light"]){--bg:#000000;--fg:#ffffff;--muted:#b4bac2;--line:#3a3f46;--restx:#ff7088;--rest:#ff7088}
-  html[data-bg="vivid"][data-cal="fill"]:not([data-theme="light"]){--cbm:62%}
-  html[data-bg="vivid"][data-cal="fill"]:not([data-theme="light"]) .bwrap .badge.c{color:color-mix(in srgb,var(--tb) 25%,#fff)}
+  html[data-bg="vivid"]:not([data-theme="light"]){--cbm:62%}
+  html[data-bg="vivid"][data-cal="fill"]:not([data-theme="light"]) .bwrap .badge.c,html[data-bg="vivid"]:not([data-theme="light"]) .pvcell .badge.c{color:color-mix(in srgb,var(--tb) 25%,#fff)}
   html[data-bg="vivid"][data-cal="fill"]:not([data-theme="light"]) .cell:not(.out){box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--restx:#ec8fa2}}
@@ -1855,13 +1855,13 @@ body.pi-dragging,body.pi-dragging *{user-select:none;-webkit-user-select:none}bo
 /* v0.160 달력 진하기 (시안 design/cal-look): 기본 = 칸 색 · 글자 조금 진하게 / 또렷하게 = 흰 칸 테두리 없음 · 근무 칸은 같은 색 계열 선 (밝은 화면만) */
 html:not([data-bg]) .cell .num{font-weight:700}html:not([data-bg]) .bwrap .badge.r{font-weight:700}
 @media not (prefers-color-scheme:dark){
-html:not([data-bg])[data-cal="fill"]:not([data-theme="dark"]){--cbm:42%}
+html:not([data-bg]):not([data-theme="dark"]){--cbm:42%}
 html:not([data-bg]):not([data-theme="dark"]){--restx:#c23a5a}
 html:not([data-bg])[data-cal="fill"]:not([data-theme="dark"]) .bwrap .badge.c{color:color-mix(in srgb,var(--tb) 30%,#000);font-weight:700}
 html[data-bg="vivid"][data-cal="fill"]:not([data-theme="dark"]) .cell:not(.out){box-shadow:none}
 html[data-bg="vivid"][data-cal="fill"]:not([data-theme="dark"]) .cell[style*="--cb"]:not(.out){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cb) 70%,#000 12%)}
 }
-html:not([data-bg])[data-cal="fill"][data-theme="light"]{--cbm:42%}
+html:not([data-bg])[data-theme="light"]{--cbm:42%}
 html:not([data-bg])[data-theme="light"]{--restx:#c23a5a}
 html:not([data-bg])[data-cal="fill"][data-theme="light"] .bwrap .badge.c{color:color-mix(in srgb,var(--tb) 30%,#000);font-weight:700}
 html[data-bg="vivid"][data-cal="fill"][data-theme="light"] .cell:not(.out){box-shadow:none}
@@ -2299,3 +2299,12 @@ html[data-theme="dark"] .bpi{filter:brightness(1.18)}
 /* v0.258 직접 추가한 가족 일정 종류 창: 근무 종류 창과 같은 그림 · 그림 색 줄 */
 .ftpw .picrow,.ftpw .pcrow{margin-left:0;margin-right:0;padding-left:20px;padding-right:20px}.ftpw .pcrow{margin-bottom:8px}.ftpw .picrow{margin-top:2px}.ftpw .lbl,.ftcl{margin:12px 20px 4px}.ftcl+.mi{border-top:0;padding-top:4px}
 .algr .okp,.algr .warnp{white-space:nowrap;flex:none}
+/* v0.259 근무 종류 · 일정 종류 미리보기 = 달력 칸 (바탕색 진하기 --cbm 은 칸 채우기 달력과 같은 값) */
+html{--cbg:var(--bg)}html[data-theme="dark"]{--cbg:#111318}@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--cbg:#111318}}   /* 달력 바탕: 어두운 화면의 달력은 뜬 창보다 더 어두움 (#view.calv 의 --bg 와 같은 값) */
+.pvcell{position:relative;display:flex;align-items:center;justify-content:center;width:72px;height:80px;border-radius:14px;background:var(--cbg);box-shadow:inset 0 0 0 1px var(--line);padding-top:14px;flex:none}
+.pvcell[style*="--pb"]{background:color-mix(in srgb,var(--pb) var(--cbm),var(--cbg));box-shadow:none}
+.pvcell>i{position:absolute;left:9px;top:5px;font-style:normal;font-size:13px;line-height:18px;color:var(--fg)}
+.pvcell .badge{width:44px;height:44px;font-size:24px;font-weight:600}.pvcell .badge.two{font-size:20px}.pvcell .badge.three{font-size:16px}
+.pvcell .badge.c{background:transparent;color:color-mix(in srgb,var(--tb) 40%,var(--fg))}
+#ftPrev.pvcell{width:50px;height:50px;margin:-4px 0;border-radius:11px;padding-top:11px}#ftPrev.pvcell>i{left:6px;top:1px;font-size:10.5px}#ftPrev.pvcell .badge{width:30px;height:30px;font-size:18px}#ftPrev.pvcell .badge.two{font-size:15px}
+.tdpw{display:flex;justify-content:center;padding:6px 0 12px;position:sticky;top:0;z-index:4;background:var(--bg);box-shadow:0 -16px 0 var(--bg);margin:0 -16px}.sh-head:has(+.tdpw){position:relative;z-index:5}   /* 아래 바탕색을 고르는 동안에도 보이게 */
