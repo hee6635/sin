@@ -286,7 +286,12 @@ class AlarmBridge(private val activity: MainActivity) {
     fun cancelSnooze() {
         AlarmScheduler.cancelSnooze(context)
         PreAlarmReceiver.cancelSnoozed(context)
+        AlarmLog.clear(context)
     }
+
+    /** v0.258 지난 알람 기록 [{at, on, sn, how, mute}] (오래된 것부터) — AlarmLog 참고 */
+    @JavascriptInterface
+    fun alarmLog(): String = AlarmLog.json(context)
 
     /** 반복 알람이 켜져 있는지: 켜져 있으면 목록이 끝나기 한 주 전에 "앱을 열어 주세요" 알림을 예약 */
     @JavascriptInterface

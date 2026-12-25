@@ -524,7 +524,7 @@ function normalize(o){
   s.alarms=s.alarms.map(a=>Object.assign({sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0},a));
   // v0.113 직접 추가한 가족: 가는 곳 이름 · 달력마다 스티커판 (예전에 내 스티커를 빌려 붙인 건 그 모양 그대로 옮김)
   try{const okT=v=>typeof v==='string'&&/^\d{1,2}:\d\d$/.test(v),okHx=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
-    const ftN=L=>Array.isArray(L)?L.filter(t=>t&&typeof t.k==='string'&&t.k).slice(0,20).map(t=>{const o={k:t.k.slice(0,16),name:cutTxt(t.name,10)};const ab=[...String(t.ab||'').trim()].slice(0,2).join('');if(ab)o.ab=ab;if(t.rest)o.rest=true;else{if(okT(t.s)&&okT(t.e)){o.s=t.s;o.e=t.e;}o.color=okHx(t.color)?t.color:'#a3d4b5';}return o;}):null;
+    const ftN=L=>Array.isArray(L)?L.filter(t=>t&&typeof t.k==='string'&&t.k).slice(0,20).map(t=>{const o={k:t.k.slice(0,16),name:cutTxt(t.name,10)};const ab=[...String(t.ab||'').trim()].slice(0,2).join('');if(ab)o.ab=ab;if(t.rest)o.rest=true;else{if(okT(t.s)&&okT(t.e)){o.s=t.s;o.e=t.e;}o.color=okHx(t.color)?t.color:'#a3d4b5';}if(PIC_N[t.pic]||t.pic==='-')o.pic=t.pic;if(okPcol(t.pcol))o.pcol=t.pcol;return o;}):null;
     (s.family||[]).forEach(m=>{if(!m||m.kind==='sched'||m.kind==='shift')return;   // v0.117 일정 종류 · 위치 · 구간
       if(m.ftypes!==undefined){const L=ftN(m.ftypes);if(L&&L.length&&L.some(t=>!t.rest)&&L.some(t=>t.rest))m.ftypes=L;else delete m.ftypes;}
       if(m.loc!==undefined&&!(typeof m.loc==='string'&&/^\d{5}(\d{5})?$/.test(m.loc)))delete m.loc;
@@ -665,6 +665,7 @@ function widgetJson(){
   const iS=Math.min(-6,dn(gs)),iE=Math.max(59,dn(ge));
   // 사람 바꾸기(한 달 위젯 이름 칩): 앱 가족 탭과 같은 사람들 — 날마다 근무 글자(s) + 글자별 색(t: 글자 → [배경, 글씨] · 빈 목록 = 쉬는 날 글자만) + 가족이 올린 스티커(k)
   const fam=(S.family||[]).concat(famPeers()).slice(0,6);
+  const ftSg=[];   // 가족마다 {글자: 그림|색} (같은 글자에 다른 그림이 있는지)
   const people=fam.map((m,j)=>({id:String(m.id||''),n:String(m.name||'가족').slice(0,6),c:m.color||FAM_COL[j%6],t:{},s:[],k:{}}));
   const stkD=x=>{const q=x.d||{};return q.k==='p'?{p:1,c:/^#[0-9a-f]{6}$/i.test(q.c||'')?q.c:'#7e57c2',h:({r:'round',t:'tab',d:'drop'})[q.h]||'caps',n:x.n,N:Math.max(1,Math.min(3,q.t||1))}:{e:typeof q.img==='string'?'⭐':icoTxt(q.e||'⭐','⭐'),n:x.n,N:1};};
   for(let i=iS;i<=iE;i++){   // 6일 전 ~ 14일 뒤는 자세히 · 그 밖은 근무 · 공휴일 · 메모 3줄 · 스티커(하루 최대 4개)만 (한 달 칸용)
@@ -696,7 +697,7 @@ function widgetJson(){
           const cc=tColors(m.kind==='sched'?schType(m.sch,s2):typeOf(s2));
           if(cc){key=s2;col=[cssHex(cc.bg),cssHex(cc.fg)];}else if(m.kind==='sched'?schRest(m.sch,s2):isRest(s2)){key=s2;col=[];}
         }
-      }else if(famUsesTypes(m)){const t=famTypeAt(m,d);key=ftAb(t);col=t.rest?[]:[okHex(t.color)?t.color:'#a3d4b5','#1d2a22'];}
+      }else if(famUsesTypes(m)){const t=famTypeAt(m,d);key=ftAb(t);col=t.rest?[]:[okHex(t.color)?t.color:'#a3d4b5','#1d2a22'];if(S.shiftPic){const g=ftSg[j]=ftSg[j]||{},s=picOf(t)+'|'+col[0];while(g[key]!==undefined&&g[key]!==s)key+='\u200b';g[key]=s;}}   /* v0.258 글자가 같아도(휴무 · 방학 = 휴) 그림이 다르면 위젯에서도 따로: 안 보이는 글자로 나눔 */
       else if(memberOff(m,d)){key='휴';col=[];}
       else{key=m.kind==='student'?'학교':m.kind==='free'?'일정':'회사';col=['#d9dee5','#2b3340'];}
       if(key&&!p.t[key]){p.t[key]=col;{const [nm,s1,e1]=m.kind==='sched'?[schType(m.sch,key).name,...((m.sch.tm&&m.sch.tm[key])||(m.sch.wx&&m.sch.wx.tm&&m.sch.wx.tm[key])||[])]:m.kind==='shift'?[shiftLabel(key),...wgTm(key)]:famUsesTypes(m)?(t=>[t.name,t.s,t.e])(famTypeAt(m,d)):[key];(p.tn=p.tn||{})[key]=String(nm||key).slice(0,5);if(col.length&&s1&&e1)(p.tm=p.tm||{})[key]=[s1,e1];}const pc=S.shiftPic?picOf(m.kind==='sched'?schType(m.sch,key):m.kind==='shift'?typeOf(key):famUsesTypes(m)?famTypeAt(m,d):{k:key,name:key}):'';if(pc)(p.pm=p.pm||{})[key]=pc;}

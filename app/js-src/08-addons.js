@@ -781,21 +781,39 @@ function autoBackup(){
 
 /* ---------- 권한 · 문의 · 개인정보 · 지우기 ---------- */
 function isSamsung(){try{return /^samsung/i.test(JSON.parse(window.AndroidBridge.appInfo()).device||'');}catch(e){return false;}}
+// v0.258 지난 알람 (폰이 적어 둔 기록): 최근 것부터 [{at, t:[상태 글, 'ok'|'bad'|''], s:끝난 모양, sz:미룬 횟수}] · 제때 울린 "미룬 알람"은 처음 알람 줄에 합침
+function alarmLogRows(){
+  let L=[];try{if(hasBridge('alarmLog'))L=JSON.parse(window.AndroidBridge.alarmLog()||'[]');}catch(e){}
+  if(!Array.isArray(L))return [];
+  const END={off:'끔',miss:'끝까지 안 끔',next:'다음 알람으로 이어짐',auto:'저절로 미룸',snooze:'미룸'},now=Date.now(),out=[];
+  L.filter(x=>isObj(x)&&+x.at>0).forEach(x=>{
+    const at=+x.at,on=+x.on||0,h=String(x.how||''),late=on?Math.floor((on-at)/60e3):0,cut=(h==='ring'||h==='go')&&now-on>240e3;
+    const t=h==='skip'?['5분 전에 끔','']:h==='boot'?['안 울림 · 폰 꺼짐','bad']:!on?['안 울림','bad']:cut?[h==='go'?'못 울림':'울리다 끊김','bad']:h==='note'?['알림으로만 울림','bad']:late>=1?[`${late>=60?Math.floor(late/60)+'시간 '+(late%60?late%60+'분 ':''):late+'분 '}늦음`,'bad']:x.mute?['소리 안 남','bad']:['제때','ok'];
+    const p=out[out.length-1];
+    if(+x.sn>0&&t[1]!=='bad'&&p&&p.t[1]!==''&&at-p.last<3*36e5){p.sz=+x.sn;p.s=END[h]||'';p.last=at;return;}
+    out.push({at,last:at,t,s:t[1]&&END[h]||'',sz:+x.sn||0});
+  });
+  return out.reverse();
+}
+const alarmLogTxt=r=>{const d=new Date(r.at);return `${d.getMonth()+1}/${d.getDate()} (${DOW[d.getDay()]}) ${t12(pad(d.getHours())+':'+pad(d.getMinutes()))}`;};
+const alarmLogEnd=r=>[r.sz?`${r.sz}번 미룸`:'',r.sz&&/미룸$/.test(r.s)?'':r.s].filter(Boolean).join(' · ');
 function openPermPage(){
-  const issues=nativeIssues();
+  const issues=nativeIssues(),lg=alarmLogRows().slice(0,14);
   openPage(`
     ${pageHead('알람이 잘 울리게')}
     <div class="pg-b np"><div class="pg-sec" style="margin-top:8px">
       ${PERM_KEYS.map(k=>npRow(PERM_ICON[k],PERM_NAME[k],issues.includes(k)?`<span class="warnp">켜 주세요${npi('chevron-right',16)}</span>`:`<span class="okp">${npi('check',14)}켜짐</span>`,issues.includes(k)?{tap:1,act:'nativefix',attrs:` data-k="${k}"`}:{})).join('')}
     </div>
-    ${isSamsung()&&issues.includes('batt')?`<div class="pg-sec">${npRow('battery','삼성: 자동 절전 예외 앱에 넣기',npVal(''),{tap:1,act:'perm-samsung'})}</div>`:''}</div>`,'perm');   // v0.214 삼성 폰에서만 · 누르면 삼성 배터리 화면으로 바로 · v0.216 배터리 제한 없음이 꺼져 있을 때만 (켜져 있으면 삼성 자동 절전 대상이 아니라 할 일 없음 · 사용자 폰 확인)
+    ${isSamsung()&&issues.includes('batt')?`<div class="pg-sec">${npRow('battery','삼성: 자동 절전 예외 앱에 넣기',npVal(''),{tap:1,act:'perm-samsung'})}</div>`:''}
+    ${lg.length?`<div class="pg-cap">지난 알람</div><div class="pg-sec">${lg.map(r=>npRow(r.t[1]==='bad'?'bell-ring':'alarm-clock',alarmLogTxt(r),r.t[1]==='ok'?`<span class="okp">${npi('check',14)}${r.t[0]}</span>`:r.t[1]?`<span class="warnp">${r.t[0]}</span>`:`<span class="pv npv">${r.t[0]}</span>`,{cls:'algr',d:alarmLogEnd(r)})).join('')}</div>`:''}</div>`,'perm');   // v0.214 삼성 폰에서만 · 누르면 삼성 배터리 화면으로 바로 · v0.216 배터리 제한 없음이 꺼져 있을 때만 (켜져 있으면 삼성 자동 절전 대상이 아니라 할 일 없음 · 사용자 폰 확인)
 }
 function sendInquiry(){
   let info={};try{if(hasBridge('appInfo'))info=JSON.parse(window.AndroidBridge.appInfo());}catch(e){}
   let errs='';
   try{const a=JSON.parse(localStorage.getItem('eonjeswieo:err')||'[]');if(Array.isArray(a)&&a.length)errs='\n최근 오류:\n'+a.slice(-5).map(x=>{const d=new Date(+x.t||0);return `${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} ${String(x.m||'').slice(0,120)} ${String(x.s||'').slice(0,40)}`;}).join('\n');}catch(e){}
+  const al=alarmLogRows().slice(0,12).map(r=>`${alarmLogTxt(r)} ${r.t[0]}${alarmLogEnd(r)?` (${alarmLogEnd(r)})`:''}`),alt=hasBridge('alarmLog')?`\n켜 주지 않은 알람 권한: ${nativeIssues().map(k=>PERM_NAME[k]).join(', ')||'없음'}${al.length?'\n지난 알람:\n'+al.join('\n'):''}`:'';   // v0.258 알람이 이상한 폰 찾기 (시각만 · 알람 이름은 안 넣음)
   const famNo=S.link&&S.link.uid?`\n가족 연결 번호: ${String(S.link.uid).slice(0,40)}`:'';   // 서버에 남은 정보를 찾아 지울 때 쓰는 번호 (이름 · 이메일 아님)
-  const body=`\n\n\n----\n앱: 언제쉬어 ${info.version||''}\n기기: ${info.device||navigator.userAgent}\n안드로이드: ${info.android||''}${famNo}${errs}`;
+  const body=`\n\n\n----\n앱: 언제쉬어 ${info.version||''}\n기기: ${info.device||navigator.userAgent}\n안드로이드: ${info.android||''}${famNo}${alt}${errs}`;
   if(hasBridge('sendMail')){window.AndroidBridge.sendMail(SUPPORT_MAIL,'[언제쉬어] 문의',body);return;}
   location.href=`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent('[언제쉬어] 문의')}&body=${encodeURIComponent(body)}`;
 }

@@ -527,28 +527,35 @@ function openManStkAdd(){
 let ftDraft=null;
 function openFtEdit(tgt,key,after,m){
   const L=famTypes(Object.assign({},m||{},tgt)),t=key?L.find(x=>x.k===key):null;
-  ftDraft={tgt,m:m||tgt,after,isNew:!t,k:t?t.k:'t'+uid(),name:t?t.name||'':'',ab:t?t.ab||'':'',rest:t?!!t.rest:false,s:(t&&t.s)||'09:00',e:(t&&t.e)||'15:00',color:(t&&okHex(t.color)&&t.color)||FT_COL[L.length%FT_COL.length]};
+  ftDraft={tgt,m:m||tgt,after,isNew:!t,k:t?t.k:'t'+uid(),name:t?t.name||'':'',ab:t?t.ab||'':'',rest:t?!!t.rest:false,pic:(t&&t.pic)||'',pcol:(t&&t.pcol)||0,s:(t&&t.s)||'09:00',e:(t&&t.e)||'15:00',color:(t&&okHex(t.color)&&t.color)||FT_COL[L.length%FT_COL.length]};
   renderFtEdit();
 }
 function ftPull(){const d=ftDraft;if(!d)return;const n=$('#ftName'),a=$('#ftAb');if(n)d.name=n.value.trim().slice(0,10);if(a)d.ab=[...a.value.trim()].slice(0,2).join('');}
+// 그림을 고르는 중이면 그 그림 · 아니면 달력 글자 (저장 전이라 S.shiftPic 말고 이 창에서 고른 값으로)
+function ftPreview(){
+  const d=ftDraft,pc=picTint(typePicOn('ft'),d);if(pc)return `<span id="ftPrev" class="badge pic${d.rest?' r':''}">${picImg(pc)}</span>`;
+  return ftBadge({name:d.name,ab:d.ab,rest:d.rest,color:d.color},'nopic').replace('<span ','<span id="ftPrev" ');
+}
 function renderFtEdit(){
   const d=ftDraft;if(!d)return;const L=famTypes(Object.assign({},d.m,d.tgt)),others=L.filter(x=>x.k!==d.k);
   const canDel=!d.isNew&&others.some(x=>!!x.rest===d.rest);   // 가는 날 · 쉬는 날 종류는 하나씩은 남김
   const tm=d.rest?'':(()=>{let mm=tm2m(d.e)-tm2m(d.s);if(mm<=0)mm+=1440;return `<div class="hint" style="padding:2px 16px 6px;text-align:center">총 <b>${Math.round(mm/6)/10}시간</b></div>`;})();
   openPop(`<div class="mh">${d.m&&d.m.name?esc(d.m.name)+' · ':''}일정 종류<b>${d.isNew?'새 종류':esc(d.name||'종류')}</b></div>
     <div class="mi"><div class="pl2" style="flex:none;width:68px">이름</div><input type="text" id="ftName" value="${esc(d.name)}" maxlength="10" placeholder="예: 유치원 · 방과후 · 회사"></div>
-    <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:10px">${ftBadge({name:d.name,ab:d.ab,rest:d.rest,color:d.color})}</span></div>
+    <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:10px">${ftPreview()}</span></div>
+    <div class="mi np"><div class="pl2" style="flex:none;width:68px">모양</div>${spSeg('type-sp',typeSp('ft'))}</div><div class="picw ftpw">${typePicRow('ft')}</div>
     <div class="mi np"><div class="npseg" style="flex:1"><button class="${!d.rest?'on':''}" data-act="ft-rest" data-v="0">가는 날</button><button class="${d.rest?'on':''}" data-act="ft-rest" data-v="1">쉬는 날</button></div></div>
     ${d.rest?'':`<div class="mi"><div class="pl2" style="flex:none;width:68px">시간</div>${tpick('ftS',d.s)}<span class="tsep">→</span>${tpick('ftE',d.e)}</div>${tm}
-    <div class="mi ftcs">${FT_COL.map(c=>`<button class="ftc ${d.color===c?'on':''}" style="background:${c}" data-act="ft-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
+    <div class="lbl ftcl" id="ftCl">${typePicOn('ft')?'바탕색':'색'}</div><div class="mi ftcs">${FT_COL.map(c=>`<button class="ftc ${d.color===c?'on':''}" style="background:${c}" data-act="ft-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
     <div class="mi" style="gap:8px">${canDel?'<button class="btn ghost grow danger" data-act="ft-del">지우기</button>':''}<button class="btn grow" data-act="ft-save">저장</button></div>`);
+  typeRowsFit($('#pop'));
 }
 function ftSave(){
   ftPull();const d=ftDraft;if(!d)return;if(!d.name){toast('이름을 넣어 주세요');return;}
-  const L=famTypes(Object.assign({},d.m,d.tgt)).map(x=>Object.assign({},x)),t={k:d.k,name:d.name};
+  const L=famTypes(Object.assign({},d.m,d.tgt)).map(x=>Object.assign({},x)),t={k:d.k,name:d.name,...picSaved(d)};
   if(d.ab)t.ab=d.ab;if(d.rest)t.rest=true;else{t.s=d.s;t.e=d.e;t.color=d.color;}
   const i=L.findIndex(x=>x.k===d.k);if(i>=0)L[i]=t;else L.push(t);
-  d.tgt.ftypes=L;const after=d.after;ftDraft=null;closePop();if(after)after();
+  d.tgt.ftypes=L;const after=d.after,sm=spSaved(d);ftDraft=null;closePop();if(sm){save();render();}if(after)after();if(sm)toast(sm);
 }
 function ftDel(){
   const d=ftDraft;if(!d)return;

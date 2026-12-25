@@ -524,7 +524,7 @@ function normalize(o){
   s.alarms=s.alarms.map(a=>Object.assign({sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0},a));
   // v0.113 직접 추가한 가족: 가는 곳 이름 · 달력마다 스티커판 (예전에 내 스티커를 빌려 붙인 건 그 모양 그대로 옮김)
   try{const okT=v=>typeof v==='string'&&/^\d{1,2}:\d\d$/.test(v),okHx=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
-    const ftN=L=>Array.isArray(L)?L.filter(t=>t&&typeof t.k==='string'&&t.k).slice(0,20).map(t=>{const o={k:t.k.slice(0,16),name:cutTxt(t.name,10)};const ab=[...String(t.ab||'').trim()].slice(0,2).join('');if(ab)o.ab=ab;if(t.rest)o.rest=true;else{if(okT(t.s)&&okT(t.e)){o.s=t.s;o.e=t.e;}o.color=okHx(t.color)?t.color:'#a3d4b5';}return o;}):null;
+    const ftN=L=>Array.isArray(L)?L.filter(t=>t&&typeof t.k==='string'&&t.k).slice(0,20).map(t=>{const o={k:t.k.slice(0,16),name:cutTxt(t.name,10)};const ab=[...String(t.ab||'').trim()].slice(0,2).join('');if(ab)o.ab=ab;if(t.rest)o.rest=true;else{if(okT(t.s)&&okT(t.e)){o.s=t.s;o.e=t.e;}o.color=okHx(t.color)?t.color:'#a3d4b5';}if(PIC_N[t.pic]||t.pic==='-')o.pic=t.pic;if(okPcol(t.pcol))o.pcol=t.pcol;return o;}):null;
     (s.family||[]).forEach(m=>{if(!m||m.kind==='sched'||m.kind==='shift')return;   // v0.117 일정 종류 · 위치 · 구간
       if(m.ftypes!==undefined){const L=ftN(m.ftypes);if(L&&L.length&&L.some(t=>!t.rest)&&L.some(t=>t.rest))m.ftypes=L;else delete m.ftypes;}
       if(m.loc!==undefined&&!(typeof m.loc==='string'&&/^\d{5}(\d{5})?$/.test(m.loc)))delete m.loc;
@@ -665,6 +665,7 @@ function widgetJson(){
   const iS=Math.min(-6,dn(gs)),iE=Math.max(59,dn(ge));
   // 사람 바꾸기(한 달 위젯 이름 칩): 앱 가족 탭과 같은 사람들 — 날마다 근무 글자(s) + 글자별 색(t: 글자 → [배경, 글씨] · 빈 목록 = 쉬는 날 글자만) + 가족이 올린 스티커(k)
   const fam=(S.family||[]).concat(famPeers()).slice(0,6);
+  const ftSg=[];   // 가족마다 {글자: 그림|색} (같은 글자에 다른 그림이 있는지)
   const people=fam.map((m,j)=>({id:String(m.id||''),n:String(m.name||'가족').slice(0,6),c:m.color||FAM_COL[j%6],t:{},s:[],k:{}}));
   const stkD=x=>{const q=x.d||{};return q.k==='p'?{p:1,c:/^#[0-9a-f]{6}$/i.test(q.c||'')?q.c:'#7e57c2',h:({r:'round',t:'tab',d:'drop'})[q.h]||'caps',n:x.n,N:Math.max(1,Math.min(3,q.t||1))}:{e:typeof q.img==='string'?'⭐':icoTxt(q.e||'⭐','⭐'),n:x.n,N:1};};
   for(let i=iS;i<=iE;i++){   // 6일 전 ~ 14일 뒤는 자세히 · 그 밖은 근무 · 공휴일 · 메모 3줄 · 스티커(하루 최대 4개)만 (한 달 칸용)
@@ -696,7 +697,7 @@ function widgetJson(){
           const cc=tColors(m.kind==='sched'?schType(m.sch,s2):typeOf(s2));
           if(cc){key=s2;col=[cssHex(cc.bg),cssHex(cc.fg)];}else if(m.kind==='sched'?schRest(m.sch,s2):isRest(s2)){key=s2;col=[];}
         }
-      }else if(famUsesTypes(m)){const t=famTypeAt(m,d);key=ftAb(t);col=t.rest?[]:[okHex(t.color)?t.color:'#a3d4b5','#1d2a22'];}
+      }else if(famUsesTypes(m)){const t=famTypeAt(m,d);key=ftAb(t);col=t.rest?[]:[okHex(t.color)?t.color:'#a3d4b5','#1d2a22'];if(S.shiftPic){const g=ftSg[j]=ftSg[j]||{},s=picOf(t)+'|'+col[0];while(g[key]!==undefined&&g[key]!==s)key+='\u200b';g[key]=s;}}   /* v0.258 글자가 같아도(휴무 · 방학 = 휴) 그림이 다르면 위젯에서도 따로: 안 보이는 글자로 나눔 */
       else if(memberOff(m,d)){key='휴';col=[];}
       else{key=m.kind==='student'?'학교':m.kind==='free'?'일정':'회사';col=['#d9dee5','#2b3340'];}
       if(key&&!p.t[key]){p.t[key]=col;{const [nm,s1,e1]=m.kind==='sched'?[schType(m.sch,key).name,...((m.sch.tm&&m.sch.tm[key])||(m.sch.wx&&m.sch.wx.tm&&m.sch.wx.tm[key])||[])]:m.kind==='shift'?[shiftLabel(key),...wgTm(key)]:famUsesTypes(m)?(t=>[t.name,t.s,t.e])(famTypeAt(m,d)):[key];(p.tn=p.tn||{})[key]=String(nm||key).slice(0,5);if(col.length&&s1&&e1)(p.tm=p.tm||{})[key]=[s1,e1];}const pc=S.shiftPic?picOf(m.kind==='sched'?schType(m.sch,key):m.kind==='shift'?typeOf(key):famUsesTypes(m)?famTypeAt(m,d):{k:key,name:key}):'';if(pc)(p.pm=p.pm||{})[key]=pc;}
@@ -3807,28 +3808,35 @@ function openManStkAdd(){
 let ftDraft=null;
 function openFtEdit(tgt,key,after,m){
   const L=famTypes(Object.assign({},m||{},tgt)),t=key?L.find(x=>x.k===key):null;
-  ftDraft={tgt,m:m||tgt,after,isNew:!t,k:t?t.k:'t'+uid(),name:t?t.name||'':'',ab:t?t.ab||'':'',rest:t?!!t.rest:false,s:(t&&t.s)||'09:00',e:(t&&t.e)||'15:00',color:(t&&okHex(t.color)&&t.color)||FT_COL[L.length%FT_COL.length]};
+  ftDraft={tgt,m:m||tgt,after,isNew:!t,k:t?t.k:'t'+uid(),name:t?t.name||'':'',ab:t?t.ab||'':'',rest:t?!!t.rest:false,pic:(t&&t.pic)||'',pcol:(t&&t.pcol)||0,s:(t&&t.s)||'09:00',e:(t&&t.e)||'15:00',color:(t&&okHex(t.color)&&t.color)||FT_COL[L.length%FT_COL.length]};
   renderFtEdit();
 }
 function ftPull(){const d=ftDraft;if(!d)return;const n=$('#ftName'),a=$('#ftAb');if(n)d.name=n.value.trim().slice(0,10);if(a)d.ab=[...a.value.trim()].slice(0,2).join('');}
+// 그림을 고르는 중이면 그 그림 · 아니면 달력 글자 (저장 전이라 S.shiftPic 말고 이 창에서 고른 값으로)
+function ftPreview(){
+  const d=ftDraft,pc=picTint(typePicOn('ft'),d);if(pc)return `<span id="ftPrev" class="badge pic${d.rest?' r':''}">${picImg(pc)}</span>`;
+  return ftBadge({name:d.name,ab:d.ab,rest:d.rest,color:d.color},'nopic').replace('<span ','<span id="ftPrev" ');
+}
 function renderFtEdit(){
   const d=ftDraft;if(!d)return;const L=famTypes(Object.assign({},d.m,d.tgt)),others=L.filter(x=>x.k!==d.k);
   const canDel=!d.isNew&&others.some(x=>!!x.rest===d.rest);   // 가는 날 · 쉬는 날 종류는 하나씩은 남김
   const tm=d.rest?'':(()=>{let mm=tm2m(d.e)-tm2m(d.s);if(mm<=0)mm+=1440;return `<div class="hint" style="padding:2px 16px 6px;text-align:center">총 <b>${Math.round(mm/6)/10}시간</b></div>`;})();
   openPop(`<div class="mh">${d.m&&d.m.name?esc(d.m.name)+' · ':''}일정 종류<b>${d.isNew?'새 종류':esc(d.name||'종류')}</b></div>
     <div class="mi"><div class="pl2" style="flex:none;width:68px">이름</div><input type="text" id="ftName" value="${esc(d.name)}" maxlength="10" placeholder="예: 유치원 · 방과후 · 회사"></div>
-    <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:10px">${ftBadge({name:d.name,ab:d.ab,rest:d.rest,color:d.color})}</span></div>
+    <div class="mi"><div class="pl2" style="flex:none;width:68px">달력 표시</div><input type="text" id="ftAb" value="${esc(d.ab)}" maxlength="2" placeholder="자동" style="max-width:90px"><span style="margin-left:10px">${ftPreview()}</span></div>
+    <div class="mi np"><div class="pl2" style="flex:none;width:68px">모양</div>${spSeg('type-sp',typeSp('ft'))}</div><div class="picw ftpw">${typePicRow('ft')}</div>
     <div class="mi np"><div class="npseg" style="flex:1"><button class="${!d.rest?'on':''}" data-act="ft-rest" data-v="0">가는 날</button><button class="${d.rest?'on':''}" data-act="ft-rest" data-v="1">쉬는 날</button></div></div>
     ${d.rest?'':`<div class="mi"><div class="pl2" style="flex:none;width:68px">시간</div>${tpick('ftS',d.s)}<span class="tsep">→</span>${tpick('ftE',d.e)}</div>${tm}
-    <div class="mi ftcs">${FT_COL.map(c=>`<button class="ftc ${d.color===c?'on':''}" style="background:${c}" data-act="ft-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
+    <div class="lbl ftcl" id="ftCl">${typePicOn('ft')?'바탕색':'색'}</div><div class="mi ftcs">${FT_COL.map(c=>`<button class="ftc ${d.color===c?'on':''}" style="background:${c}" data-act="ft-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
     <div class="mi" style="gap:8px">${canDel?'<button class="btn ghost grow danger" data-act="ft-del">지우기</button>':''}<button class="btn grow" data-act="ft-save">저장</button></div>`);
+  typeRowsFit($('#pop'));
 }
 function ftSave(){
   ftPull();const d=ftDraft;if(!d)return;if(!d.name){toast('이름을 넣어 주세요');return;}
-  const L=famTypes(Object.assign({},d.m,d.tgt)).map(x=>Object.assign({},x)),t={k:d.k,name:d.name};
+  const L=famTypes(Object.assign({},d.m,d.tgt)).map(x=>Object.assign({},x)),t={k:d.k,name:d.name,...picSaved(d)};
   if(d.ab)t.ab=d.ab;if(d.rest)t.rest=true;else{t.s=d.s;t.e=d.e;t.color=d.color;}
   const i=L.findIndex(x=>x.k===d.k);if(i>=0)L[i]=t;else L.push(t);
-  d.tgt.ftypes=L;const after=d.after;ftDraft=null;closePop();if(after)after();
+  d.tgt.ftypes=L;const after=d.after,sm=spSaved(d);ftDraft=null;closePop();if(sm){save();render();}if(after)after();if(sm)toast(sm);
 }
 function ftDel(){
   const d=ftDraft;if(!d)return;
@@ -5038,8 +5046,11 @@ function typePreview(){
   return c?`<span id="tdPrev" class="badge c big${tw}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`:`<span id="tdPrev" class="badge r big${tw}">${esc(k)}</span>`;
 }
 // v0.256 근무 표시(글자 · 그림)를 이 창에서도 고름: 확인을 눌러야 달력 전체에 적용 · 그림이면 아래로 그림 줄이 펼쳐짐
-const typeSp=()=>typeDraft.sp===undefined?!!S.shiftPic:typeDraft.sp;
-const typePicOn=()=>{const t=typeDraft;return typeSp()&&t.k!==NONE_K?picPick({k:t.k||'?',name:t.name,pic:t.pic}):'';};   // 지금 고른(짝지은) 그림 · 글자면 ''
+// v0.258 직접 추가한 가족의 일정 종류 창(작은 창)도 같은 줄을 씀: w='ft' (없으면 근무 종류 창)
+const pwD=w=>w==='ft'?ftDraft:typeDraft,pw$=(w,q)=>$((w==='ft'?'#pop ':'#sheet ')+q),pwAll=(w,q)=>document.querySelectorAll((w==='ft'?'#pop ':'#sheet ')+q);
+const pwOf=t=>t.closest('#pop')?'ft':'';
+const typeSp=w=>{const t=pwD(w);return t.sp===undefined?!!S.shiftPic:t.sp;};
+const typePicOn=w=>{const t=pwD(w);return typeSp(w)&&t.k!==NONE_K?picPick({k:t.k||'?',name:t.name,pic:t.pic}):'';};   // 지금 고른(짝지은) 그림 · 글자면 ''
 // 창 안에서 줄이 펼쳐지고 접힘 (html 이 '' 이면 접힌 뒤 비움)
 function slotTog(w,html){
   if(!w)return;const h0=w.offsetHeight;w.getAnimations().forEach(a=>{a.onfinish=a.oncancel=null;a.cancel();});w.style.overflow='';
@@ -5049,36 +5060,41 @@ function slotTog(w,html){
 }
 function typeRowsFit(root){(root||document).querySelectorAll('.picrow,.pcrow').forEach(r=>{const b=r.querySelector('.on');if(b&&b.offsetLeft+b.offsetWidth>r.clientWidth)r.scrollLeft=b.offsetLeft-r.clientWidth/2+30;});}   // 고른 것이 보이게
 // 위 미리보기: 같은 그림이면 색만 · 아니면 새로 톡
-function typePrevSync(pop){
-  const pv=$('#tdPrev');if(!pv)return;const h=typePreview();if(pv.outerHTML===h)return;pv.outerHTML=h;
-  if(pop&&!RMq())$('#tdPrev').animate([{transform:'scale(.7)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'none'}],{duration:320,easing:'ease-out'});
+function typePrevSync(pop,w){
+  const id=w==='ft'?'#ftPrev':'#tdPrev',pv=$(id);if(!pv)return;const h=w==='ft'?ftPreview():typePreview();if(pv.outerHTML===h)return;pv.outerHTML=h;
+  if(pop&&!RMq())$(id).animate([{transform:'scale(.7)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'none'}],{duration:320,easing:'ease-out'});
 }
-const typeColLbl=()=>{const l=$('#tdCl');if(l)l.textContent=typePicOn()?'바탕색':'색';};
-function typeSpSet(on){
-  if(!typeDraft||typeSp()===on)return;typeDraft.sp=on;
-  document.querySelectorAll('#sheet [data-act="type-sp"]').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===on));
-  typePrevSync(true);typeColLbl();slotTog($('#sheet .picw'),on?typePicRow():'');
+const typeColLbl=w=>{const l=$(w==='ft'?'#ftCl':'#tdCl');if(l)l.textContent=typePicOn(w)?'바탕색':'색';};
+function typeSpSet(on,w){
+  if(!pwD(w)||typeSp(w)===on)return;pwD(w).sp=on;
+  pwAll(w,'[data-act="type-sp"]').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===on));
+  typePrevSync(true,w);typeColLbl(w);slotTog(pw$(w,'.picw'),on?typePicRow(w):'');
 }
 // 그림 · 그림 색을 골랐을 때: 창을 새로 그리지 않고 고른 칸만 (밀어 둔 자리 그대로)
-function typePicMark(pop){
-  const on=typePicOn(),t=typeDraft,w=$('#sheet .pcw');
-  document.querySelectorAll('#sheet .picrow button').forEach(b=>{const v=b.dataset.v,o=(v==='-'?'':v)===on,i=b.querySelector('.bpi'),s=`shift/${o?picTint(v,t):v}.png`;b.classList.toggle('on',o);if(i&&i.getAttribute('src')!==s)i.setAttribute('src',s);});
-  typePrevSync(pop);typeColLbl();if(!w)return;
-  if(!on||!w.querySelector('.pcrow'))slotTog(w,typeColRow());
+function typePicMark(pop,at){
+  const on=typePicOn(at),t=pwD(at),w=pw$(at,'.pcw');
+  pwAll(at,'.picrow button').forEach(b=>{const v=b.dataset.v,o=(v==='-'?'':v)===on,i=b.querySelector('.bpi'),s=`shift/${o?picTint(v,t):v}.png`;b.classList.toggle('on',o);if(i&&i.getAttribute('src')!==s)i.setAttribute('src',s);});
+  typePrevSync(pop,at);typeColLbl(at);if(!w)return;
+  if(!on||!w.querySelector('.pcrow'))slotTog(w,typeColRow(at));
   else{w.querySelectorAll('.pcrow button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(t.pcol||0)));w.querySelector('.bpi').setAttribute('src',`shift/${on}.png`);}
 }
 // 이름 · 글자를 치면 맞는 그림이 바로
-function typePicSync(){const r=$('#sheet .picrow'),a=r&&r.querySelector('.on'),v0=a?a.dataset.v:'';if(r&&(v0==='-'?'':v0)!==typePicOn()){r.outerHTML=typePicTiles();typeRowsFit($('#sheet .picw'));typePicMark(false);}else{typePrevSync(false);const g=r&&r.querySelector('[data-v="-"] b');if(g)g.textContent=typeDraft.k||'가';}}
+const pwCh=w=>w==='ft'?ftAb(ftDraft):typeDraft.k||'가';   // "글자" 칸에 보이는 글자
+function typePicSync(w){const r=pw$(w,'.picrow'),a=r&&r.querySelector('.on'),v0=a?a.dataset.v:'';if(r&&(v0==='-'?'':v0)!==typePicOn(w)){r.outerHTML=typePicTiles(w);typeRowsFit(pw$(w,'.picw'));typePicMark(false,w);}else{typePrevSync(false,w);const g=r&&r.querySelector('[data-v="-"] b');if(g)g.textContent=pwCh(w);}}
 // 그림 고르기: 이름과 맞는 그림이 맨 앞 · 옆으로 밀어서 봄 · 그 아래 그림 색 (맨 앞 = 원래 색)
-function typePicTiles(){
-  const t=typeDraft,g=picGuess(t.k,t.name),on=typePicOn(),L=g?[g,...PIC_ORD.filter(x=>x!==g)]:PIC_ORD;
-  return `<div class="picrow noswipe">${[...L.slice(0,1),'-',...L.slice(1)].map(x=>`<button class="${(x==='-'?'':x)===on?'on':''}" data-act="type-pic" data-v="${x}">${x==='-'?`<b>${esc(t.k||'가')}</b><small>글자</small>`:`${picImg(x===on?picTint(x,t):x)}<small>${PIC_N[x]}</small>`}</button>`).join('')}</div>`;
+function typePicTiles(w){
+  const t=pwD(w),g=picGuess(t.k,t.name),on=typePicOn(w),L=g?[g,...PIC_ORD.filter(x=>x!==g)]:PIC_ORD;
+  return `<div class="picrow noswipe">${[...L.slice(0,1),'-',...L.slice(1)].map(x=>`<button class="${(x==='-'?'':x)===on?'on':''}" data-act="type-pic" data-v="${x}">${x==='-'?`<b>${esc(pwCh(w))}</b><small>글자</small>`:`${picImg(x===on?picTint(x,t):x)}<small>${PIC_N[x]}</small>`}</button>`).join('')}</div>`;
 }
-function typeColRow(){
-  const on=typePicOn(),c=typeDraft.pcol||0;if(!on)return '';
+function typeColRow(w){
+  const on=typePicOn(w),c=pwD(w).pcol||0;if(!on)return '';
   return `<div class="lbl">그림 색</div><div class="pcrow noswipe"><button class="${c?'':'on'}" data-act="type-pcol" data-v="0" aria-label="원래 색">${picImg(on)}</button>${PIC_COL.map((h,i)=>`<button class="${c===i+1?'on':''}" data-act="type-pcol" data-v="${i+1}" style="background:${h}" aria-label="그림 색 ${i+1}"></button>`).join('')}</div>`;
 }
-const typePicRow=()=>!typeSp()||typeDraft.k===NONE_K?'':`${typePicTiles()}<div class="pcw">${typeColRow()}</div>`;
+const typePicRow=w=>!typeSp(w)||pwD(w).k===NONE_K?'':`${typePicTiles(w)}<div class="pcw">${typeColRow(w)}</div>`;
+// 고른 값만 저장 (이름과 저절로 맞는 그림 · 원래 색은 안 적음)
+const picSaved=t=>({...(t.pic?{pic:t.pic}:{}),...(okPcol(t.pcol)&&t.pic!=='-'?{pcol:t.pcol}:{})});
+// 글자 ↔ 그림을 바꿨으면 달력 전체에 적용 · 알려 줄 말
+function spSaved(t){if(t.sp===undefined||t.sp===!!S.shiftPic)return '';S.shiftPic=t.sp;return t.sp?'이제 달력에 그림으로 보여요':'이제 달력에 글자로 보여요';}
 function openTypeEdit(){
   const t=typeDraft;
   const used=!t.isNew&&(S.pattern.includes(t.orig)||(patD||[]).includes(t.orig)||Object.values(S.overrides).includes(t.orig));
@@ -5114,8 +5130,8 @@ function saveType(){
   const k=(t.k||'').trim(),name=(t.name||'').trim()||k;
   if(!k){toast('달력에 보일 글자를 넣어주세요 (한글 2자 · 영문 3자)');return;}
   if(S.types.some(x=>x.k===k&&x.k!==t.orig)){toast('이미 있는 글자예요');return;}
-  const item={k,name,color:t.color,rest:!!t.rest,...(t.rest&&t.unpaid?{unpaid:true}:{}),...(t.pic?{pic:t.pic}:{}),...(okPcol(t.pcol)&&t.pic!=='-'?{pcol:t.pcol}:{})};
-  const sp=t.sp!==undefined&&t.sp!==!!S.shiftPic;if(sp)S.shiftPic=t.sp;const spMsg=sp?(t.sp?'이제 달력에 그림으로 보여요':'이제 달력에 글자로 보여요'):'';
+  const item={k,name,color:t.color,rest:!!t.rest,...(t.rest&&t.unpaid?{unpaid:true}:{}),...picSaved(t)};
+  const spMsg=spSaved(t);
   if(t.isNew)item.noGuess=true;   // 새 타입은 이름으로 주/야를 맞히지 않고 모두 같은 기본값(아침 출근)으로 시작
   if(t.isNew){
     S.types.push(item);typeDraft=null;
@@ -7023,21 +7039,39 @@ function autoBackup(){
 
 /* ---------- 권한 · 문의 · 개인정보 · 지우기 ---------- */
 function isSamsung(){try{return /^samsung/i.test(JSON.parse(window.AndroidBridge.appInfo()).device||'');}catch(e){return false;}}
+// v0.258 지난 알람 (폰이 적어 둔 기록): 최근 것부터 [{at, t:[상태 글, 'ok'|'bad'|''], s:끝난 모양, sz:미룬 횟수}] · 제때 울린 "미룬 알람"은 처음 알람 줄에 합침
+function alarmLogRows(){
+  let L=[];try{if(hasBridge('alarmLog'))L=JSON.parse(window.AndroidBridge.alarmLog()||'[]');}catch(e){}
+  if(!Array.isArray(L))return [];
+  const END={off:'끔',miss:'끝까지 안 끔',next:'다음 알람으로 이어짐',auto:'저절로 미룸',snooze:'미룸'},now=Date.now(),out=[];
+  L.filter(x=>isObj(x)&&+x.at>0).forEach(x=>{
+    const at=+x.at,on=+x.on||0,h=String(x.how||''),late=on?Math.floor((on-at)/60e3):0,cut=(h==='ring'||h==='go')&&now-on>240e3;
+    const t=h==='skip'?['5분 전에 끔','']:h==='boot'?['안 울림 · 폰 꺼짐','bad']:!on?['안 울림','bad']:cut?[h==='go'?'못 울림':'울리다 끊김','bad']:h==='note'?['알림으로만 울림','bad']:late>=1?[`${late>=60?Math.floor(late/60)+'시간 '+(late%60?late%60+'분 ':''):late+'분 '}늦음`,'bad']:x.mute?['소리 안 남','bad']:['제때','ok'];
+    const p=out[out.length-1];
+    if(+x.sn>0&&t[1]!=='bad'&&p&&p.t[1]!==''&&at-p.last<3*36e5){p.sz=+x.sn;p.s=END[h]||'';p.last=at;return;}
+    out.push({at,last:at,t,s:t[1]&&END[h]||'',sz:+x.sn||0});
+  });
+  return out.reverse();
+}
+const alarmLogTxt=r=>{const d=new Date(r.at);return `${d.getMonth()+1}/${d.getDate()} (${DOW[d.getDay()]}) ${t12(pad(d.getHours())+':'+pad(d.getMinutes()))}`;};
+const alarmLogEnd=r=>[r.sz?`${r.sz}번 미룸`:'',r.sz&&/미룸$/.test(r.s)?'':r.s].filter(Boolean).join(' · ');
 function openPermPage(){
-  const issues=nativeIssues();
+  const issues=nativeIssues(),lg=alarmLogRows().slice(0,14);
   openPage(`
     ${pageHead('알람이 잘 울리게')}
     <div class="pg-b np"><div class="pg-sec" style="margin-top:8px">
       ${PERM_KEYS.map(k=>npRow(PERM_ICON[k],PERM_NAME[k],issues.includes(k)?`<span class="warnp">켜 주세요${npi('chevron-right',16)}</span>`:`<span class="okp">${npi('check',14)}켜짐</span>`,issues.includes(k)?{tap:1,act:'nativefix',attrs:` data-k="${k}"`}:{})).join('')}
     </div>
-    ${isSamsung()&&issues.includes('batt')?`<div class="pg-sec">${npRow('battery','삼성: 자동 절전 예외 앱에 넣기',npVal(''),{tap:1,act:'perm-samsung'})}</div>`:''}</div>`,'perm');   // v0.214 삼성 폰에서만 · 누르면 삼성 배터리 화면으로 바로 · v0.216 배터리 제한 없음이 꺼져 있을 때만 (켜져 있으면 삼성 자동 절전 대상이 아니라 할 일 없음 · 사용자 폰 확인)
+    ${isSamsung()&&issues.includes('batt')?`<div class="pg-sec">${npRow('battery','삼성: 자동 절전 예외 앱에 넣기',npVal(''),{tap:1,act:'perm-samsung'})}</div>`:''}
+    ${lg.length?`<div class="pg-cap">지난 알람</div><div class="pg-sec">${lg.map(r=>npRow(r.t[1]==='bad'?'bell-ring':'alarm-clock',alarmLogTxt(r),r.t[1]==='ok'?`<span class="okp">${npi('check',14)}${r.t[0]}</span>`:r.t[1]?`<span class="warnp">${r.t[0]}</span>`:`<span class="pv npv">${r.t[0]}</span>`,{cls:'algr',d:alarmLogEnd(r)})).join('')}</div>`:''}</div>`,'perm');   // v0.214 삼성 폰에서만 · 누르면 삼성 배터리 화면으로 바로 · v0.216 배터리 제한 없음이 꺼져 있을 때만 (켜져 있으면 삼성 자동 절전 대상이 아니라 할 일 없음 · 사용자 폰 확인)
 }
 function sendInquiry(){
   let info={};try{if(hasBridge('appInfo'))info=JSON.parse(window.AndroidBridge.appInfo());}catch(e){}
   let errs='';
   try{const a=JSON.parse(localStorage.getItem('eonjeswieo:err')||'[]');if(Array.isArray(a)&&a.length)errs='\n최근 오류:\n'+a.slice(-5).map(x=>{const d=new Date(+x.t||0);return `${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} ${String(x.m||'').slice(0,120)} ${String(x.s||'').slice(0,40)}`;}).join('\n');}catch(e){}
+  const al=alarmLogRows().slice(0,12).map(r=>`${alarmLogTxt(r)} ${r.t[0]}${alarmLogEnd(r)?` (${alarmLogEnd(r)})`:''}`),alt=hasBridge('alarmLog')?`\n켜 주지 않은 알람 권한: ${nativeIssues().map(k=>PERM_NAME[k]).join(', ')||'없음'}${al.length?'\n지난 알람:\n'+al.join('\n'):''}`:'';   // v0.258 알람이 이상한 폰 찾기 (시각만 · 알람 이름은 안 넣음)
   const famNo=S.link&&S.link.uid?`\n가족 연결 번호: ${String(S.link.uid).slice(0,40)}`:'';   // 서버에 남은 정보를 찾아 지울 때 쓰는 번호 (이름 · 이메일 아님)
-  const body=`\n\n\n----\n앱: 언제쉬어 ${info.version||''}\n기기: ${info.device||navigator.userAgent}\n안드로이드: ${info.android||''}${famNo}${errs}`;
+  const body=`\n\n\n----\n앱: 언제쉬어 ${info.version||''}\n기기: ${info.device||navigator.userAgent}\n안드로이드: ${info.android||''}${famNo}${alt}${errs}`;
   if(hasBridge('sendMail')){window.AndroidBridge.sendMail(SUPPORT_MAIL,'[언제쉬어] 문의',body);return;}
   location.href=`mailto:${SUPPORT_MAIL}?subject=${encodeURIComponent('[언제쉬어] 문의')}&body=${encodeURIComponent(body)}`;
 }
@@ -7948,9 +7982,9 @@ document.addEventListener('click',e=>{
     case 'type-new-page':typeReturn='page';typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};openTypeEdit();break;
     case 'type-edit-page':{typeReturn='page';const x=typeOf(t.dataset.s);typeDraft=typeDraftOf(x);openTypeEdit();break;}
     case 'type-color':if(typeDraft){typeDraft.color=t.dataset.c;openTypeEdit();}break;
-    case 'type-pic':if(typeDraft){const g=picGuess(typeDraft.k,typeDraft.name),v=t.dataset.v;typeDraft.pic=v===g||(v==='-'&&!g)?'':v;typePicMark(true);}break;
-    case 'type-pcol':if(typeDraft){typeDraft.pcol=+t.dataset.v||0;typePicMark(true);}break;
-    case 'type-sp':typeSpSet(t.dataset.v==='1');break;
+    case 'type-pic':{const w=pwOf(t),d=pwD(w);if(d){const g=picGuess(d.k,d.name),v=t.dataset.v;d.pic=v===g||(v==='-'&&!g)?'':v;typePicMark(true,w);}break;}
+    case 'type-pcol':{const w=pwOf(t),d=pwD(w);if(d){d.pcol=+t.dataset.v||0;typePicMark(true,w);}break;}
+    case 'type-sp':typeSpSet(t.dataset.v==='1',pwOf(t));break;
     case 'type-kind':if(typeDraft){typeDraft.rest=t.dataset.v==='1';openTypeEdit();}break;
     case 'type-save':saveType();break;
     case 'type-del':deleteType();break;
@@ -8483,6 +8517,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='joinCode'){const n=famNorm(t.value).slice(0,8);t.value=n.length>4?n.slice(0,4)+'-'+n.slice(4):n;}
   else if((t.id==='piText'||t.id==='piTitle')&&piEd){const n=piTarget();if(n){piPull();const sg=$('#piSug');if(sg)sg.innerHTML=piSug(n);}}
   else if(t.id==='tdK'&&typeDraft){typeDraft.k=kCut(t.value);if(t.value.trim()!==typeDraft.k)t.value=typeDraft.k;if(typeSp())typePicSync();else typePrevSync(false);const w0=document.querySelector('.pal .sw0');if(w0)w0.textContent=typeDraft.k||'휴';}   // 흰 바탕(색 없음) 칸에도 내가 쓴 글자
+  else if((t.id==='ftName'||t.id==='ftAb')&&ftDraft){ftPull();if(typeSp('ft'))typePicSync('ft');else typePrevSync(false,'ft');}   // v0.258 일정 종류 창도 미리보기 · 그림이 바로
   else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;if(typeSp())typePicSync();}   // 이름과 맞는 그림이 바로 바뀜
   else if(t.dataset&&t.dataset.obn&&ob){const v=kCut(t.value);if(t.dataset.obn==='r')ob.rk=v;else ob.wk[+t.dataset.obn.slice(1)]=v;}
   else if(t.id==='admNick'){if(adm&&adm.sel){admNickSet(adm.sel.uid,t.value);save();}}
@@ -9926,7 +9961,7 @@ const SRSET=[['근무 패턴','조 교대 반복 순서 불규칙 칸 근무표'
   ['개인 캘린더로 쓰기','휴직 퇴사 근무 없음','근무 패턴','more-pattern'],['스티커','약 운동 이모티콘 반복','설정','stk-board'],['가족','초대 연결 공유 가족방','설정','link-open'],['가족 목록','추가 아이 학교 유치원','설정 › 가족','fam-set'],
   ['글자 크기','크게 작게 글씨','화면','more-look'],['화면 모드','다크 어둡게 밝게 라이트 야간 모드','화면','more-look'],['배경 또렷하게','진하게 색','화면','more-look'],['달력 모양','칸 채우기 동그라미','화면','more-look'],['오늘 표시','오늘 색','화면','more-look'],['주 시작','일요일 월요일','화면','more-look'],
   ['위젯','홈 화면 투명 진하기','설정','more-widget'],['이미지 공유','사진 캡처 보내기','설정','more-share'],['부가 기능','','설정','more-addons'],['휴무일 · 기념일','생일 회사 휴무 디데이','부가 기능','more-addons'],['같이 쉬는 날','','부가 기능','more-addons'],['동료 근무','다른 조','부가 기능','more-addons'],['근무 통계 · 수당','월급 연차 연장 대근 급여','부가 기능','more-addons'],['업무 일지','인수인계 업무 메모','부가 기능','more-addons'],['출퇴근 시간 · 날씨','미세먼지 우산 집 직장 지역','부가 기능','more-addons'],
-  ['알림','소리 가족 알림 푸시 포스트잇 알림','설정','more-notif'],['알람이 잘 울리게','권한 배터리 절전','알림','info-perm'],['백업 · 복원','구글 드라이브 폰 바꾸기 파일','설정','more-backup'],['문의하기 · 오류 신고','메일','도움 · 정보','more-info'],['개인정보처리방침','','도움 · 정보','more-privacy'],['앱 정보','버전','도움 · 정보','more-info'],['내 데이터 모두 지우기','삭제 초기화 탈퇴','도움 · 정보','more-info']];
+  ['알림','소리 가족 알림 푸시 포스트잇 알림','설정','more-notif'],['알람이 잘 울리게','권한 배터리 절전 지난 알람 기록 안 울림 늦음','알림','info-perm'],['백업 · 복원','구글 드라이브 폰 바꾸기 파일','설정','more-backup'],['문의하기 · 오류 신고','메일','도움 · 정보','more-info'],['개인정보처리방침','','도움 · 정보','more-privacy'],['앱 정보','버전','도움 · 정보','more-info'],['내 데이터 모두 지우기','삭제 초기화 탈퇴','도움 · 정보','more-info']];
 function srchSet(q){   // 이름에 있는 것 먼저 · 그다음 같이 걸리는 말 · 이럴 땐 이렇게 제목
   q=String(q||'').replace(/\s+/g,'').toLowerCase();if(!q)return [];
   const f=x=>x.replace(/\s+/g,'').toLowerCase().includes(q),show=x=>x[3]==='link-open'?role()!=='guest'&&!!fbCfg():x[3]==='more-widget'?hasBridge('setWidgetData'):x[3]==='more-pattern'?role()!=='guest'&&!persAll():true;

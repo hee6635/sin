@@ -18,6 +18,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
         PreAlarmReceiver.cancel(context)   // v0.142 5분 전 알림은 알람이 울리면 사라짐
         val ring = AlarmScheduler.merge(due, at)
+        AlarmLog.add(context, at, System.currentTimeMillis(), ring.snCount, "go")
         var started = false
         try {
             val svc = Intent(context, AlarmService::class.java)
@@ -28,7 +29,10 @@ class AlarmReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             // 시스템이 서비스를 못 띄우게 막은 경우 → 아래에서 소리 나는 알림이라도 띄움
         }
-        if (!started) AlarmService.fallbackNotify(context, ring)
+        if (!started) {
+            AlarmService.fallbackNotify(context, ring)
+            AlarmLog.mark(context, at, "note")
+        }
 
         // 울렸으니 목록에서 지우고 다음 알람 예약. (서비스를 띄운 뒤에 해서, 띄우다 실패해도 알람이 말없이 사라지지 않게)
         AlarmScheduler.consumeDue(context, at)

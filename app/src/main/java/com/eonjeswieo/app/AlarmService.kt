@@ -95,6 +95,7 @@ class AlarmService : Service() {
         val r = cur
         if (r != null) {
             val auto = AlarmScheduler.canSnooze(r) && r.snCount < 3   // "제한 없음"이어도 저절로 미루는 건 세 번까지
+            AlarmLog.mark(this, r.at, if (auto) "auto" else "miss")
             if (auto) snoozeNow(r) else PreAlarmReceiver.missed(this, r)
         }
         stopAlarm()
@@ -124,9 +125,16 @@ class AlarmService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> { stopAlarm(); return START_NOT_STICKY }
+            ACTION_STOP -> {
+                cur?.let { AlarmLog.mark(this, it.at, "off") }
+                stopAlarm()
+                return START_NOT_STICKY
+            }
             ACTION_SNOOZE -> {
-                cur?.let { snoozeNow(it) }
+                cur?.let {
+                    AlarmLog.mark(this, it.at, "snooze")
+                    snoozeNow(it)
+                }
                 stopAlarm()
                 return START_NOT_STICKY
             }
@@ -136,11 +144,13 @@ class AlarmService : Service() {
         } catch (e: Exception) {
             Ring("x", System.currentTimeMillis(), "알람", "")
         }
+        cur?.let { AlarmLog.mark(this, it.at, "next") }   // 울리는 중에 다음 알람이 옴
         cur = ring
         PreAlarmReceiver.cancelSnoozed(this)   // 미룬 알람이 다시 울리면 "다시 울려요" 알림은 사라짐
 
         showNotification(ring)
         startSoundAndVibration(ring)
+        AlarmLog.mark(this, ring.at, "ring", ring.sound && ring.vol > 0 && player == null)
 
         handler.removeCallbacks(autoStop)
         handler.postDelayed(autoStop, AUTO_STOP_MS)

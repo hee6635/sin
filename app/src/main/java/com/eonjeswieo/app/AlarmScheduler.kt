@@ -108,6 +108,7 @@ object AlarmScheduler {
 
     /** 웹이 보낸 목록을 통째로 교체하고 다음 알람 예약 */
     fun saveList(ctx: Context, json: String) {
+        sweep(ctx)
         prefs(ctx).edit().putString(KEY, json).apply()
         scheduleNext(ctx)
         scheduleTail(ctx)
@@ -145,8 +146,25 @@ object AlarmScheduler {
 
     /** 폰을 다시 켠 뒤 · 앱을 업데이트한 뒤: 다음 알람과 "끊기기 전 알림"을 다시 건다 */
     fun rescheduleAll(ctx: Context) {
+        sweep(ctx)
         scheduleNext(ctx)
         scheduleTail(ctx)
+    }
+
+    /** v0.258 울리면 목록에서 바로 지우므로, 1분 넘게 지났는데 남아 있는 알람은 못 울린 것 → 기록에 "안 울림"으로 남기고 지움 */
+    private fun sweep(ctx: Context) {
+        try {
+            val old = System.currentTimeMillis() - 60_000L
+            for (key in arrayOf(KEY, KEY_SNOOZE)) {
+                val list = readKey(ctx, key)
+                val late = list.filter { it.at < old }
+                if (late.isEmpty()) continue
+                late.sortedBy { it.at }.forEach { AlarmLog.missed(ctx, it) }
+                writeKey(ctx, key, list.filter { it.at >= old })
+            }
+        } catch (e: Exception) {
+            // 기록을 못 남겨도 알람 예약은 그대로
+        }
     }
 
     private fun readKey(ctx: Context, key: String): MutableList<Ring> {
@@ -271,6 +289,7 @@ object AlarmScheduler {
     /** "이번만 끄기": 그 알람 한 번만 목록에서 빼고 다음 알람 예약 · 앱이 다음에 열리면 같은 알람에 "건너뜀"을 적음 */
     fun skipOne(ctx: Context, id: String, at: Long) {
         writeKey(ctx, KEY, readKey(ctx, KEY).filter { it.id != id })
+        AlarmLog.add(ctx, at, 0L, 0, "skip")
         try {
             val arr = JSONArray(prefs(ctx).getString(KEY_SKIP, null) ?: "[]")
             arr.put(org.json.JSONObject().put("id", id).put("at", at))
@@ -303,6 +322,7 @@ object AlarmScheduler {
         val main = readKey(ctx, KEY)
         val snoozed = readKey(ctx, KEY_SNOOZE)
         val due = (main + snoozed).filter(isDue).sortedBy { it.at }
+        (main + snoozed).filter { it.at < at - 60_000 }.sortedBy { it.at }.forEach { AlarmLog.missed(ctx, it) }   // 이보다 앞선 알람이 남아 있음 = 안 울린 것
         writeKey(ctx, KEY, main.filter { it.at > at + 60_000 })
         writeKey(ctx, KEY_SNOOZE, snoozed.filter { it.at > at + 60_000 })
         scheduleNext(ctx)
