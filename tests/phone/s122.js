@@ -14,7 +14,7 @@ const click=(p,s)=>p.evaluate(s=>{const e=[...document.querySelectorAll(s)].find
  {const p=await boot(b,Object.assign(mine(),{theme:'dark'}),{w:360,h:760,wait:700});await click(p,'[data-tab="fam"]');await p.waitForTimeout(500);
   const c=await p.evaluate(()=>getComputedStyle([...document.querySelectorAll('#view i')].find(e=>e.textContent==='나')).backgroundColor);T('어두운 화면: "나" 동그라미가 보임',c==='rgb(90, 101, 121)',c);
   for(const a of ['fam-set','fam-add','fe-pat','fe-ft']){await click(p,`[data-act="${a}"]`);await p.waitForTimeout(650);}
-  const r=await p.evaluate(()=>({t:document.querySelector('#pop .mh').innerText.trim(),h:document.querySelector('#pop .npseg button').offsetHeight,w:document.querySelector('#pop .npseg button').offsetWidth}));T('가족 일정 종류: 고르기 모양 · 제목',r.h>=36&&r.w>100&&!/^·|\n·/.test(r.t),JSON.stringify(r));
+  const r=await p.evaluate(()=>({t:document.querySelector('#pop .mh').innerText.trim(),h:document.querySelector('#pop .npseg:not(.sm) button').offsetHeight,w:document.querySelector('#pop .npseg:not(.sm) button').offsetWidth}));T('가족 일정 종류: 고르기 모양 · 제목',r.h>=36&&r.w>100&&!/^·|\n·/.test(r.t),JSON.stringify(r));
   await p.evaluate(()=>{const e=document.querySelector('#pop');e.classList.remove('open');e.innerHTML='';});await click(p,'[data-act="fe-era-add"]');await p.waitForTimeout(650);
   const y=await p.evaluate(()=>[document.querySelector('.tbtn[data-id="eraD"]').innerText,document.querySelector('#eraD').value,new Date().getFullYear()]);T('새 일정 시작 날: 올해가 아니면 연도',+y[1].slice(0,4)===y[2]||y[0].startsWith(y[1].slice(0,4)+'.'),y.join());T('오류 없음',!p.errs.length,p.errs[0]);await p.close();}
  await b.close();console.log(`${ok}/${ok+bad}`);process.exit(bad?1:0);})();
