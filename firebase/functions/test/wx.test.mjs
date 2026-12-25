@@ -194,8 +194,20 @@ await ok('옷차림: 체감온도(바람) · 비 · 눈 · 바람 · 기온차 �
   assert.match(C.outfit([v(2, 1, 3, 90)]).ox, /미끄럽지 않은 신발/);
   assert.match(C.outfit([v(3), v(13)]).ox, /겹쳐 입기/);
   assert.equal(C.outfit([v(26), v(32)]).o, '👕 반팔 · 얇은 셔츠'); assert.match(C.outfit([v(26), v(32)]).ox, /물 · 통풍/);
-  assert.equal(C.outfit([v(29)]).o, '👕 반팔 · 반바지'); assert.equal(C.outfit([v(18)]).o, '👕 맨투맨 (또는 얇은 니트)');
+  assert.equal(C.outfit([v(29)]).o, '👕 반팔 · 반바지'); assert.equal(C.outfit([v(18)]).o, '👕 맨투맨');
   assert.equal(C.outfit([null]), null);
+});
+await ok('v0.252 옷 기준: 체감이 더 추운 쪽 · 쉬는 날은 낮 9~21시 · 활동 갈 때 비면 우산', () => {
+  const mk = f => { const h = {}, n = {}; for (let x = 0; x < 24; x++) { const [tp, ws = 1, wetR = 0] = f(x); h[`20261014${String(x).padStart(2, '0')}`] = [tp, wetR ? 80 : 10, wetR, 1, 0, ws, 50]; } n['20261014'] = [Math.min(...Object.values(h).map(v => v[0])), Math.max(...Object.values(h).map(v => v[0]))]; return { v: 1, r: 'x', n: '', s: { b: '202610120500', h, n }, m: { b: '', d: {} }, a: { b: '', d: {} }, q: null }; };
+  const now = KST(2026, 10, 12, 10), s = KST(2026, 10, 14, 7), e = KST(2026, 10, 14, 19);
+  const c = C.commute(mk(x => x < 12 ? [6] : [7, 9]), null, { s, e, now, hn: '집', wn: '집' }), w = C.coldWear(c.c);
+  assert.equal(w.l, '퇴근 오후 7시'); assert.equal(w.wt, '패딩 · 니트'); assert.match(C.wearBase(w), /^퇴근 체감 [23]° 기준$/); assert.equal(c.c[0].d, '맑음'); assert.match(c.c[1].d, /^체감/);
+  const r = C.dayCard(mk(x => [x < 7 ? 2 : x < 9 ? 5 : x < 11 ? 9 : 17]), '20261014', { now }), rw = C.coldWear(r.c);
+  assert.equal(rw.wt, '경량패딩 · 니트'); assert.equal(C.wearBase(rw), '외출 9° 기준'); assert.equal(r.k.s, '경량패딩 입으세요'); assert.ok(!r.b.some(x => x.n === '목도리'));
+  const td = C.dayCard(mk(x => [x < 13 ? 5 : 20]), '20261014', { now: KST(2026, 10, 14, 14) }); assert.equal(C.wearBase(C.coldWear(td.c)), '외출 20° 기준');   // 오늘은 지금부터
+  const far = C.dayCard({ v: 1, r: 'x', n: '', s: { b: '', h: {}, n: {} }, m: { b: '202610120600', d: { '20261014': ['맑음', 10, '맑음', 10, 0, 20] } }, a: { b: '', d: {} }, q: null }, '20261014', { now }); assert.equal(C.wearBase(C.coldWear(far.c)), '낮 기준'); assert.equal(C.coldWear(far.c).wf, 6);
+  const ac = C.commute(mk(x => x === 20 ? [12, 1, 1] : [12]), null, { s, e, now, hn: '집', wn: '집', acts: [{ n: '수영', s: KST(2026, 10, 14, 20), e: KST(2026, 10, 14, 21) }] }); assert.equal(ac.k.t, '수영 갈 때 비 와요'); assert.ok(ac.b.some(x => x.n === '우산'));
+  assert.deepEqual(C.wearList('맨투맨 (또는 얇은 니트)').map(x => x.i), ['wear/sweat']);   // 옛 저장본 문구
 });
 await ok('미세먼지 8단계 (지금 값) · 마스크 안내 · 예보는 4단계', () => {
   const now = NOW, dk = C.keyD(now), L = (p10, p25) => C.airLine(C.air({ q: { p10, p25 } }, dk, now));

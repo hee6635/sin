@@ -39,8 +39,8 @@ const KST=(y,mo,d,h,mi=0)=>Date.UTC(y,mo-1,d,h-9,mi);const p2=n=>String(n).padSt
     // 팝업 (오늘): 챙길 것 없어요 · 결론 안 눌림 · 지남 태그는 칸 맨 아래
     await p.evaluate(()=>{__wx.closeSheet();__wx.openDay('2026-10-14');});await p.waitForTimeout(300);
     await p.click('#wxDay');await p.waitForTimeout(300);
-    const t=await p.evaluate(()=>{const e=document.querySelector('#pop .wxp');const pc=e.querySelector('.wxc.past');return {nob:!!e.querySelector('.wxrw.nob img'),k:e.querySelector('.wxk').hasAttribute('data-act'),tag:pc?/지남/.test(pc.querySelector('.lt').textContent):null};});
-    T('오늘 팝업: "챙길 것 · 없어요" + 웃는 얼굴 · 결론 칸은 안 눌림',t.nob&&!t.k,JSON.stringify(t));
+    const t=await p.evaluate(()=>{const e=document.querySelector('#pop .wxp');const pc=e.querySelector('.wxc.past');return {nob:!/챙길 것|없어요/.test(e.querySelector('.wxgp').innerText)&&e.querySelectorAll('.wgs').length===1,k:e.querySelector('.wxk').hasAttribute('data-act'),tag:pc?/지남/.test(pc.querySelector('.lt').textContent):null};});
+    T('v0.252 오늘 팝업: 챙길 것 없으면 옷만 · 결론 칸은 안 눌림',t.nob&&!t.k,JSON.stringify(t));
     T('지남 태그는 칸 맨 아래',t.tag!==false,JSON.stringify(t));
     T('오류 없음 (날씨 기록)',p.errs.length===0,p.errs.join('|'));await p.close();
   }

@@ -144,15 +144,23 @@
     if (tp > 10 || v < 10.8) return tp;   // 약한 바람(3m/s 아래)은 기온 그대로 (산들바람에 패딩 권하지 않게)
     return Math.round(13.12 + 0.6215 * tp - 11.37 * Math.pow(v, 0.16) + 0.3965 * Math.pow(v, 0.16) * tp);
   }
+  // v0.252 칸 아래 글: 바람 때문에 체감이 다를 때만 "체감 3°" · 같으면 하늘 (기온과 같은 숫자를 두 번 쓰지 않게)
+  const feelD = v => { const f = feel(v.tp, v.ws); return f !== v.tp ? `체감 ${f}°` : desc(v); };
   // 옷차림 (출퇴근길 · 더 추운 쪽 체감온도 기준) + 챙길 것 (비 · 눈 · 바람 · 기온차 · 더위)
   // [체감 이상, 문구, 그림, 짧은 말]
   // v0.128 실제로 같이 입는 조합 (예전엔 "트렌치코트 · 야상"처럼 둘 중 하나였는데 화면이 " + "로 보여 줘서 어색) · 목도리 · 장갑은 챙길 것으로
-  const CLOTH = [[28, '반팔 · 반바지', 'tshirt', '반팔'], [23, '반팔 · 얇은 셔츠', 'tshirt', '반팔'], [20, '얇은 긴팔 · 가디건', 'shirt', '얇은 긴팔'], [17, '맨투맨 (또는 얇은 니트)', 'sweat', '맨투맨'], [12, '자켓 · 긴팔', 'jacket', '자켓'], [9, '경량패딩 · 니트', 'pad_light', '경량패딩'], [5, '코트 · 히트텍', 'coat', '코트'], [1, '패딩 · 니트', 'pad_green', '패딩'], [-4, '패딩 · 히트텍', 'pad_green', '패딩'], [-99, '두꺼운 패딩 · 히트텍 · 기모 바지', 'pad_navy', '두꺼운 패딩']];
+  const CLOTH = [[28, '반팔 · 반바지', 'tshirt', '반팔'], [23, '반팔 · 얇은 셔츠', 'tshirt', '반팔'], [20, '얇은 긴팔 · 가디건', 'longtee', '얇은 긴팔'], [17, '맨투맨', 'sweat', '맨투맨'], [12, '자켓 · 긴팔', 'jacket', '자켓'], [9, '경량패딩 · 니트', 'pad_light', '경량패딩'], [5, '코트 · 히트텍', 'coat', '코트'], [1, '패딩 · 니트', 'pad_green', '패딩'], [-4, '패딩 · 히트텍', 'pad_green', '패딩'], [-99, '두꺼운 패딩 · 히트텍 · 기모 바지', 'pad_navy', '두꺼운 패딩']];
   const clothOf = f => CLOTH.find(c => f >= c[0]);
+  // v0.252 옷 이름마다 그림 (알람 화면 AlarmActivity.WEAR 도 같은 표) · 그림 없는 이름은 뺌
+  const WEAR = { 반팔: 'tshirt', 반바지: 'shorts', '얇은 셔츠': 'shirt', '얇은 긴팔': 'longtee', 가디건: 'cardigan', 맨투맨: 'sweat', 자켓: 'jacket', 긴팔: 'longtee', 경량패딩: 'pad_light', 니트: 'knit', 코트: 'coat', 히트텍: 'heattech', 패딩: 'pad_green', '두꺼운 패딩': 'pad_navy', '기모 바지': 'fleece' };
+  const wearList = wt => String(wt || '').replace(/ \([^)]*\)/g, '').split(' · ').filter(n => WEAR[n]).map(n => ({ i: 'wear/' + WEAR[n], n }));
   // 한 칸 옷 (출근 · 퇴근 따로): {w 그림, ws 짧은 말, wt 문구}
-  // 하루 옷 한 벌: 안 지난 칸 중 가장 추운 칸 (앱 팝업 "오늘 옷"과 같은 기준)
-  const coldWear = c => { const all = (c || []).filter(x => x.ws && x.tp != null), p = all.filter(x => !x.past); return (p.length ? p : all).slice().sort((a, b) => a.tp - b.tp)[0] || null; };
-  const wearOf = v => { if (!v || v.tp == null) return null; const c = clothOf(feel(v.tp, v.ws)); return { w: 'wear/' + c[2], ws: c[3], wt: c[1] }; };
+  // 하루 옷 한 벌: 안 지난 칸 중 가장 추운 칸 (v0.252 기온이 아니라 체감온도 wf 로 비교 — 바람 센 쪽을 놓치지 않게 · 앱 팝업 · 알람 화면도 같은 기준)
+  const wfOf = x => x.wf != null ? x.wf : x.tp;
+  const coldWear = c => { const all = (c || []).filter(x => x.w && x.tp != null), p = all.filter(x => !x.past); return (p.length ? p : all).slice().sort((a, b) => wfOf(a) - wfOf(b))[0] || null; };
+  // 무엇 기준인지: "출근 6° 기준" · 바람 때문에 더 추우면 "퇴근 체감 3° 기준" · 쉬는 날은 "외출 7° 기준"(wb)
+  const wearBase = x => x.wb || `${String(x.l || '').split(' ')[0]} ${wfOf(x) !== x.tp ? '체감 ' : ''}${wfOf(x)}° 기준`;
+  const wearOf = v => { if (!v || v.tp == null) return null; const f = feel(v.tp, v.ws), c = clothOf(f); return { w: 'wear/' + c[2], ws: c[3], wt: c[1], wf: f }; };
   function outfit(vs) {
     vs = vs.filter(v => v && v.tp != null);
     if (!vs.length) return null;
@@ -180,7 +188,7 @@
       const rain = vs.some(v => v.pty === 1 || v.pty === 4 || (v.pty === 0 && v.pop >= 60)), snow = vs.some(v => v.pty === 2 || v.pty === 3);
       const windy = vs.some(v => (v.ws || 0) >= 7), heavy = vs.some(v => (v.pcp || 0) >= 3);
       if (rain) { if (windy) add('raincoat', '우비'); else if (heavy) { add('umbrella', '큰 우산'); add('boots', '장화'); } else add('umbrella', '우산'); }
-      if (snow) add('boots', '미끄럼 조심 신발');
+      if (snow) add('boots', '미끄럼 방지화');
       if (g >= 3) add('mask', g >= 4 ? 'KF94 마스크' : '마스크');
       if (f < 5) add('scarf_red', '목도리');   // v0.128 패딩 날: 목도리 · 장갑은 "챙길 것" (아침에 두르고 낮엔 풂)
       if (f <= 0) add('mittens', '장갑');
@@ -274,9 +282,9 @@
   function actCards(home, acts, now) {
     return (acts || []).filter(a => a && a.e > a.s).map(a => {
       const R = a.raw || home, v = at(R, a.e), v0 = at(R, a.s), past = now != null && now >= a.e, gone = now != null && now >= a.s;
-      const x = Object.assign({ l: `${a.ic || ''}${a.n} ${hm12(a.e)}`, p: a.p || '', sk: sky(v, a.e), tp: v ? v.tp : null, d: !v ? '예보 없음' : wet(v) ? `${snowy(v) ? '눈' : '비'} ${v.pop}%` : `체감 ${feel(v.tp, v.ws)}°`, hot: wet(v) && !past, past, act: 1 }, wearOf(v) || {}, a.q ? { q: a.q } : {});
+      const x = Object.assign({ l: `${a.ic || ''}${a.n} ${hm12(a.e)}`, p: a.p || '', sk: sky(v, a.e), tp: v ? v.tp : null, d: !v ? '예보 없음' : wet(v) ? `${snowy(v) ? '눈' : '비'} ${v.pop}%` : feelD(v), hot: wet(v) && !past, past, act: 1 }, wearOf(v) || {}, a.q ? { q: a.q } : {});
       const w1 = !past && wet(v), w0 = !gone && wet(v0);
-      return { a, x, ms: a.e, v: past ? null : v, w: w1 || w0 ? { n: a.n, when: w0 ? '갈 때' : '끝날 때', sn: snowy(w0 ? v0 : v) } : null };
+      return { a, x, ms: a.e, v: past ? null : v, v0: gone ? null : v0, w: w1 || w0 ? { n: a.n, when: w0 ? '갈 때' : '끝날 때', sn: snowy(w0 ? v0 : v) } : null };
     });
   }
   // 그 시각 미세먼지 칸 (시간별 측정 · 없으면 그날 예보)
@@ -304,11 +312,11 @@
     if (!vs || !ve) return '';
     const a = vs.tp, b = ve.tp;
     if (a == null || b == null) return '';
-    if (snowy(vs) || snowy(ve)) return '눈 소식이 있어요. 따뜻하게 챙겨 입으세요';
+    if (snowy(vs) || snowy(ve)) return '눈 소식 · 따뜻하게 입으세요';
     if (Math.min(feel(a, vs.ws), feel(b, ve.ws)) <= 5 && Math.max(vs.ws || 0, ve.ws || 0) >= 7) return '바람이 세요 · 목까지 잠그세요';   // v0.128 추운 날 바람
-    if (a <= 5 && b <= 5) return night ? '밤새 기온이 뚝 떨어져요. 따뜻한 겉옷 필수!' : `${LB} 모두 추워요. 든든하게 껴입으세요`;
-    if (a >= 27 && b >= 27) return `${LB} 모두 더워요. 가장 가벼운 옷차림으로!`;
-    if (Math.abs(a - b) >= 8) return a < b ? `${LS} 땐 입고, ${LE} 땐 가볍게 들어요` : `${LE} 땐 쌀쌀해요. 안에 얇게 입고 겉옷은 벗기 쉽게`;
+    if (a <= 5 && b <= 5) return night ? '밤새 추워요 · 따뜻한 겉옷 필수' : `${LB} 모두 추워요 · 든든하게 입으세요`;
+    if (a >= 27 && b >= 27) return `${LB} 모두 더워요 · 가볍게 입으세요`;
+    if (Math.abs(a - b) >= 8) return a < b ? `${LS} 땐 입고 ${LE} 땐 들어요` : `${LE} 땐 쌀쌀해요 · 겉옷 챙기세요`;
     return '';
   }
   function commute(home, work, o) {
@@ -342,7 +350,7 @@
     const place = s => String(s || '').split(' · ').pop();
     const same = place(o.hn) === place(o.wn);   // 집 = 직장 (같은 동네 · 직장 안 정함 · 같은 지역으로 보기) → 칸마다 이름 안 붙임
     const card = (l, ms, v, pl, sq) => {
-      const x = { l: `${l} ${hm12(ms)}`, p: same ? '' : place(pl), sk: sky(v, ms), tp: v ? v.tp : null, d: !v ? '예보 없음' : wet(v) ? `${snowy(v) ? '눈' : '비'} ${v.pop}%` : `체감 ${feel(v.tp, v.ws)}°`, hot: wet(v) && !(o.now != null && o.now >= ms), past: o.now != null && o.now >= ms };
+      const x = { l: `${l} ${hm12(ms)}`, p: same ? '' : place(pl), sk: sky(v, ms), tp: v ? v.tp : null, d: !v ? '예보 없음' : wet(v) ? `${snowy(v) ? '눈' : '비'} ${v.pop}%` : feelD(v), hot: wet(v) && !(o.now != null && o.now >= ms), past: o.now != null && o.now >= ms };
       return Object.assign(x, wearOf(v) || {}, sq ? { q: sq } : {});
     };
     let c = [card(LS, o.s, vs, o.hn, o.hq), card(LE, o.e, ve, o.wn, o.wq || o.hq)];
@@ -389,9 +397,18 @@
       r: [row(LS, o.s, o.hn, vs, o.hq), row(LE, o.e, o.wn, ve, o.wq || o.hq)],
       ...((oc => oc ? { o: oc.o, ox: oc.ox, ol: LB + '길' } : {})(outfit([vs, ve]))),
       ...((t => t ? { ot: t } : {})(otipOf(vs, ve, LS, LE, LB, kst(o.s).h >= 15))),
-      k, c, b: bring(vD, a ? a.g : 0, sunny, uv), dz, ...(uv != null ? { uv: [uv, UVN(uv)] } : {}),
+      // v0.252 챙길 것: 활동 끝날 때만이 아니라 갈 때 비가 와도 우산
+      k, c, b: bring(vD.concat(ac.map(z => z.v0).filter(wet)), a ? a.g : 0, sunny, uv), dz, ...(uv != null ? { uv: [uv, UVN(uv)] } : {}),
       src: srcLine(home, work)
     };
+  }
+  // v0.252 쉬는 날 옷 기준 = 나갈 만한 때(아침 9시 ~ 밤 9시 · 오늘은 지금부터) 중 가장 낮은 체감 — 예전엔 새벽 최저 기온이라 너무 두껍게 권했음
+  // 시간별 예보가 없는 먼 날은 최저 · 최고로 어림 (기온은 아침 9시쯤 최저에서 일교차의 30% 올라와 있음)
+  function outing(raw, dk, d, now) {
+    const h = raw && raw.s && raw.s.h, td = now != null && keyD(now) === dk, h0 = td ? Math.max(9, kst(now).h) : 9, fs = [];
+    if (h) for (let i = h0; i <= Math.max(21, h0); i++) { const v = h[dk + p2(i)]; if (v && v[0] != null) fs.push(feel(v[0], v[5])); }
+    if (fs.length >= (td ? 1 : 3)) { const f = Math.min(...fs); return { f, wb: `외출 ${f}° 기준` }; }
+    return d.lo != null && d.hi != null ? { f: Math.round(d.lo + (d.hi - d.lo) * .3), wb: '낮 기준' } : null;
   }
   // 쉬는 날 · 근무 시간이 없는 날: 하루 요약 (오전 · 오후)
   function dayCard(home, dk, o) {
@@ -410,8 +427,8 @@
     // 그림 화면용: 오전 = 최저 · 오후 = 최고 기온 칸
     const hv = (x, tp) => x ? { tp, pty: x.snow ? 3 : x.wet ? 1 : 0, pop: x.pop || 0 } : null;
     const cd = (l, x, tp) => x ? Object.assign({ l, p: (o && o.hp) || '', sk: x.sk || '', tp: tp != null ? tp : null, d: x.wet ? `${x.snow ? '눈' : '비'} ${x.pop}%` : x.d, hot: !!x.wet }, wearOf(hv(x, tp)) || {}, o && o.hq ? { q: o.hq } : {}) : null;
-    const ac = actCards(home, o && o.acts, o && o.now), acK = actK(ac);
-    const c = ac.length ? ac.slice().sort((p, q) => p.ms - q.ms).slice(0, 3).map(z => z.x) : [cd('오전 6~12시', d.am, d.lo), cd('오후 12~6시', d.pm, d.hi)].filter(Boolean);   // v0.130 근무 날 칸처럼 시각 · 동네 줄 (높이 같게)   // 쉬는 날 활동이 있으면 활동만
+    const ac = actCards(home, o && o.acts, o && o.now), acK = actK(ac), og = outing(home, dk, d, o && o.now), ow = x => x && og ? Object.assign(x, wearOf({ tp: og.f }), { wb: og.wb }) : x;
+    const c = ac.length ? ac.slice().sort((p, q) => p.ms - q.ms).slice(0, 3).map(z => z.x) : [ow(cd('오전 6~12시', d.am, d.lo)), ow(cd('오후 12~6시', d.pm, d.hi))].filter(Boolean);   // v0.130 근무 날 칸처럼 시각 · 동네 줄 (높이 같게)   // 쉬는 날 활동이 있으면 활동만
     const dd = dustOf(a), dz = dd ? [Object.assign({ p: '', n: '' }, dd)] : [];
     { const ap = ac.slice().sort((p, q) => p.ms - q.ms).find(z => !z.x.past), da = ap ? actDz(home, ap.a, null, o && o.now, '') : null; if (da) { if (dz[0]) Object.assign(dz[0], { p: '🏠집', pl: '집' }); dz.push(da); } }
     const d0 = Date.UTC(+dk.slice(0, 4), +dk.slice(4, 6) - 1, +dk.slice(6, 8)) - 9 * H, uv = uvMax([home], d0 + 9 * H, d0 + 17 * H), ak = alertK([home], [dk], o && o.now);
@@ -421,7 +438,7 @@
       : { t: h, s: coldWear(c) ? `${coldWear(c).ws} 입으세요` : '', i: d.hi >= 30 ? 'wear/bottle' : d.lo <= 0 ? 'wear/scarf_red' : d.sk || '' };
     const sunny = [d.am, d.pm].filter(Boolean).every(x => x.sk === 'sky/sun');
     return { i, h, hs, t: d.lo != null && d.hi != null ? `${d.lo}° ~ ${d.hi}°` : '', a: airLine(a), an: airNums(a), ag: a ? a.g : 0, r: [half('오전', d.am), half('오후', d.pm)].filter(Boolean), ...(oc ? { o: oc.o, ox: oc.ox, ol: '오늘 하루' } : {}),
-      k, c, b: bring(c.length ? [hv(d.am, d.lo), hv(d.pm, d.hi)] : [], a ? a.g : 0, sunny, uv), dz, ...(uv != null ? { uv: [uv, UVN(uv)] } : {}), day: d, src: srcLine(home, null, d.src) };
+      k, c, b: bring(c.length ? [hv(d.am, og ? og.f : d.lo), hv(d.pm, d.hi)].concat(ac.map(z => z.v).concat(ac.map(z => z.v0)).filter(wet)) : [], a ? a.g : 0, sunny, uv), dz, ...(uv != null ? { uv: [uv, UVN(uv)] } : {}), day: d, src: srcLine(home, null, d.src) };
   }
   function srcLine(h, w, only) {
     const x = h && h.s && h.s.b, m = h && h.m && h.m.b;
@@ -452,5 +469,5 @@
     if (rn >= 0.5) return { i: '☔', sk: 'sky/rain', t: `${t} · 비 ${rn >= 1 ? Math.round(rn) : rn}mm` };
     return { i: '🌡', t };
   }
-  return { naver, pastLine, keyD, keyH, hm, hm12, kst, at, day, air, airLine, airNums, commute, dayCard, brief, wfIcon, icon, desc, G10, G25, feel, outfit, sky, skyT, dustOf, dustInfo, dzAt, bring, wearOf, L8, hours, alertK, uvMax };
+  return { naver, pastLine, keyD, keyH, hm, hm12, kst, at, day, air, airLine, airNums, commute, dayCard, brief, wfIcon, icon, desc, G10, G25, feel, outfit, sky, skyT, dustOf, dustInfo, dzAt, bring, wearOf, wearList, wearBase, coldWear, air4: g4of8, L8, hours, alertK, uvMax };
 });

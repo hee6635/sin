@@ -229,7 +229,7 @@ const MO=(()=>{
       if(e.cancelable)e.preventDefault();if(p.clientY!==st.y){st.py=st.y;st.pt=st.t;st.y=p.clientY;st.t=e.timeStamp;}
       st.dy=Math.max(0,p.clientY-st.y0);if(m.classList.contains('fold')){foldPull(st.dy);return;}m.style.transform=`translateY(${st.dy}px)`;},{passive:false});
     m.addEventListener('touchend',e=>end(true,e.timeStamp));m.addEventListener('touchcancel',e=>end(false,e.timeStamp));}
-  function popOpen(pop,was){const m=pop.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(m&&m.matches('.menu,.wlp')&&!pop.classList.contains('wxfull'))pullable(m,popBack);if(!m||RM())return;   // v0.210 포스트잇 · 일지 창도
+  function popOpen(pop,was){const m=pop.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(m&&m.matches('.menu,.wlp'))pullable(m,()=>{if(wxDustEl())closePop();else popBack();});if(!m||RM())return;   // v0.210 포스트잇 · 일지 창도
     if(was){[...m.children].slice(0,8).forEach((x,i)=>x.animate([{opacity:0},{opacity:1}],{duration:180,delay:i*25,fill:'backwards'}));return;}   // 창 → 창: 내용만 바뀜
     if(m.matches('.menu,.wlp')){popSrc=null;   // v0.247 아래 창(날씨 · 스티커 · 메뉴)은 내용까지 다 보이는 채로 아래에서 올라옴 (누른 자리에서 빈 판이 커지고 나중에 글이 뜨던 것)
       pop.animate([{backgroundColor:'rgba(0,0,0,0)'},{backgroundColor:getComputedStyle(pop).backgroundColor}],{duration:280});m.style.willChange='transform';
@@ -291,6 +291,7 @@ const MO=(()=>{
   return {pullable,popOpen,popClose,navSet,badges,flip,tabIn};
 })();
 // v0.196 고르기 알약 · 스위치 모션 (시안 design/seg-toggle/v1)
+let segMove=null;   // (칸 줄, 옛 자리{l,w}) — 밀어서 바꿀 때 직접 부름
 (function(){
   const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pos=seg=>{const b=seg.querySelector(':scope>button.on');return b&&b.offsetWidth?{l:b.offsetLeft,w:b.offsetWidth,t:b.offsetTop,h:b.offsetHeight,r:getComputedStyle(b).borderRadius}:null;};
@@ -305,6 +306,7 @@ const MO=(()=>{
     const L0=from.l,R0=from.l+from.w,L1=to.l,R1=to.l+to.w,right=L1>L0;
     const ml=right?L0+(L1-L0)*.3:L0+(L1-L0)*.85,mr=right?R0+(R1-R0)*.85:R0+(R1-R0)*.3,ov=right?3:-3;
     ind.animate([{transform:`translateX(${L0}px)`,width:from.w+'px'},{offset:.45,transform:`translateX(${ml}px)`,width:(mr-ml)+'px'},{offset:.8,transform:`translateX(${L1+ov}px)`,width:Math.max(8,to.w-2)+'px'},{transform:`translateX(${L1}px)`,width:to.w+'px'}],{duration:460,easing:'cubic-bezier(.3,.7,.4,1)'});}
+  segMove=move;
   // 누르기 전 자리를 적어 두고, 화면을 새로 그린 뒤(같은 data-act 고르기 줄) 그 자리에서 미끄러지게
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.npseg>button');if(!b||b.classList.contains('on'))return;
     const seg=b.parentElement,o=seg.querySelector(':scope>button.on');if(!o)return;

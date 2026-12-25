@@ -172,14 +172,15 @@ function famNowWx(m,now){
 }
 // 가족 진행 막대: 지금 가는 중(근무 · 등원~하원)이면 0~1
 function famProg(m,now){try{const d=new Date(now),f=famWinOf(m);for(const dd of [d,addDays(d,-1)]){const w=f(dd);if(w&&now>=w.s&&now<w.e)return (now-w.s)/(w.e-w.s);}}catch(e){}return undefined;}
-const wxCls=c=>{const kk=c.k||{};return kk.al===2?'al2':kk.al===1?'al1':(c.c||[]).some(x=>x.hot)?'wet':kk.dz?'bad':'';};
+const wxWet=c=>(c.c||[]).some(x=>x.hot)||/(비|눈) 와요/.test((c.k||{}).t||'');   // v0.252 활동 "갈 때"만 비여도 결론 칸은 파랗게
+const wxCls=c=>{const kk=c.k||{};return kk.al===2?'al2':kk.al===1?'al1':wxWet(c)?'wet':kk.dz?'bad':'';};
 function wxDayHtml(k){
   const empty=`<div id="wxDay" data-k="${k}" hidden></div>`;
   if(wxOn()&&k<fmt(new Date()))return wxPastHtml(k);
   if(!wxOn()||!wxRaw(S.wx.home))return empty;
   const d=parse(k),c=wxMine(d);if(!c)return empty;
   const kk=c.k||{t:c.hs,s:'',i:''};
-  const cls=kk.al===2?'al2':kk.al===1?'al1':(c.c||[]).some(x=>x.hot)?'wet':kk.dz?'bad':'';
+  const cls=kk.al===2?'al2':kk.al===1?'al1':wxWet(c)?'wet':kk.dz?'bad':'';
   // 먼 날(중기예보): 한 줄 · 그 밖: 날씨 카드 (결론 + 출근 → 퇴근 그림 · 기온 · 미세먼지 얼굴) — 누르면 큰 팝업
   const far=Math.round((parse(k)-parse(fmt(new Date())))/864e5)>3;   // 오늘 ~ 3일 뒤 = 큰 카드 · 4일 뒤부터 = 한 줄
   if(far&&c.day){const x=c.day,h=(l,v)=>v?`${l} ${v.d}${v.pop>=30?` ${v.pop}%`:''}`:'';
@@ -198,7 +199,7 @@ function wxRestMini(c,d){
 // 날씨 그림 (assets/wx/…webp · 'sky/rain' · 'wear/coat' · 'faces/4')
 const wxImg=(id,cls)=>id&&/^(sky|wear|faces|alert|misc)\/[a-z0-9_]+$/.test(id)?`<img${cls?` class="${cls}"`:''} src="wx/${id}.webp" alt="" draggable="false">`:'';
 // 큰 팝업: 한 줄 결론 → 출근/퇴근 칸(날씨 · 옷) → (옷이 같으면 한 번만) → 챙길 것 → 미세먼지 (누르면 큰 화면) — 알람 카드 · 위젯 창과 같은 순서
-let wxDz=null;   // 미세먼지 큰 화면에 쓸 것: {list:[{p,n,code}], back}
+let wxDz=null;   // 미세먼지 창에 쓸 것: {list:[{p,n,code,at,k}]}
 // v0.141 쉬는 날(근무 · 활동 없음) 위쪽 두 칸: 오전 · 오후(사실은 하루 최저 · 최고라 시간별 줄과 안 맞아 보였음) → 왼쪽 지금 날씨 · 체감 / 오른쪽 오늘 요약(최저 / 최고 · 비 · 일교차). 두 칸 자리 그대로(팝업 높이 같게)
 function wxRestCards(cs,c,rs){
   try{
@@ -216,20 +217,20 @@ function wxRestCards(cs,c,rs){
 function wxPopHtml(title,sub,c,extra,dz,hr,rs){
   wxDz=dz||null;
   const k=c.k||{t:c.h,s:'',i:''},cs=c.c||[];
-  const wet=cs.some(x=>x.hot),bad=!!k.dz&&(c.dz||[]).some(x=>x.g>=3),cold=/^wear\/(scarf|mittens)/.test(k.i||'');
-  const same=cs.length===2&&cs[0].w&&cs[0].w===cs[1].w;
-  const card=x=>`<div class="wxc${x.hot?' hot':''}${x.past?' past':''}"${x.q?` data-act="wx-web" data-q="${esc(x.q)}"`:''}><div class="l">${(()=>{const L=String(x.l),i=L.indexOf(' ');return i>0||x.past?`${esc(i>0?L.slice(0,i):L)} <small class="lt">${x.past?'지남':esc(L.slice(i+1))}</small>`:esc(L);})()}</div>${x.p?`<div class="p">${esc(x.p)}</div>`:''}<div class="s${x.sk2?' two':''}">${x.sk?wxImg(x.sk):''}${x.sk2?`<i class="ar">→</i>${wxImg(x.sk2)}`:''}${x.big?`<b class="big">${esc(x.big)}</b>`:x.tp!=null?`<b>${x.tp}°</b>`:''}</div><div class="d">${esc(x.d||'')}</div></div>`;
+  const wet=wxWet(c),hasP=cs.some(x=>x.p),bad=!!k.dz&&(c.dz||[]).some(x=>x.g>=3),cold=/^wear\/(scarf|mittens)/.test(k.i||'');
+  const card=x=>`<div class="wxc${x.hot?' hot':''}${x.past?' past':''}"${x.q?` data-act="wx-web" data-q="${esc(x.q)}"`:''}><div class="l">${(()=>{const L=String(x.l),i=L.indexOf(' ');return i>0||x.past?`${esc(i>0?L.slice(0,i):L)} <small class="lt">${x.past?'지남':esc(L.slice(i+1))}</small>`:esc(L);})()}</div>${x.p||hasP?`<div class="p">${esc(x.p||'\u00a0')}</div>`:''}<div class="s${x.sk2?' two':''}">${x.sk?wxImg(x.sk):''}${x.sk2?`<i class="ar">→</i>${wxImg(x.sk2)}`:''}${x.big?`<b class="big">${esc(x.big)}</b>`:x.tp!=null?`<b>${x.tp}°</b>`:''}</div><div class="d">${esc(x.d||'')}</div></div>`;
   // 옷은 하루 한 벌: 아직 안 지난 칸 중 가장 추운 때 기준 (칸마다 따로 보여 주면 외투 여러 벌처럼 보임)
-  const wpool=(cs.some(x=>x.w&&!x.past)?cs.filter(x=>x.w&&!x.past):cs.filter(x=>x.w)).filter(x=>x.tp!=null),wcold=wpool.slice().sort((a,b)=>a.tp-b.tp)[0];
-  const wgap=wpool.length>1?Math.max(...wpool.map(x=>x.tp))-Math.min(...wpool.map(x=>x.tp)):0;
-  const otip=c.ot||(wgap>=8?'낮엔 따뜻해요 · 안에 얇게 입고 겉옷은 벗기 쉽게':'');   // v0.127 옷 아래 상황 문구 (출퇴근 기온차 · 추위 · 더위 · 눈)
-  const all=wcold?`<div class="wxrw all">${wxImg(wcold.w)}<div><small>옷차림</small><b>${esc(wcold.wt.replace(/ · /g,' + '))}</b><small class="ot">${esc(otip||`${wcold.l.split(' ')[0]} ${wcold.tp}° 기준`)}</small></div></div>`:'';
-  const b=(c.b||[]).length?`<div class="wxrw"><span class="k">챙길 것</span>${c.b.map(x=>wxImg(x.i)).join('')}<span class="n">${esc(c.b.map(x=>x.n).join(' · '))}</span></div>`
-    :cs.length?`<div class="wxrw nob"><span class="k">챙길 것</span><span class="n">없어요</span>${wxImg('misc/smile','sm')}</div>`:'';   // v0.127 없는 날도 자리 (높이 통일)
+  const wpool=(cs.some(x=>x.w&&!x.past)?cs.filter(x=>x.w&&!x.past):cs.filter(x=>x.w)).filter(x=>x.tp!=null),wcold=WX.coldWear(cs);
+  const wgap=wpool.length>1&&!wcold.wb?Math.max(...wpool.map(x=>x.tp))-Math.min(...wpool.map(x=>x.tp)):0;
+  // v0.252 입을 것(왼쪽) · 챙길 것(오른쪽)을 모두 그림 + 이름으로 한 줄에 (예전: 옷 두 벌을 적고 그림은 하나 · 챙길 것은 이름이 따로)
+  const wl=wcold?WX.wearList(wcold.wt):[],bl=(c.b||[]).map(x=>({i:x.i,n:String(x.n).replace(/ \(.*/,'')})),wn=Math.max(4,wl.length+bl.length);
+  const wcell=x=>`<div class="wgi">${wxImg(x.i)}<span>${esc(x.n)}</span></div>`,wset=(l,t)=>l.length?`<div class="wgs" style="flex-basis:${(l.length/wn*100).toFixed(2)}%" role="group" aria-label="${t}">${l.map(wcell).join('')}</div>`:'';
+  const otip=c.ot||(wgap>=8?'낮엔 따뜻해요 · 벗기 쉽게 입으세요':wcold?WX.wearBase(wcold):'');   // v0.127 상황 문구 (출퇴근 기온차 · 추위 · 더위 · 눈) · 없으면 무엇 기준인지
+  const wear=wl.length+bl.length?`<div class="wxgp"><div class="wgt"><b>${wl.length?'옷차림':'챙길 것'}</b>${wl.length&&otip?`<small class="ot">${esc(otip)}</small>`:''}</div><div class="wgl${wn>4?' n'+wn:''}">${wset(wl,'입을 것')}${wset(bl,'챙길 것')}</div></div>`:'';
   const z=(c.dz||[]).slice().sort((x,y)=>y.g-x.g||y.lv-x.lv),w0=z[0],w1=z[1],two=w0&&w1&&w1.g!==w0.g;
   let air='';
   if((c.dz||[]).some(z=>z.act)){   // v0.119 활동이 있는 날: 미세먼지도 칸으로 (출근 · 퇴근 · 🏊활동) · 누르면 큰 화면
-    air=`<div class="wxdz3"${dz?' data-act="wx-dust"':''}><span class="t">미세먼지</span>${c.dz.map(z=>`<div class="dzc${z.g>=3?' bad':''}"><small>${esc(z.p||'')}</small>${wxImg(z.f)}<b>${esc(z.lb)}</b></div>`).join('')}</div>`;
+    air=`<div class="wxdz3"${dz?' data-act="wx-dust"':''}><div class="wgt"><b>미세먼지</b>${dz?'<span class="go">›</span>':''}</div><div class="dz3r">${c.dz.map(z=>`<div class="dzc${z.g>=3?' bad':''}"><small>${esc(z.p||'')}</small>${wxImg(z.f)}<b>${esc(z.lb)}</b></div>`).join('')}</div></div>`;
   }else if(w0){   // v0.127 미세먼지 줄은 늘 같은 자리 · 누르면 큰 화면 (결론이 미세먼지면 짧게)
     const l1=two?`${w0.pl||w0.p+'길'}(${w0.n}) ${w0.m}`:w0.m,l2=two?`${w1.pl||w1.p+'길'}(${w1.n})은 ${w1.lb}`:'';
     air=`<div class="wxrw dz${w0.g>=3?' bad':''}"${dz?' data-act="wx-dust"':''}>${wxImg(w0.f)}<div><b class="k">미세먼지 ${esc(w0.lb)}</b>${k.dz&&dz?'<small>자세히 보기</small>':`<small>${esc(l1)}</small>${l2?`<small style="opacity:.7">${esc(l2)}</small>`:''}`}</div>${dz?'<span class="go">›</span>':''}</div>`;
@@ -239,7 +240,7 @@ function wxPopHtml(title,sub,c,extra,dz,hr,rs){
   const kCls=k.al===2?'al2':k.al===1?'al1':wet?'wet':bad?'bad':cold?'cold':'';
   return `<div class="wxp v2"><div class="wh"><div><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div></div>
     <div class="wxk ${kCls}">${wxImg(k.i)}<div><b>${esc(k.t)}</b>${k.s?`<small>${esc(k.s)}</small>`:''}${kOther}</div></div>
-    ${cs.length?`<div class="wxcs">${(wxRestCards(cs,c,rs)||cs).map(card).join('')}</div>`:''}${all||b?`<div class="wxgp">${all}${b}</div>`:''}${wxHrHtml(hr)}${air}${extra||''}
+    ${cs.length?`<div class="wxcs${cs.length>2?' c3':''}">${(wxRestCards(cs,c,rs)||cs).map(card).join('')}</div>`:''}${wear}${wxHrHtml(hr)}${air}${extra||''}
     ${cs.some(x=>x.q)&&hintN('wxweb')<5?'<span class="wxweb">칸을 누르면 그 동네 네이버 날씨</span>':''}<div class="wsrc">${esc(c.src||'')}</div></div>`;
 }
 // 시간별 줄: 그날 24시간 · 2시간 간격 · 칸마다 내가 있는 곳(집 · 직장 구간) · 열면 지금 칸이 왼쪽에서 두 번째 (wxHrScroll)
@@ -254,70 +255,120 @@ function wxHrHtml(hr){
 function wxHrScroll(root){try{const s=root?root.querySelector('.wxhs'):document.querySelector('#pop .wxhs');if(!s)return;{const W=s.clientWidth;if(W>0){const n=Math.floor(W/46);const w=Math.max(40,Math.min(54,W/(n+0.5)-2));s.style.setProperty('--hcw',w.toFixed(1)+'px');}}   // v0.127 오른쪽 끝 칸이 반쯤 걸쳐 보이게 (더 밀 수 있다는 느낌)
 const nw=s.querySelector('.hc.hn');if(nw){const r=nw.getBoundingClientRect(),sr=s.getBoundingClientRect();s.scrollLeft=Math.max(0,r.left-sr.left+s.scrollLeft-(s.clientWidth-r.width)/2);return;}   /* v0.230 오늘이면 "지금" 칸이 가운데 */
 const c=s.querySelector(`.hc[data-i="${s.dataset.i0}"]`);if(c)s.scrollLeft=Math.max(0,c.getBoundingClientRect().left-s.getBoundingClientRect().left+s.scrollLeft-4);}catch(e){}}
-function wxOpenPop(html){openPop(html);requestAnimationFrame(()=>wxHrScroll());if(/class="wxweb"/.test(html)){hintBump('wxweb');save();}}
+function wxOpenPop(html){wxDzMore=false;openPop(html);{const m=$('#pop .menu');if(m)m.classList.add('wxdpop');}   /* v0.252 가족 · 지난 날 창도 같은 회색 바탕 */requestAnimationFrame(()=>wxHrScroll());if(/class="wxweb"/.test(html)){hintBump('wxweb');save();}}
 // 시간별 줄 자료 (나 / 가족): 근무 날 = 집 · 직장 구간, 쉬는 날 = 집
 function wxHrOf(d,win,home,work,hn,wn,now,acts){
   const H=wxRaw(home),W=work&&work!==home?wxRaw(work):null;if(!H)return null;
   const dk=WX.keyD(new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime());
   return WX.hours(H,W,{dk,...(win?{s:win.s,e:win.e}:{}),now:now||Date.now(),hn,wn,acts:acts||[]});
 }
-/* 미세먼지 큰 화면: 단계 색 배경 · 큰 얼굴 · 지금 미세/초미세 | 오늘 · 내일 · 모레 예보 · 항목별 표 · 출근/퇴근 동네 탭 */
-const WX_DC=['#2f7fd8','#4b9ee6','#2fb39b','#5cb85c','#ef8a2c','#e8662a','#d9403a','#5e4a9c'],WX_N4=['','좋음','보통','나쁨','매우 나쁨'],WX_F4=[-1,1,3,4,6];
-let wxDzTab=0;
+/* v0.252 미세먼지 창 (시안 design/dust/1-look · 1-motion 1번): 날씨 창 안에서 옆으로 밀려 들어오고 ‹ · 뒤로가기로 되돌아감
+ * 짜임: .menu 안에 날씨 판(그대로 둠) + .wxd — 탭(출근 · 퇴근 · 활동) · 단계 카드 · 미세/초미세 막대 · 오늘/내일/모레 · 다른 항목(접힘) */
+const WX_DC=['#2f7fd8','#4b9ee6','#2fb39b','#5cb85c','#ef8a2c','#e8662a','#d9403a','#5e4a9c'],WX_G4=['','#4b9ee6','#5cb85c','#ef8a2c','#d9403a'],WX_N4=['','좋음','보통','나쁨','매우 나쁨'],WX_F4=[-1,1,3,4,6];
+let wxDzTab=0,wxDzMore=false;
+const wxDustEl=()=>document.querySelector('#pop.open .menu>.wxd:not(.out)');
+// 한 탭에 쓸 것: d 지금 값 · z 큰 카드가 지금이 아닐 때(활동 시각 · 다른 날)의 값 — 날씨 창에서 누른 줄과 같은 단계가 나오게
+function wxDzOf(x,now){
+  const raw=wxRaw(x.code),d=WX.dustInfo(raw,now),fu=!!x.k&&x.k>fmt(new Date(now));let z=null;
+  try{z=x.at?WX.dzAt(raw,x.at,now,'','',''):fu?WX.dustOf(WX.air(raw,x.k.replace(/-/g,''),now)):null;}catch(e){}
+  return {d,z,fu,lv:z?z.lv:d?d.lv:-1};
+}
+function wxDustPanel(i){
+  const x=wxDz.list[i],now=Date.now(),{d,z,fu}=wxDzOf(x,now);
+  if(!d)return '<div class="dcd none">미세먼지 자료를 아직 못 받았어요</div>';
+  const f4=g=>g>=1&&g<=4?`faces/${WX_F4[g]}`:'',today=fmt(new Date(now)),meas=d.p10!=null||d.p25!=null,B=z||d;
+  const dl=k=>{const t=new Date(+k.slice(0,4),+k.slice(4,6)-1,+k.slice(6,8)),n=Math.round((t-parse(today))/864e5);return ['오늘','내일','모레'][n]||`${t.getMonth()+1}/${t.getDate()}`;};
+  const md=k=>`${+k.slice(5,7)}월 ${+k.slice(8,10)}일`;
+  const src=meas?[d.st?`${d.st} 측정소`:d.w?`${d.w} 평균`:'',d.t?`${d.t.slice(0,10)===today?'':md(d.t)+' '}${t12(d.t.slice(11,16),true)}`:''].filter(Boolean).join(' · '):'';
+  const note=z?[x.at?`활동 ${wxHm(x.at)} 때`:'',fu?`${md(x.k)} 예보`:x.at>now?'예보':''].filter(Boolean).join(' · '):meas?src:'오늘 예보';
+  const bar=l=>{const g=WX.air4(l),a=[[0,3],[3,1],[4,2],[6,2]][g-1];return `<div class="gb">${[1,2,3,4].map(n=>`<i style="background:${WX_G4[n]}"></i>`).join('')}<u style="left:${((g-1+(l-a[0]+.5)/a[1])*25).toFixed(1)}%"></u></div>`;};
+  const two=(n,v,l)=>v==null?'':`<div style="--c:${WX_G4[WX.air4(l)]}"><div class="l"><span>${z?'지금 ':''}${n}</span><em>${esc(WX.L8[l])}</em></div><div class="n">${v}<small>㎍/㎥</small></div>${bar(l)}</div>`;
+  const ch='<svg class="cv" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  return `<div class="dcd he" style="--dc:${B.lv>=0?WX_DC[B.lv]:'#8a8f99'}">${wxImg(B.f,'big')}<div><b>${esc(B.lb||'-')}</b><span>${esc(B.m||'')}</span><small>${esc(note)}</small></div></div>
+    ${meas?`<div class="dcd tw">${two('미세',d.p10,d.l10)}${two('초미세',d.p25,d.l25)}</div>`:''}
+    ${d.fc.length?`<div class="dcd f3">${d.fc.map(([k,g])=>`<div>${dl(k)}${wxImg(f4(g))}<b>${WX_N4[g]||'-'}</b></div>`).join('')}</div>`:''}
+    ${d.x.length?`<div class="dcd mr${wxDzMore?' op':''}"><button class="mo" data-act="wx-dust-more" aria-expanded="${wxDzMore}">다른 항목${ch}</button><div class="it"${wxDzMore?'':' hidden'}>${d.x.map(r=>`<div class="r"><span>${esc(r[0])}</span><em style="--c:${WX_G4[r[3]]||'var(--muted)'}">${WX_N4[r[3]]||''}</em><s>${esc(`${r[1]} ${r[2]}`.trim())}</s></div>`).join('')}</div></div>`:''}
+    <div class="sr">${esc(z&&src?src+' · ':'')}에어코리아 · 실제와 다를 수 있어요</div>`;
+}
 function wxDustHtml(){
-  const L=wxDz&&wxDz.list||[];if(!L.length)return '';
-  const cur=L[Math.min(wxDzTab,L.length-1)],now=Date.now(),d=WX.dustInfo(wxRaw(cur.code),now);
-  const top=`<div class="top">${L.length>1?`<div class="tabs">${L.map((x,i)=>`<button class="${x===cur?'on':''}" data-act="wx-dust-tab" data-i="${i}">${x.p?`<small>${esc(x.p)}</small>`:''}${esc(x.n)}</button>`).join('')}</div>`:`<div class="one">${esc(cur.n)}</div>`}<button class="x" data-act="wx-dust-close" aria-label="닫기">✕</button></div>`;
-  if(!d)return `<div class="wxd" style="--dc:#8a8f99">${top}<div class="none">미세먼지 자료를 아직 못 받았어요</div></div>`;
-  let az=null;if(cur.at){try{az=WX.dzAt(wxRaw(cur.code),cur.at,now,'','','');}catch(e){}}   // 활동 탭: 큰 얼굴은 활동 시간 기준
-  const today=WX.keyD(now),dl=k=>{const t=new Date(+k.slice(0,4),+k.slice(4,6)-1,+k.slice(6,8)),n=Math.round((t-new Date(+today.slice(0,4),+today.slice(4,6)-1,+today.slice(6,8)))/864e5);return ['오늘','내일','모레'][n]||`${t.getMonth()+1}/${t.getDate()}`;};
-  const f4=g=>g>=1&&g<=4?`faces/${WX_F4[g]}`:'';
-  const cell=(a,img,v)=>`<div>${a}${wxImg(img)}<b>${esc(v)}</b></div>`;
-  const now2=d.lv>=0||d.p10!=null||d.p25!=null?cell('지금<br>미세',d.l10>=0?`faces/${d.l10}`:'',d.p10!=null?`${d.p10}㎍/㎥`:'-')+cell('지금<br>초미세',d.l25>=0?`faces/${d.l25}`:'',d.p25!=null?`${d.p25}㎍/㎥`:'-')+(d.fc.length?'<i></i>':''):'';
-  const fc=d.fc.map(([k,g])=>cell(`${dl(k)}<br>예보`,f4(g),WX_N4[g]||'-')).join('');
-  const rows=[];
-  const gx=d.x.find(x=>x[0]==='통합대기지수');if(gx)rows.push(['통합대기지수',f4(gx[3]),WX_N4[gx[3]]||'',String(gx[1])]);
-  if(d.p10!=null)rows.push(['미세먼지',d.l10>=0?`faces/${d.l10}`:'',d.l10>=0?WX.L8[d.l10]:'',`${d.p10} ㎍/㎥`]);
-  if(d.p25!=null)rows.push(['초미세먼지',d.l25>=0?`faces/${d.l25}`:'',d.l25>=0?WX.L8[d.l25]:'',`${d.p25} ㎍/㎥`]);
-  d.x.filter(x=>x[0]!=='통합대기지수').forEach(x=>rows.push([x[0],f4(x[3]),WX_N4[x[3]]||'',`${x[1]} ${x[2]}`]));
-  const tbl=rows.length>2?`<table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${wxImg(r[1])}</td><td class="g">${esc(r[2])}</td><td class="v">${esc(r[3])}</td></tr>`).join('')}</table>`:'';
-  const where=d.st?`${d.st} 측정소`:d.w?`${d.w} 평균`:'',when=d.t?`${+d.t.slice(5,7)}월 ${+d.t.slice(8,10)}일 ${d.t.slice(11,16)} 기준`:'';
-  const B=az?{f:az.f,lb:az.lb,m:az.m,lv:az.lv}:d,aw=az?`활동 ${wxHm(cur.at)} 때${cur.at>now?' 예보':''}`:'';
-  return `<div class="wxd" style="--dc:${B.lv>=0?WX_DC[B.lv]:'#8a8f99'}">${top}
-    ${aw||L.some(x=>x.at)?`<div class="stn" style="margin-top:0;height:22px;line-height:22px;overflow:hidden${aw?'':';visibility:hidden'}">${esc(aw||(()=>{const z=L.find(x=>x.at);return `활동 ${wxHm(z.at)} 때${z.at>now?' 예보':''}`;})())}</div>`:''}${wxImg(B.f,'big')}<div class="lv">${esc(B.lb||'-')}</div><div class="msg">${esc(B.m||'')}</div>${where||when?`<div class="stn">${esc([where,when].filter(Boolean).join(' · '))}</div>`:''}
-    ${now2||fc?`<div class="row">${now2}${fc}</div>`:''}${tbl}
-    <div class="ft">에어코리아 자료 · 실제 수치와 다를 수 있어요${d.lv<0?'<br>지금 측정값이 없어 예보로 보여 줘요':''}</div></div>`;
+  const L=wxDz.list,one=L.length<2;
+  return `<div class="dh"><button class="bk" data-act="wx-dust-close" aria-label="뒤로">${BK}</button><b>미세먼지</b>${one?`<small>${esc(L[0].n)}</small>`:''}</div>
+    ${one?'':`<div class="npseg tabs">${L.map((x,i)=>`<button class="${i===wxDzTab?'on':''}" data-act="wx-dust-tab" data-i="${i}">${x.p?`<small>${esc(x.p)}</small>`:''}<span>${esc(x.n)}</span></button>`).join('')}</div>`}
+    <div class="dzb"><div class="dzp">${wxDustPanel(wxDzTab)}</div></div>`;
+}
+// 판 두 장(날씨 ↔ 미세먼지)을 옆으로 넘김: 배치는 한 번에 바꾸고 겉모습만 움직임 · 창 높이도 같이
+const WX_EI='cubic-bezier(.32,.72,0,1)';
+function wxPaneGo(m,W,D,open,done){
+  if(m._dza){const a=m._dza;m._dza=null;a();}
+  const out=open?W:D,H0=m.offsetHeight,top=out.getBoundingClientRect().top-m.getBoundingClientRect().top,back=open?swKeepX(W):m._dzX;
+  if(open){m._dzS=m.scrollTop;m._dzX=back;W.style.display='none';D.style.display='';}else{D.style.display='none';W.style.display='';if(back)back();}
+  const H1=m.offsetHeight,end=()=>{D.style.cssText='';W.style.cssText=W._css||'';m.style.overflow='';m.style.position=m._dzP||'';if(open){W.style.display='none';m.scrollTop=0;}else{m.scrollTop=m._dzS||0;}if(done)done();};
+  if(open)m._dzP=m.style.position;
+  if(reduceMotion()||!m.animate){end();return;}
+  const s1=open?0:(m._dzS||0);
+  m.style.position='relative';m.style.overflow='hidden';m.scrollTop=0;
+  D.style.display='';W.style.display='';
+  Object.assign(out.style,{position:'absolute',left:'0',right:'0',top:top+'px'});
+  if(!open&&s1)W.style.marginTop=-s1+'px';   // 날씨 창을 내려 보던 자리 그대로 돌아오게
+  D.style.minHeight=Math.max(H0,H1)+'px';
+  const o={duration:440,easing:WX_EI},A=[m.animate([{height:H0+'px'},{height:H1+'px'}],o),
+    W.animate(open?[{transform:'none',opacity:1},{transform:'translateX(-30%)',opacity:.6}]:[{transform:'translateX(-30%)',opacity:.6},{transform:'none',opacity:1}],o),
+    D.animate(open?[{transform:'translateX(100%)'},{transform:'none'}]:[{transform:'none'},{transform:'translateX(100%)'}],o)];
+  let once=false;const fin=()=>{if(once)return;once=true;A.forEach(a=>a.cancel());if(m._dza===fin)m._dza=null;end();};
+  m._dza=fin;A[0].onfinish=fin;
 }
 function wxOpenDust(){
-  if(!wxDz)return;
-  const back=$('#pop .menu')?$('#pop .menu').innerHTML:'',ctx=wxDz,dp=!!document.querySelector('#pop .menu.wxdpop');
-  wxDz.back=()=>{wxOpenPop(back);wxDz=ctx;if(dp){const m=$('#pop .menu');if(m)m.classList.add('wxdpop');}};
-  wxDzTab=0;wxDustPaint();
+  const m=$('#pop .menu'),W=m&&m.firstElementChild;if(!wxDz||!wxDz.list.length||!W||m.children.length!==1)return;
+  const now=Date.now(),lv=wxDz.list.map(x=>wxDzOf(x,now).lv);wxDzTab=Math.max(0,lv.indexOf(Math.max(...lv)));wxDzMore=false;   // 더 나쁜 쪽부터
+  const D=document.createElement('div');D.className='wxd np';D.innerHTML=wxDustHtml();D.style.display='none';W._css=W.style.cssText;m.appendChild(D);
+  wxPaneGo(m,W,D,true);
 }
-function wxDustPaint(){
-  const h=wxDustHtml();if(!h)return;
-  openPop(h);const pop=$('#pop');pop.classList.add('wxfull');
-  const m=pop.querySelector('.menu'),dc=(h.match(/--dc:(#[0-9a-f]{6})/)||[])[1];if(m&&dc)m.style.setProperty('--dc',dc);
+function wxDustClose(){
+  const D=wxDustEl();if(!D)return;const m=D.parentElement;D.classList.add('out');
+  wxPaneGo(m,m.firstElementChild,D,false,()=>D.remove());
 }
-// v0.127 미세먼지 큰 화면: 옆으로 밀면 탭 넘김 (출근 → 퇴근 → 활동 · 끝에선 살짝 튕기고 멈춤)
+// 탭 넘김: 누르거나 옆으로 밀면 카드들이 옆으로 (dx0 = 손가락이 놓은 자리)
+function wxDustSide(bd,i){
+  let n=bd.querySelector(':scope>.nx');if(n&&+n.dataset.i===i)return n;if(n)n.remove();
+  n=document.createElement('div');n.className='dzp nx';n.dataset.i=i;n.innerHTML=wxDustPanel(i);bd.appendChild(n);return n;
+}
+function wxDustGo(i,dx0){
+  const D=wxDustEl(),bd=D&&D.querySelector('.dzb');if(!bd||i===wxDzTab||!wxDz.list[i])return;
+  if(bd._end)bd._end();
+  const dir=i>wxDzTab?1:-1,X=bd.clientWidth+12,o=bd.querySelector(':scope>.dzp:not(.nx)'),n=wxDustSide(bd,i),h0=bd.offsetHeight,seg=D.querySelector('.npseg'),b0=seg&&seg.querySelector('button.on'),from=b0&&{l:b0.offsetLeft,w:b0.offsetWidth};
+  wxDzTab=i;if(seg){[...seg.querySelectorAll('button')].forEach((b,j)=>b.classList.toggle('on',j===i));if(dx0!=null&&segMove)segMove(seg,from);}
+  n.classList.remove('nx');n.style.transform=o.style.transform='';o.classList.add('od');
+  const end=()=>{bd._end=null;o.remove();};if(reduceMotion()||!bd.animate){end();return;}
+  const d=dx0||0,t={duration:dx0!=null?320:400,easing:WX_EI},A=[bd.animate([{height:h0+'px'},{height:n.offsetHeight+'px'}],t),o.animate([{transform:`translateX(${d}px)`},{transform:`translateX(${-dir*X}px)`}],{...t,fill:'forwards'}),n.animate([{transform:`translateX(${dir*X+d}px)`},{transform:'none'}],t)];
+  bd._end=()=>{A.forEach(a=>a.cancel());end();};A[0].onfinish=()=>{if(bd._end)bd._end();};
+}
+function wxDustMore(btn){
+  const c=btn.parentElement,it=c.querySelector('.it'),m=c.closest('.menu');wxDzMore=!wxDzMore;btn.setAttribute('aria-expanded',wxDzMore);c.classList.toggle('op',wxDzMore);
+  if(it._a)it._a.cancel();const h=()=>it.offsetHeight+'px';
+  if(wxDzMore){it.hidden=false;const done=()=>{if(m.scrollHeight>m.clientHeight+2)m.scrollTo({top:m.scrollHeight,behavior:reduceMotion()?'auto':'smooth'});};
+    if(reduceMotion()||!it.animate){done();return;}const a=it._a=it.animate([{height:0,opacity:0},{height:h(),opacity:1}],{duration:320,easing:WX_EI});a.onfinish=done;return;}
+  if(reduceMotion()||!it.animate){it.hidden=true;return;}
+  const a=it._a=it.animate([{height:h(),opacity:1},{height:0,opacity:0}],{duration:280,easing:WX_EI});a.onfinish=()=>{it.hidden=true;};
+}
 let wdsw=null;
-document.addEventListener('pointerdown',e=>{const d=e.target.closest&&e.target.closest('#pop.wxfull .wxd');wdsw=d&&!e.target.closest('.tabs,button')?{x:e.clientX,y:e.clientY,el:d,on:false}:null;});
-document.addEventListener('pointermove',e=>{if(!wdsw)return;const dx=e.clientX-wdsw.x,dy=e.clientY-wdsw.y;
-  if(!wdsw.on){if(Math.abs(dy)>12&&Math.abs(dy)>=Math.abs(dx)){wdsw=null;return;}if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))wdsw.on=true;else return;}
-  const L=(wxDz&&wxDz.list)||[],nx=wxDzTab+(dx<0?1:-1),edge=nx<0||nx>=L.length;
-  if(!reduceMotion())wdsw.el.style.transform=`translateX(${edge?dx*0.25:dx}px)`;});
+document.addEventListener('pointerdown',e=>{const d=e.target.closest&&e.target.closest('#pop.open .wxd:not(.out) .dzb');wdsw=d&&wxDz&&wxDz.list.length>1?{x:e.clientX,y:e.clientY,bd:d,on:false}:null;});
+document.addEventListener('pointermove',e=>{if(!wdsw)return;let dx=e.clientX-wdsw.x;const dy=e.clientY-wdsw.y,bd=wdsw.bd;
+  if(!wdsw.on){if(Math.abs(dy)>12&&Math.abs(dy)>=Math.abs(dx)){wdsw=null;return;}if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){wdsw.on=true;wdsw.x=e.clientX;dx=0;if(bd._end)bd._end();}else return;}
+  if(reduceMotion())return;const nx=wxDzTab+(dx<0?1:-1),edge=nx<0||nx>=wxDz.list.length,v=edge?dx*.25:dx,o=bd.querySelector(':scope>.dzp:not(.nx)');
+  o.style.transform=`translateX(${v}px)`;const old=bd.querySelector(':scope>.nx');if(edge){if(old)old.remove();return;}wxDustSide(bd,nx).style.transform=`translateX(${(dx<0?1:-1)*(bd.clientWidth+12)+v}px)`;});
 const wdEnd=e=>{if(!wdsw)return;const st=wdsw;wdsw=null;if(!st.on)return;held=true;setTimeout(()=>{held=false;},60);
-  const dx=(e&&e.clientX!=null?e.clientX:st.x)-st.x,L=(wxDz&&wxDz.list)||[],nx=wxDzTab+(dx<0?1:-1);
-  if(Math.abs(dx)>=50&&nx>=0&&nx<L.length){wxDzTab=nx;wxDustPaint();const n=$('#pop .wxd');if(n&&!reduceMotion()){n.style.transform=`translateX(${dx<0?60:-60}px)`;n.style.opacity='.4';requestAnimationFrame(()=>{n.style.transition='transform .22s ease,opacity .22s ease';n.style.transform='';n.style.opacity='';});}return;}
-  st.el.style.transition='transform .25s cubic-bezier(.22,1.18,.36,1)';st.el.style.transform='';setTimeout(()=>{st.el.style.transition='';},260);};
+  const dx=e.type==='pointercancel'?0:e.clientX-st.x,nx=wxDzTab+(dx<0?1:-1),bd=st.bd,o=bd.querySelector(':scope>.dzp:not(.nx)'),n=bd.querySelector(':scope>.nx');if(!bd.isConnected||!o)return;
+  if(Math.abs(dx)>=50&&wxDz.list[nx]){wxDustGo(nx,reduceMotion()?0:dx);return;}
+  const tf=[o,n].filter(Boolean).map(x=>[x,x.style.transform]);o.style.transform='';
+  if(reduceMotion()||!o.animate){if(n)n.remove();return;}
+  tf.forEach(([x,t])=>{const a=x.animate([{transform:t||'none'},{transform:x===o?'none':`translateX(${(t.includes('-')?-1:1)*(bd.clientWidth+12)}px)`}],{duration:260,easing:WX_EI,fill:x===o?'none':'forwards'});if(x!==o)a.onfinish=()=>x.remove();});};
 document.addEventListener('pointerup',wdEnd);document.addEventListener('pointercancel',wdEnd);
-function wxDustClose(){const b=wxDz&&wxDz.back;$('#pop').classList.remove('wxfull');if(b){wxDz.back=null;b();}else closePop();}
 // 미세먼지 큰 화면의 탭: 근무 날 = 출근(집) · 퇴근(직장, 다를 때만) / 쉬는 날 = 집 하나 · 활동 있는 날 = 활동 탭 (시간 순서)
-function wxDzList(win,home,work,acts,ls,le){
+function wxDzList(win,home,work,acts,ls,le,k){   // k: 창을 연 날짜 (오늘이 아니면 그날 예보로)
   const L=[{p:win?(ls||'출근'):'',n:wxName(home),code:home,t:win?win.s:0}];
   if(win&&wxOk(work)&&work!==home)L.push({p:le||'퇴근',n:wxName(work),code:work,t:win.e});
   (acts||[]).slice(0,2).forEach(a=>{const c=wxOk(a.rc)?a.rc:home;L.push({p:`${a.ic||''}활동`,n:wxName(c),code:c,t:a.s,at:a.s});});
-  return {list:L.filter(x=>wxRaw(x.code)).sort((a,b)=>a.t-b.t)};
+  return {list:L.filter(x=>wxRaw(x.code)).sort((a,b)=>a.t-b.t).map(x=>k?{...x,k}:x)};
 }
 let wxPopK='';   // 날짜에서 연 날씨 팝업의 날짜 (옆으로 밀기)
 const wxPastAll=c=>c&&Array.isArray(c.c)?{...c,c:c.c.map(x=>({...x,past:true}))}:c;   // v0.167 지난 날: 출근 · 퇴근 칸도 "지남" (오늘과 통일 · 사용자)
@@ -328,9 +379,9 @@ function wxDayPopHtml(k){
   if(k<fmt(new Date())&&wxHist()[k]&&wxHist()[k].c){const hs=wxHist()[k];return wxHistPop(`${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) 날씨`,hs,wxObsTxt(k),hs.hr);}   // v0.127 지난 날 = 저장본
   const c=wxMine(d);if(!c)return '';
   const w=wxMyWin(d);
-  return (wxPopHtml(`${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) 날씨`,w?`${shiftLabel(w.k)} · ${wxHm(w.s)} 출근 → ${wxHm(w.e)} 퇴근`:(c.day&&c.day.src==='m'?'하루 요약 (중기예보)':'하루 요약'),c,'',wxDzList(w,S.wx.home,wxWk(),myActs(d)),wxHrOf(d,w,S.wx.home,wxWk(),wxName(S.wx.home),wxWk()?wxName(wxWk()):'',k===fmt(new Date())?Date.now():null,myActs(d)),(!w&&!myActs(d).length)?{today:k===fmt(new Date()),raw:wxRaw(S.wx.home),md:`${d.getMonth()+1}월 ${d.getDate()}일`}:null));
+  return (wxPopHtml(`${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]}) 날씨`,w?`${shiftLabel(w.k)} · ${wxHm(w.s)} 출근 → ${wxHm(w.e)} 퇴근`:(c.day&&c.day.src==='m'?'하루 요약 (중기예보)':'하루 요약'),c,'',wxDzList(w,S.wx.home,wxWk(),myActs(d),'','',k),wxHrOf(d,w,S.wx.home,wxWk(),wxName(S.wx.home),wxWk()?wxName(wxWk()):'',k===fmt(new Date())?Date.now():null,myActs(d)),(!w&&!myActs(d).length)?{today:k===fmt(new Date()),raw:wxRaw(S.wx.home),md:`${d.getMonth()+1}월 ${d.getDate()}일`}:null));
 }
-function wxOpenDay(k){wxPopFam=null;const pre=wxPre&&wxPre.k===k&&Date.now()-wxPre.t<60000?wxPre.h:null;wxPre=null;const h=pre||wxDayPopHtml(k);if(!h)return;wxPopK=k;wxOpenPop(`<div class="swc" style="position:relative;transform:translateZ(0)">${h}</div>`);   /* v0.133 처음부터 판으로 감싸 둠 → 밀기 시작할 때 옮기지 않음 */const m=$('#pop .menu');if(m)m.classList.add('wxdpop');}
+function wxOpenDay(k){wxPopFam=null;const pre=wxPre&&wxPre.k===k&&Date.now()-wxPre.t<60000?wxPre.h:null;wxPre=null;const h=pre||wxDayPopHtml(k);if(!h)return;wxPopK=k;wxOpenPop(`<div class="swc" style="position:relative;transform:translateZ(0)">${h}</div>`);   /* v0.133 처음부터 판으로 감싸 둠 → 밀기 시작할 때 옮기지 않음 */}
 const wxHm=ms=>{const x=new Date(ms);return t12(`${pad(x.getHours())}:${pad(x.getMinutes())}`,true);};   // v0.126 화면 글자는 12시간제
 // 가족 카드: 출근 · 퇴근 앞뒤 2시간이면 "☔ 퇴근 12° 비" · 그 밖엔 그날 아이콘만 (누르면 자세히)
 function famActWx(m,now){
@@ -373,19 +424,19 @@ function wxFarLine(c,attrs){const x=c&&c.day;if(!x)return '';const h=(l,v)=>v?`$
 // v0.127 가족 지난 날 저장본 (카드 · 팝업) — 시간별 줄은 내 것만 저장
 const wxHistOf=(u,k)=>{const h=wxHist()[k],f=h&&h.f&&h.f[u];return f&&f.c?f:null;};
 function wxHistCard(u,k,act){const f=wxHistOf(u,k);if(!f)return '';return `<div class="wxhist"><div class="wxhl">그날 예보 기준</div>${wxCardHtml(wxPastAll(f.c),wxCls(f.c),`data-act="${act}" data-k="${k}"`)}</div>`;}
-function wxHistFamPop(name,u,k){const f=wxHistOf(u,k);if(!f)return false;const d=parse(k);wxOpenPop(wxHistPop(`${name} · ${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`,f,'',null));return true;}
+function wxHistFamPop(name,u,k){const f=wxHistOf(u,k);if(!f)return false;const d=parse(k);wxPopK='';wxOpenPop(wxHistPop(`${name} · ${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`,f,'',null));return true;}
 // v0.135 가족 날씨 팝업도 내 것처럼 옆으로 밀어 날짜 넘기기 (wxPopFam = 지금 팝업이 누구 것인지 · wxDayPopHtml 이 그걸 보고 그림)
 let wxPopFam=null;
 function famWxPopHtml(m,k){
   const d=parse(k),u=wxMemKey(m),ti=`${m.name} · ${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
   if(k<fmt(new Date())){const f=wxHistOf(u,k);if(f)return wxHistPop(ti,f,'',null);}
   const rsOf=(win,hm,acts)=>!win&&!(acts&&acts.length)?{today:k===fmt(new Date()),raw:wxRaw(hm),md:`${d.getMonth()+1}월 ${d.getDate()}일`}:null;   // v0.142 가족도 쉬는 날은 지금 · 오늘 요약
-  if(m.kind==='sched'){const x=famSchedWx(m,d);if(!x||!x.c)return '';return wxPopHtml(ti,x.win?`${wxHm(x.win.s)} 출근 → ${wxHm(x.win.e)} 퇴근`:'',x.c,'',wxDzList(x.win,x.hm,x.wk),wxHrOf(d,x.win,x.hm,x.wk,wxName(x.hm),x.wk&&x.wk!==x.hm?wxName(x.wk):'',null),rsOf(x.win,x.hm));}
+  if(m.kind==='sched'){const x=famSchedWx(m,d);if(!x||!x.c)return '';return wxPopHtml(ti,x.win?`${wxHm(x.win.s)} 출근 → ${wxHm(x.win.e)} 퇴근`:'',x.c,'',wxDzList(x.win,x.hm,x.wk,null,'','',k),wxHrOf(d,x.win,x.hm,x.wk,wxName(x.hm),x.wk&&x.wk!==x.hm?wxName(x.wk):'',null),rsOf(x.win,x.hm));}
   const x=famWx(m,d);if(!x||!x.c)return '';const L=x.L,ls=L.ls||'출근',le=L.le||'퇴근';
   const hr=wxHrOf(d,x.win,x.hm,x.loc,wxName(x.hm),x.loc?wxName(x.loc):'',null,x.acts);if(hr&&m.kind==='student'){let n='';try{n=famTypeAt(m,d).name||famLbl(m)||'';}catch(e){}hr.wl=`🏫 ${String(n||m.label||'').trim()||'학교'}`;}   // v0.143 학생 가족은 "직장" 대신 유치원 · 학교
-  return wxPopHtml(ti,x.win?`${wxHm(x.win.s)} ${ls} → ${wxHm(x.win.e)} ${le}`:'',x.c,'',wxDzList(x.win,x.hm,x.loc,x.acts,ls,le),hr,rsOf(x.win,x.hm,x.acts));
+  return wxPopHtml(ti,x.win?`${wxHm(x.win.s)} ${ls} → ${wxHm(x.win.e)} ${le}`:'',x.c,'',wxDzList(x.win,x.hm,x.loc,x.acts,ls,le,k),hr,rsOf(x.win,x.hm,x.acts));
 }
-function famWxOpen(m,k){const h=famWxPopHtml(m,k);if(!h)return;wxPopK=k;wxPopFam=m;wxOpenPop(`<div class="swc" style="position:relative;transform:translateZ(0)">${h}</div>`);const mm=$('#pop .menu');if(mm)mm.classList.add('wxdpop');}
+function famWxOpen(m,k){const h=famWxPopHtml(m,k);if(!h)return;wxPopK=k;wxPopFam=m;wxOpenPop(`<div class="swc" style="position:relative;transform:translateZ(0)">${h}</div>`);}
 function famWxPop(m,k){famWxOpen(m,k);}
 function wxOpenFam(u){
   const now=Date.now(),d=new Date(now),H=wxRaw(S.wx.home);if(!H&&u==='me')return;
@@ -399,7 +450,7 @@ function wxOpenFam(u){
   if(!c)return;
   const own=m.kind==='sched'&&m.sch&&m.sch.wx&&wxOk(m.sch.wx.w);   // 그 가족이 직접 정해서 보낸 직장이면 여기서 못 바꿈
   const btn=win&&!own?`<button class="mi" data-act="wx-pick-fam" data-u="${esc(u)}" style="justify-content:center;color:var(--accent);font-weight:700">🏭 ${esc(m.name)} 직장 지역 ${wk?`바꾸기 (${esc(wxName(wk))})`:'정하기 · 퇴근 날씨가 더 맞아요'}</button>`:'';
-  wxOpenPop(wxPopHtml(`${m.name} · 오늘`,win?`${wxHm(win.s)} 출근 → ${wxHm(win.e)} 퇴근`:'',c,btn,wxDzList(win,S.wx.home,wk),wxHrOf(d,win,S.wx.home,wk,wxName(S.wx.home),wk?wxName(wk):'',now)));
+  wxPopK='';wxOpenPop(wxPopHtml(`${m.name} · 오늘`,win?`${wxHm(win.s)} 출근 → ${wxHm(win.e)} 퇴근`:'',c,btn,wxDzList(win,S.wx.home,wk),wxHrOf(d,win,S.wx.home,wk,wxName(S.wx.home),wk?wxName(wk):'',now)));
 }
 // 같이 쉬는 날 칩 아이콘 (10일 앞까지 · 집 날씨)
 function wxChipIcon(d){if(!wxOn())return '';const H=wxRaw(S.wx.home);const x=H&&WX.day(H,WX.keyD(new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).getTime()));return x?`<em class="wxi">${wxImg(x.sk)||x.i}</em>`:'';}
@@ -514,7 +565,8 @@ function wxActs(act,t){
   switch(act){
     case 'wx-set':openWxPage();return true;
     case 'wx-dust':wxOpenDust();return true;
-    case 'wx-dust-tab':wxDzTab=+t.dataset.i||0;wxDustPaint();return true;
+    case 'wx-dust-tab':wxDustGo(+t.dataset.i||0);return true;
+    case 'wx-dust-more':wxDustMore(t);return true;
     case 'wx-dust-close':wxDustClose();return true;
     case 'wx-pick-home':wxPickSido('home');return true;
     case 'wx-pick-work':wxPickSido('work');return true;

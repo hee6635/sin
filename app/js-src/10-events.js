@@ -44,7 +44,7 @@ function shiftMonth(n,keepView){
 document.addEventListener('click',e=>{
   const nb=e.target.closest('#nav [data-tab]');
   if(nb){const TB=[...document.querySelectorAll('#nav button')].map(b=>b.dataset.tab),dir=Math.sign(TB.indexOf(nb.dataset.tab)-TB.indexOf(tab));tab=nb.dataset.tab;paint=null;pageBack=null;closeSheet();if(pageMode)closePage();render();try{MO.tabIn(dir);}catch(e){}if(tab==='fam')wxFetch(false);return;}   // v0.198 탭 모션
-  if(e.target.id==='pop'){popBack();return;}
+  if(e.target.id==='pop'){if(wxDustEl())closePop();else popBack();return;}   /* 미세먼지 창 바깥 = 닫기 · 뒤로가기 = 날씨로 */
   const t=e.target.closest('[data-act]');
   if(!t)return;
   const a=t.dataset.act;
@@ -927,7 +927,7 @@ document.addEventListener('click',e=>{
 const secOf=t=>{const h=t.closest('.fhd');return t.closest('.shsec')||(h&&h.parentElement.querySelector('.shsec'));};   // 머리 줄 알약 → 그 판의 근무 칸
 function popBack(){
   const sm=$('#pop .sdmh');
-  if($('#pop').classList.contains('wxfull'))wxDustClose();
+  if(wxDustEl())wxDustClose();
   else if(sm&&sm.dataset.k)stampReopen(sm.dataset.k);   // ⋯ 메뉴를 닫으면 스티커 창으로
   else if(piEd)piClose(true);
   else if(wlEd)wlClose();

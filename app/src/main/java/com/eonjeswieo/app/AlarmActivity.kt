@@ -442,6 +442,8 @@ class AlarmActivity : Activity() {
             else -> f ?: p
         }
     }
+    // 옷 이름 → 그림 (wxcore.js 의 WEAR 와 같은 표 · 시험이 같은지 확인)
+    private val WEAR = mapOf("반팔" to "tshirt", "반바지" to "shorts", "얇은 셔츠" to "shirt", "얇은 긴팔" to "longtee", "가디건" to "cardigan", "맨투맨" to "sweat", "자켓" to "jacket", "긴팔" to "longtee", "경량패딩" to "pad_light", "니트" to "knit", "코트" to "coat", "히트텍" to "heattech", "패딩" to "pad_green", "두꺼운 패딩" to "pad_navy", "기모 바지" to "fleece")
     private val imgCache = HashMap<String, android.graphics.Bitmap?>()
     private fun wxImg(id: String, size: Int): android.widget.ImageView? {
         if (!Regex("^(sky|wear|faces|alert)/[a-z0-9_]+$").matches(id)) return null
@@ -539,31 +541,42 @@ class AlarmActivity : Activity() {
             val lp = full(); lp.topMargin = dp(8); l.layoutParams = lp
             return l
         }
-        // 옷은 하루 한 벌: 안 지난 칸 중 가장 추운 때 기준 (칸마다 보여 주면 외투 여러 벌처럼 보임)
+        // v0.252 옷차림 한 칸 (앱 날씨 창과 같은 모양): 입을 것 | 챙길 것 — 그림 + 이름
+        // 옷은 하루 한 벌: 안 지난 칸 중 가장 추운 때 기준 (체감온도 wf · 옛 서버 자료면 기온 tp)
         run {
+            fun fl(x: org.json.JSONObject): Int = if (x.has("wf") && !x.isNull("wf")) x.optInt("wf") else x.optInt("tp")
             val live = cards.filter { it.optString("w").isNotBlank() && !it.isNull("tp") && it.has("tp") }
             val pool = live.filter { !it.optBoolean("past") }.ifEmpty { live }
-            val cold = pool.minByOrNull { it.optInt("tp") } ?: return@run
-            val gap = if (pool.size > 1) pool.maxOf { it.optInt("tp") } - pool.minOf { it.optInt("tp") } else 0
-            val l = line()
-            wxImg(cold.optString("w"), 50)?.let { l.addView(it) }
-            val col = LinearLayout(this); col.orientation = LinearLayout.VERTICAL; col.setPadding(dp(8), 0, 0, 0)
-            col.addView(tv("오늘 옷", 12f, sub))
-            col.addView(tv(cold.optString("wt").replace(" · ", " + "), 17f, ink, round = true))
-            // v0.127 옷 아래 상황 문구 (서버 · 앱 같은 문구: 출퇴근 기온차 · 추위 · 더위 · 눈)
-            val ot = w.optString("ot").takeIf { it.isNotBlank() } ?: if (gap >= 8) "낮엔 따뜻해요 · 안에 얇게 입고 겉옷은 벗기 쉽게" else "${cold.optString("l").substringBefore(" ")} ${cold.optInt("tp")}° 기준"
-            col.addView(tv(ot, 12f, sub))
-            l.addView(col); root.addView(l)
-        }
-        // 챙길 것
-        val b = w.optJSONArray("b")
-        if (b != null && b.length() > 0) {
-            val l = line()
-            l.addView(tv("챙길 것", 15.5f, ink, round = true).also { it.setPadding(0, 0, dp(6), 0) })
-            val names = ArrayList<String>()
-            for (i in 0 until b.length()) { val x = b.optJSONObject(i) ?: continue; wxImg(x.optString("i"), 32)?.let { l.addView(it) }; names.add(x.optString("n")) }
-            l.addView(tv(names.joinToString(" · "), 13.5f, ink, bold = true).also { it.setPadding(dp(4), 0, 0, 0) })
-            root.addView(l)
+            val cold = pool.minByOrNull { fl(it) }
+            val wear = ArrayList<Pair<String, String>>()
+            if (cold != null) for (n in cold.optString("wt").replace(Regex(" \\([^)]*\\)"), "").split(" · ")) WEAR[n]?.let { wear.add(Pair("wear/$it", n)) }
+            val take = ArrayList<Pair<String, String>>()
+            val b = w.optJSONArray("b")
+            if (b != null) for (i in 0 until b.length()) { val x = b.optJSONObject(i) ?: continue; take.add(Pair(x.optString("i"), x.optString("n").substringBefore(" ("))) }
+            if (wear.isEmpty() && take.isEmpty()) return@run
+            val bx = LinearLayout(this); bx.orientation = LinearLayout.VERTICAL
+            bx.setPadding(dp(8), dp(10), dp(8), dp(12)); bx.background = box(boxBg, boxLine)
+            val head = LinearLayout(this); head.gravity = Gravity.BOTTOM; head.setPadding(dp(8), 0, dp(8), dp(6))
+            head.addView(tv(if (wear.isEmpty()) "챙길 것" else "옷차림", 17f, ink, round = true))
+            if (cold != null && wear.isNotEmpty()) {
+                val gap = if (pool.size > 1 && !cold.has("wb")) pool.maxOf { it.optInt("tp") } - pool.minOf { it.optInt("tp") } else 0
+                val base = cold.optString("wb").ifBlank { "${cold.optString("l").substringBefore(" ")} ${if (fl(cold) != cold.optInt("tp")) "체감 " else ""}${fl(cold)}° 기준" }
+                val tip = w.optString("ot").ifBlank { if (gap >= 8) "낮엔 따뜻해요 · 벗기 쉽게 입으세요" else base }
+                val t = tv(tip, 12.5f, sub); t.gravity = Gravity.END
+                val tl = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); tl.leftMargin = dp(12); head.addView(t, tl)
+            }
+            bx.addView(head, full())
+            val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
+            val all = wear.size + take.size; val n = Math.max(4, all); row.weightSum = n.toFloat()
+            for ((i, x) in (wear + take).withIndex()) {
+                val cell = LinearLayout(this); cell.orientation = LinearLayout.VERTICAL; cell.gravity = Gravity.CENTER_HORIZONTAL
+                wxImg(x.first, if (n > 5) 42 else 48)?.let { cell.addView(it) }
+                cell.addView(tv(x.second, if (n > 5) 11f else 12.5f, ink, bold = true, center = true).also { it.setPadding(0, dp(3), 0, 0) }, full())
+                if (i == wear.size && i > 0) { val v = android.view.View(this); v.setBackgroundColor((ink and 0x00FFFFFF) or 0x22000000); row.addView(v, LinearLayout.LayoutParams(Math.max(1, dp(1)), ViewGroup.LayoutParams.MATCH_PARENT)) }
+                row.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            bx.addView(row, full())
+            val lp = full(); lp.topMargin = dp(8); root.addView(bx, lp)
         }
         // 미세먼지 (출근 · 퇴근 중 나쁜 쪽 · 다르면 한 줄 더)
         val dz = w.optJSONArray("dz")

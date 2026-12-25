@@ -859,7 +859,7 @@ function swTarget(t){
   if(sheetMode==='day'&&sheetKey&&t.closest('#sheet.open'))return {w:'day',el:$('#sheet')};
   if(sheetMode==='mandy'&&manDayK&&t.closest('#sheet.open'))return {w:'man',el:$('#sheet')};
   if(sheetMode==='vcday'&&rqD.k&&t.closest('#sheet.open'))return {w:'vc',el:$('#sheet')};
-  const pop=t.closest('#pop.open');if(!pop||pop.classList.contains('wxfull'))return null;
+  const pop=t.closest('#pop.open');if(!pop||wxDustEl())return null;
   if(wlEd&&!wlEd.ren&&pop.classList.contains('wl-pop'))return {w:'wl',el:pop.querySelector('.wlp')};
   const m=pop.querySelector('.menu.sdpop');if(m&&stDayK)return {w:'sd',el:m};
   const x=pop.querySelector('.menu.wxdpop');if(x&&wxPopK)return {w:'wx',el:x};

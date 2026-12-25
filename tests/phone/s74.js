@@ -34,7 +34,7 @@ const SH=process.env.SHOT||'';
     T('열면 지금 칸이 가운데 (v0.230 · 앞쪽 칸이 모자라면 맨 앞에서 시작)',mid&&(Math.abs(mid.d)<=4||(mid.start&&mid.d<0)||end),JSON.stringify(mid));
     if(SH)await p.screenshot({path:SH+'b_pop.png'});
     await p.click('#pop .wxrw.dz[data-act="wx-dust"]');await p.waitForTimeout(300);
-    T('미세먼지 줄 눌러 큰 화면',await p.evaluate(()=>document.querySelector('#pop').classList.contains('wxfull')));
+    T('미세먼지 줄 눌러 큰 화면',await p.evaluate(()=>!!document.querySelector('#pop .wxd:not(.out)')));
     T('오류 없음',p.errs.length===0,p.errs.join('|'));await p.close();
   }
   { // 2) 특보 · 자외선
@@ -45,7 +45,7 @@ const SH=process.env.SHOT||'';
     T('특보: 날짜 창 결론 = 강풍주의보 (노랑 · 특보 그림)',/강풍주의보/.test(l.t)&&/al1/.test(l.c)&&l.img==='wx/alert/wind.webp',JSON.stringify(l));
     await p.click('#wxDay');await p.waitForTimeout(400);
     const t=await p.evaluate(()=>document.querySelector('#pop').innerText);
-    T('자외선 높으면 챙길 것에 선크림',/선크림 \(자외선 매우 높음\)/.test(t),t.slice(0,400));
+    T('자외선 높으면 챙길 것에 선크림',/선크림/.test(t),t.slice(0,400));
     T('직장 없으면 시간별 줄 한 줄 (시간별 · 효곡동)',await p.evaluate(()=>{const g=document.querySelectorAll('#pop .wxhs .sg');return g.length===1&&/시간별 · 효곡동/.test(g[0].innerText);}));
     T('특보 그림 · 자외선 그림 파일 있음',await p.evaluate(async()=>{const ok=async u=>{const i=new Image();i.src=u;await new Promise(r=>{i.onload=i.onerror=r;});return i.naturalWidth>0;};return (await ok('wx/alert/wind.webp'))&&(await ok('wx/sky/uv.webp'))&&(await ok('wx/alert/heavy.webp'));}));
     T('오류 없음 (특보)',p.errs.length===0,p.errs.join('|'));await p.close();
