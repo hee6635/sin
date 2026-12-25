@@ -519,7 +519,8 @@ document.addEventListener('click',e=>{
     case 'type-new-page':typeReturn='page';typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};openTypeEdit();break;
     case 'type-edit-page':{typeReturn='page';const x=typeOf(t.dataset.s);typeDraft=typeDraftOf(x);openTypeEdit();break;}
     case 'type-color':if(typeDraft){typeDraft.color=t.dataset.c;openTypeEdit();}break;
-    case 'type-pic':if(typeDraft){const g=picGuess(typeDraft.k,typeDraft.name),v=t.dataset.v;typeDraft.pic=v===g||(v==='-'&&!g)?'':v;const y=(document.querySelector('.picrow')||{}).scrollLeft||0;openTypeEdit();const r=document.querySelector('.picrow');if(r)r.scrollLeft=y;}break;
+    case 'type-pic':if(typeDraft){const g=picGuess(typeDraft.k,typeDraft.name),v=t.dataset.v;typeDraft.pic=v===g||(v==='-'&&!g)?'':v;typePicMark(true);}break;
+    case 'type-pcol':if(typeDraft){typeDraft.pcol=+t.dataset.v||0;typePicMark(true);}break;
     case 'type-sp':typeSpSet(t.dataset.v==='1');break;
     case 'type-kind':if(typeDraft){typeDraft.rest=t.dataset.v==='1';openTypeEdit();}break;
     case 'type-save':saveType();break;
@@ -1052,8 +1053,8 @@ document.addEventListener('input',e=>{
   if(t.id==='memoInput'){memoText=t.value;}
   else if(t.id==='joinCode'){const n=famNorm(t.value).slice(0,8);t.value=n.length>4?n.slice(0,4)+'-'+n.slice(4):n;}
   else if((t.id==='piText'||t.id==='piTitle')&&piEd){const n=piTarget();if(n){piPull();const sg=$('#piSug');if(sg)sg.innerHTML=piSug(n);}}
-  else if(t.id==='tdK'&&typeDraft){typeDraft.k=kCut(t.value);if(t.value.trim()!==typeDraft.k)t.value=typeDraft.k;const pv=$('#tdPrev');if(pv)pv.outerHTML=typePreview();const w0=document.querySelector('.pal .sw0');if(w0)w0.textContent=typeDraft.k||'휴';}   // 흰 바탕(색 없음) 칸에도 내가 쓴 글자
-  else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;if(typeSp()){const pv=$('#tdPrev'),r=$('.picrow');if(pv)pv.outerHTML=typePreview();if(r)r.outerHTML=typePicRow();}}   // 이름과 맞는 그림이 바로 바뀜
+  else if(t.id==='tdK'&&typeDraft){typeDraft.k=kCut(t.value);if(t.value.trim()!==typeDraft.k)t.value=typeDraft.k;if(typeSp())typePicSync();else typePrevSync(false);const w0=document.querySelector('.pal .sw0');if(w0)w0.textContent=typeDraft.k||'휴';}   // 흰 바탕(색 없음) 칸에도 내가 쓴 글자
+  else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;if(typeSp())typePicSync();}   // 이름과 맞는 그림이 바로 바뀜
   else if(t.dataset&&t.dataset.obn&&ob){const v=kCut(t.value);if(t.dataset.obn==='r')ob.rk=v;else ob.wk[+t.dataset.obn.slice(1)]=v;}
   else if(t.id==='typeSearch'){filterTypePick(t.value);}
   else if(t.id==='rqm'){reqDraft.msg=t.value;}

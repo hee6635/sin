@@ -2287,3 +2287,7 @@ html[data-theme="dark"] .bpi{filter:brightness(1.18)}
 .tdsp{display:flex;align-items:center;margin-top:16px}.tdsp .lbl{margin:0;flex:1}.picw .picrow{margin-top:10px}
 .mcal .hd.np{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:4px 6px 10px 8px}
 .choice.obsp{padding:14px 18px;cursor:default}.choice.obsp::after{display:none}.obsm{display:flex;gap:8px;align-items:center}.obsm .badge.sm{width:32px;height:32px;font-size:14px}
+/* v0.257 그림 색: 한 줄 · 옆으로 밀어서 봄 */
+.pcrow{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:5px 16px;scrollbar-width:none}.pcrow::-webkit-scrollbar{display:none}
+.pcrow button{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface);transition:box-shadow .2s}.pcrow .bpi{width:22px;height:22px}
+.pcrow button.on{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px var(--fg)}

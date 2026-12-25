@@ -40,7 +40,7 @@ function famCleanSched(v){   // 가족 근무표 한 건 → 모양이 맞는 �
   if(!isObj(v)||!okDate(v.anchor))return null;
   const pat=(Array.isArray(v.pattern)?v.pattern:[]).slice(0,60).map(x=>cutTxt(x,6));
   const o={v:1,patternName:cutTxt(v.patternName,20),teamName:cutTxt(v.teamName,10),pattern:pat.length?pat:[''],anchor:v.anchor,types:[],overrides:{},holRest:!!v.holRest,updatedAt:+v.updatedAt||0};
-  (Array.isArray(v.types)?v.types:[]).slice(0,24).forEach(t=>{if(isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6)o.types.push({k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,12),color:safeColor(t.color,''),rest:!!t.rest,...(PIC_N[t.pic]||t.pic==='-'?{pic:t.pic}:{})});});
+  (Array.isArray(v.types)?v.types:[]).slice(0,24).forEach(t=>{if(isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6)o.types.push({k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,12),color:safeColor(t.color,''),rest:!!t.rest,...(PIC_N[t.pic]||t.pic==='-'?{pic:t.pic}:{}),...(okPcol(t.pcol)?{pcol:t.pcol}:{})});});
   if(isObj(v.overrides)){let n=0;for(const k of Object.keys(v.overrides)){const x=v.overrides[k];if(okDate(k)&&typeof x==='string'&&x.length<=6&&n++<520)o.overrides[k]=x;}}
   if(isObj(v.wx)&&typeof v.wx.w==='string'&&/^\d{5}(\d{5})?$/.test(v.wx.w)){   // 출퇴근 날씨: 직장 지역 + 근무별 출퇴근 시각
     o.wx={w:v.wx.w,tm:{},...(typeof v.wx.h==='string'&&/^\d{5}(\d{5})?$/.test(v.wx.h)?{h:v.wx.h}:{})};
@@ -272,7 +272,10 @@ const PIC_N=Object.assign(Object.create(null),Object.fromEntries(PICS.map(x=>[x[
 const PIC_ORD=['day','night','eve','mid','off','sleep','vac','half','duty','edu','sub','extra','over','early','full','call','keep','out','help','part','home','sick','event','gong','want','school','duty2','clinic','move','lab'];
 const picMem=Object.create(null);
 const picGuess=(k,name)=>{const s=String(name||k||'').trim().toLowerCase();if(picMem[s]===undefined){const h=PICS.find(x=>x[2]&&x[2].test(s));picMem[s]=h?h[0]:'';}return picMem[s];};
-const picPick=t=>!t||t.k===NONE_K||t.k===''?'':t.pic==='-'?'':PIC_N[t.pic]?t.pic:picGuess(t.k,t.name),picOf=t=>S&&S.shiftPic?picPick(t):'';
+// v0.257 그림 색: t.pcol 1~13 = 이 목록의 색 (없으면 원래 색). 색 입힌 그림도 미리 만들어 둠(shift/dayc3.png · scripts/shift-pics.mjs) → 위젯도 이름만 받으면 됨. 차례를 바꾸지 말 것 (저장 값이 번호)
+const PIC_COL=['#e5484d','#f0762b','#e9a100','#7fae2a','#2f9e6b','#0c9c9c','#2b9fe8','#3b6ff0','#5c64c0','#9352d9','#e0559b','#a0694a','#6b7684'];
+const okPcol=n=>Number.isInteger(n)&&n>0&&n<=PIC_COL.length,picTint=(p,t)=>p&&okPcol(t.pcol)?p+'c'+t.pcol:p;
+const picPick=t=>!t||t.k===NONE_K||t.k===''?'':t.pic==='-'?'':PIC_N[t.pic]?t.pic:picGuess(t.k,t.name),picOf=t=>S&&S.shiftPic?picTint(picPick(t),t):'';
 const picImg=p=>`<img class="bpi" src="shift/${p}.png" alt="" decoding="sync" draggable="false">`;
 const picBadge=(p,t,extra,inner)=>`<span class="badge pic${t.rest?' r':''} ${extra||''}" role="img" aria-label="${esc(t.name||t.k)}">${picImg(p)}${inner||''}</span>`;
 const noPic=x=>/(^|\s)(xs|nopic)(\s|$)/.test(x||'');   // 아주 작은 칸(동료 근무표)은 글자 그대로
@@ -419,7 +422,7 @@ function normalize(o){
 
   if(!Array.isArray(s.types))s.types=[];
   s.types=s.types.filter(t=>isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6).map(t=>Object.assign({},t,{k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,20),color:safeColor(t.color,''),rest:!!t.rest}));
-  s.types.forEach(t=>{if(t.pic!==undefined&&!PIC_N[t.pic]&&t.pic!=='-')delete t.pic;});s.shiftPic=!!(o&&o.shiftPic===true);
+  s.types.forEach(t=>{if(t.pic!==undefined&&!PIC_N[t.pic]&&t.pic!=='-')delete t.pic;if(t.pcol!==undefined&&!okPcol(t.pcol))delete t.pcol;});s.shiftPic=!!(o&&o.shiftPic===true);
   if(!s.types.length)s.types=DEFAULT_TYPES();
   BUILTIN.forEach((k,i)=>{if(!s.types.some(t=>t.k===k))s.types.splice(i,0,DEFAULT_TYPES()[i]);});
   if(!Array.isArray(s.teamOffsets)||!s.teamOffsets.length||s.teamOffsets.length>8)s.teamOffsets=[6,4,0,2];
