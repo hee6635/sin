@@ -665,7 +665,7 @@ function famSchedHtml(m){   // v0.158 새 모양 (시안 design/remain): 종류 
       ${wxOn()?`<div class="pg-cap">날씨 볼 곳</div><div class="pg-sec">${npRow('home','집',npVal(wxOk(m.home)?esc(wxName(m.home)):'우리 집과 같음'),{tap:1,act:'fe-home'})}${m.kind!=='free'?npRow('map-pin',st?'학교 · 유치원':'회사',npVal(wxOk(cfg.loc)?esc(wxName(cfg.loc)):'집과 같음'),{tap:1,act:'fe-loc'}):''}</div>`:''}
       ${st?`<div class="pg-cap">방학</div><div class="pg-sec">${(cfg.vac||[]).map((v,i)=>`<div class="prow"><span class="npi">${npi('calendar-days')}</span>${tpick('feVf'+i,v.from,'','date')}<span class="tsep">~</span>${tpick('feVt'+i,v.to,'','date')}<button class="xbtn" data-act="fe-vdel" data-i="${i}" aria-label="지우기">${npi('x',16)}</button></div>`).join('')}${npRow('plus','방학 기간 추가','',{tap:1,act:'fe-vadd',cls:'addr'})}</div>`:''}
       <div class="pg-sec" style="margin-top:12px">${npRow('flag','이 날부터 새 일정',npVal(''),{tap:1,act:'fe-era-add'})}${ei>=0?npRow('trash-2','이 구간 지우기','',{tap:1,act:'fe-era-del',cls:'danger-row'}):''}
-      ${m.kind!=='free'?npRow('calendar-x','공휴일엔 쉬어요',`<label class="sw"><input type="checkbox" id="feHol" ${m.holOff!==false?'checked':''}><i></i></label>`):''}</div>`;
+      ${m.kind!=='free'?npRow('calendar-x','공휴일엔 쉬기',`<label class="sw"><input type="checkbox" id="feHol" ${m.holOff!==false?'checked':''}><i></i></label>`):''}</div>`;
 }
 // 일정 패턴 화면 (famDraft 를 고침): 날짜 창 "⚙️ 일정 패턴" 에서 열면 [저장] · 가족 고치기에서 열면 [완료] 로 돌아감
 function openManPat(){hintBump('fep');

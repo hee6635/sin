@@ -454,7 +454,7 @@ const teamRefresh=()=>{if(pageMode==='colleague')openColleaguePage();else openPa
 function openPatternPage(){
   const pb0=document.querySelector('#page .patbar:not(.out)');patPageDraw();
   try{const pb1=document.querySelector('#page .patbar:not(.out)');   // v0.255 "언제부터 바꿀까요?" 판: 다시 그릴 때는 그대로 있고 · 닫히면 아래로 스르르
-    if(pb0&&pb1)pb1.style.animation='none';else if(pb0&&!RMq()&&pageMode==='pattern'){pb0.classList.add('out');pb0.inert=true;pb0.querySelectorAll('[data-act]').forEach(e=>e.removeAttribute('data-act'));document.querySelector('#page').appendChild(pb0);const x=pb0.animate([{transform:'none'},{transform:'translateY(100%)'}],{duration:280,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});x.onfinish=x.oncancel=()=>pb0.remove();}}catch(e){}
+    if(pb0&&pb1)pb1.style.animation='none';else if(pb0&&!RMq()&&pageMode==='pattern'){pb0.classList.add('out');pb0.inert=true;pb0.querySelectorAll('[data-act]').forEach(e=>e.removeAttribute('data-act'));document.querySelector('#page').appendChild(pb0);const x=pb0.animate([{transform:'none'},{transform:'translateY(calc(100% + 24px))'}],{duration:280,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});x.onfinish=x.oncancel=()=>pb0.remove();}}catch(e){}
 }
 function patPageDraw(){
   // v0.145 새 모양: 위 칸(근무 이름 · 반복 · 오늘 칸 · 패턴 칸) · 근무 종류 · 패턴 설정 · 조별 근무 · 기타 · 설명 줄 없음
@@ -496,7 +496,7 @@ function patPageDraw(){
         ${npRow('calendar','1번 칸 날짜',tpick('anchor',S.anchor,'','date'))}
         ${(S.patOld||[]).length?npRow('history','이전 패턴 보기 · 지우기',npVal(S.patOld.length+'개'),{tap:1,act:'pat-old-show'}):''}
         ${undoA}
-        ${npRow('calendar-off','공휴일엔 쉬어요',`<label class="sw"><input type="checkbox" id="holRest" ${S.holRest?'checked':''}><i></i></label>`)}
+        ${npRow('calendar-off','공휴일엔 쉬기',`<label class="sw"><input type="checkbox" id="holRest" ${S.holRest?'checked':''}><i></i></label>`)}
         ${npRow('circle-dot','바꾼 날 빨간 점',`<label class="sw"><input type="checkbox" id="ovDot" ${S.ovDot!==false?'checked':''}><i></i></label>`)}
         ${npRow('calendar-days','요일에 맞춰 보기',`<label class="sw"><input type="checkbox" id="patWeek" ${S.patWeek?'checked':''}><i></i></label>`)}
         ${npRow('paintbrush','여러 날 칠하기',npVal(''),{tap:1,act:'paint-open'})}

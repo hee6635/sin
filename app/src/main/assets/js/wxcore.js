@@ -208,17 +208,48 @@
     return null;
   }
 
-  // 기상특보: 지역 자료의 w.l = [[종류, '주의보'|'경보'], …] (지금 걸린 것 · 오늘 날짜에만 씀)
-  const ALR = { 호우: ['heavy', '물 고인 길 · 하천 근처 피하세요'], 태풍: ['typhoon', '바깥 활동 줄이고 날아갈 물건 조심'], 강풍: ['wind', '간판 · 떨어지는 물건 조심'], 대설: ['snow', '미끄럼 조심 · 대중교통이 나아요'], 한파: ['cold', '따뜻하게 · 수도관 얼지 않게'], 폭염: ['heat', '물 자주 · 그늘에서 쉬세요'], 건조: ['dry', '불조심'], 황사: ['dust', 'KF94 마스크 써요'], 풍랑: ['wave', '바닷가 가지 마세요'], 폭풍해일: ['surge', '해안가 피하세요'] };
-  function alertK(raws, dks, now) {
+  // 기상특보: 지역 자료의 w.l = [[종류, '주의보'|'경보'|'중대경보'], …] (지금 걸린 것 · 오늘 날짜에만 씀)
+  // v0.261 [그림, 주의보 [얼마나, 할 일], 경보 [얼마나, 할 일]] — 숫자는 기상청 발표 기준 (순간 바람 20 · 26m, 3시간 비 60 · 90mm, 하루 눈 5 · 20cm, 체감 33 · 35 · 38°, 물결 3 · 5m, 황사 800)
+  const ALR = {
+    호우: ['heavy', ['3시간에 60mm 안팎', '물 고인 길 피하세요'], ['3시간에 90mm 안팎', '하천 근처 가지 마세요']],
+    태풍: ['typhoon', ['강한 비바람', '날아갈 물건 조심'], ['아주 강한 비바람', '밖에 나가지 마세요']],
+    강풍: ['wind', ['순간 초속 20m 안팎', '걷기 힘들어요'], ['순간 초속 26m 안팎', '바깥 활동 줄이세요']],
+    대설: ['snow', ['하루 5cm 넘게 쌓여요', '미끄럼 조심'], ['하루 20cm 넘게 쌓여요', '차는 두고 가세요']],
+    한파: ['cold', ['많이 추워요', '수도관 얼지 않게'], ['아주 추워요', '수도관 얼지 않게']],
+    폭염: ['heat', ['체감 33° 넘어요', '물 자주 드세요'], ['체감 35° 넘어요', '그늘에서 쉬세요'], ['체감 38° 넘어요', '바깥일은 멈추세요']],
+    건조: ['dry', ['메말라요', '불조심'], ['아주 메말라요', '불조심']],
+    황사: ['dust', ['황사가 짙어요', 'KF94 마스크 써요'], ['미세먼지 800 넘어요', 'KF94 마스크 꼭 써요']],
+    풍랑: ['wave', ['물결 3m 넘어요', '바닷가 가지 마세요'], ['물결 5m 넘어요', '바닷가 가지 마세요']],
+    폭풍해일: ['surge', ['바닷물이 넘칠 수 있어요', '해안가 피하세요'], ['바닷물이 넘칠 수 있어요', '해안가에서 나오세요']],
+  };
+  const ALV = { 주의보: 1, 경보: 2, 중대경보: 3 };
+  // x: { p: [['출근', 그 시각 날씨], …], lo: 아침 최저 } — 강풍 · 태풍 = 평균 바람 · 호우 = 비 를 아랫줄(l)에
+  function alertK(raws, dks, now, x) {
     if (now == null || !dks.includes(keyD(now))) return null;
     const l = [];
-    for (const r of raws) for (const x of (r && r.w && Array.isArray(r.w.l) ? r.w.l : [])) if (ALR[x[0]] && !l.some(y => y[0] === x[0] && (y[1] === '경보' || x[1] === '주의보'))) l.push(x);
+    for (const r of raws) for (const z of (r && r.w && Array.isArray(r.w.l) ? r.w.l : [])) {
+      if (!ALR[z[0]] || !ALV[z[1]]) continue;
+      const i = l.findIndex(y => y[0] === z[0]);
+      if (i < 0) l.push(z); else if (ALV[z[1]] > ALV[l[i][1]]) l[i] = z;
+    }
     if (!l.length) return null;
-    l.sort((a, b) => (b[1] === '경보') - (a[1] === '경보'));
-    const [kd, lv] = l[0], more = l.slice(1).map(x => x[0] + x[1]);
-    return { t: `${kd}${lv}`, s: ALR[kd][1] + (more.length ? ` · ${more.join(' · ')}도` : ''), i: 'alert/' + ALR[kd][0], al: lv === '경보' ? 2 : 1 };
+    l.sort((a, b) => ALV[b[1]] - ALV[a[1]]);
+    const [kd, lv] = l[0], A = ALR[kd], [n0, act] = A[ALV[lv]] || A[2], more = l.slice(1).map(z => z[0] + z[1]);
+    const lo = x && x.lo, n = kd === '한파' && lo != null && lo <= 3 ? `아침 최저 ${lo}°` : n0;
+    const ps = ((x && x.p) || []).filter(z => z[1]), dn = [];
+    if (kd === '강풍' || kd === '태풍') { const w = ps.filter(z => z[1].ws != null).map(z => `${z[0]} ${Math.round(z[1].ws)}m`); if (w.length) dn.push('평균 바람: ' + w.join(' · ')); }
+    if (kd === '호우') { const w = ps.filter(z => z[1].pcp != null && z[1].pcp >= 1).map(z => `${z[0]} ${Math.round(z[1].pcp)}mm`); if (w.length) dn.push('한 시간 비: ' + w.join(' · ')); }
+    const ls = (more.length ? [act] : []).concat(dn);   // 특보가 둘이면 윗줄 = 얼마나 + 또 무엇 · 할 일은 아랫줄
+    return Object.assign({ t: `${kd}${lv}`, s: more.length ? `${n} · ${more.join(' · ')}도` : `${n} · ${act}`, i: 'alert/' + A[0], al: ALV[lv] > 1 ? 2 : 1 }, ls.length ? { l: ls } : {});
   }
+  // 쉬는 날: 남은 시간 중 바람 · 비가 제일 센 때 하나 ("오후 3시")
+  function peakOf(raw, dk, now) {
+    const d0 = Date.UTC(+dk.slice(0, 4), +dk.slice(4, 6) - 1, +dk.slice(6, 8)) - 9 * H, kd = ((raw && raw.w && raw.w.l) || []).some(z => z[0] === '호우') ? 'pcp' : 'ws'; let m = null, mt = 0;
+    for (let i = 0; i < 24; i++) { const t = d0 + i * H; if (now != null && t + H <= now) continue; const v = at(raw, t); if (v && v[kd] != null && (!m || v[kd] > m[kd])) { m = v; mt = t; } }
+    return m ? [[hm12(mt).replace(/:00$/, '시'), m]] : [];
+  }
+  // 한파: 오늘 · 내일 아침 중 더 추운 쪽 (저녁에 걸리는 특보는 내일 아침 이야기)
+  const loOf = (raw, now) => { if (now == null) return null; const v = [now, now + 24 * H].map(t => { const d = day(raw, keyD(t)); return d ? d.lo : null; }).filter(z => z != null); return v.length ? Math.min(...v) : null; };
   // 자외선: 지역 자료의 u.h (3시간 간격) — 그 시간대(낮 9~17시만)의 가장 높은 값 · 자료가 없으면 null
   function uvMax(raws, a, b) {
     let mx = null;
@@ -370,7 +401,7 @@
     const worst = dz.slice().sort((x, y) => y.g - x.g || y.lv - x.lv)[0];
     const vD = [vsD, veD].filter(Boolean).concat(ac.map(z => z.v).filter(Boolean)), sunny = vD.length > 0 && vD.every(v => v.sky <= 1 && !wet(v));
     const uv = uvMax([home, work], ps && !both ? o.now : o.s, o.e);
-    const ak = alertK([home, work], [keyD(o.s), keyD(o.e)], o.now);
+    const ak = alertK([home, work], [keyD(o.s), keyD(o.e)], o.now, { p: [[`${LS} 때`, vsD], [`${LE} 때`, veD]], lo: loOf(home, o.now) });
     // 한 줄 결론 (그림 + 큰 글씨 + 한마디): 특보 → 비 · 눈 → 미세먼지 → 자외선 → 기온
     let k;
     if (ak) k = ak;
@@ -431,7 +462,7 @@
     const c = ac.length ? ac.slice().sort((p, q) => p.ms - q.ms).slice(0, 3).map(z => z.x) : [ow(cd('오전 6~12시', d.am, d.lo)), ow(cd('오후 12~6시', d.pm, d.hi))].filter(Boolean);   // v0.130 근무 날 칸처럼 시각 · 동네 줄 (높이 같게)   // 쉬는 날 활동이 있으면 활동만
     const dd = dustOf(a), dz = dd ? [Object.assign({ p: '', n: '' }, dd)] : [];
     { const ap = ac.slice().sort((p, q) => p.ms - q.ms).find(z => !z.x.past), da = ap ? actDz(home, ap.a, null, o && o.now, '') : null; if (da) { if (dz[0]) Object.assign(dz[0], { p: '🏠집', pl: '집' }); dz.push(da); } }
-    const d0 = Date.UTC(+dk.slice(0, 4), +dk.slice(4, 6) - 1, +dk.slice(6, 8)) - 9 * H, uv = uvMax([home], d0 + 9 * H, d0 + 17 * H), ak = alertK([home], [dk], o && o.now);
+    const d0 = Date.UTC(+dk.slice(0, 4), +dk.slice(4, 6) - 1, +dk.slice(6, 8)) - 9 * H, uv = uvMax([home], d0 + 9 * H, d0 + 17 * H), ak = alertK([home], [dk], o && o.now, { p: peakOf(home, dk, o && o.now), lo: loOf(home, o && o.now) });
     const k = ak ? ak : acK ? acK : d.wet ? { t: h, s: d.snow ? '미끄럼 조심해요' : '우산 챙기세요', i: d.snow ? 'sky/snow' : 'wear/umbrella' }
       : dd && dd.g >= 3 ? { t: `미세먼지 ${dd.lb}`, s: dd.m, i: dd.f, dz: 1 }
       : uv != null && uv >= 8 ? { t: `자외선 ${UVN(uv)}`, s: '선크림 · 모자 챙기세요', i: 'sky/uv' }

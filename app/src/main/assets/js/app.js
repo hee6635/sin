@@ -937,7 +937,7 @@ const patShift=d=>{
   if(po&&po.length){const k=fmt(d);for(const o of po)if(k<o.until){const n=o.pattern.length;return o.pattern[((dayNum(d)-dayNum(parse(o.anchor)))%n+n)%n];}}
   return patShiftCur(d);
 };
-// "공휴일엔 쉬어요"를 켜면 공휴일의 근무 날은 쉬는 날로
+// "공휴일엔 쉬기"를 켜면 공휴일의 근무 날은 쉬는 날로
 const restKey=()=>((S.types||[]).find(t=>t.rest)||{k:'휴'}).k;
 const holAdj=(d,b)=>S.holRest&&!isRest(b)&&holName(fmt(d))?restKey():b;
 const baseShift=d=>holAdj(d,patShift(d));
@@ -1440,7 +1440,7 @@ function calPanel(y,m){
     // 설정 줄 수(기본 3 · 태블릿 +1). 넘치면 마지막 줄 끝에 "+n" 칩
     if(pills.length>maxLines)pills.splice(0,pills.length,...capPills(pills,maxLines));
     const stAll=sharing&&!shareStk?[]:stampsOn(k),pers=persOn(k),st0=pers?[]:stAll;
-    // "공휴일엔 쉬어요"(상주): 쉬는 공휴일은 "휴" 자리에 공휴일 이름 (두 글자) → 날짜 줄엔 이름 안 씀
+    // "공휴일엔 쉬기"(상주): 쉬는 공휴일은 "휴" 자리에 공휴일 이름 (두 글자) → 날짜 줄엔 이름 안 씀
     const holTag=S.holRest&&hol&&isRest(sh)&&ov==null?holTagName(k,hol):'';
 
     const tcc=pers||sh===''||sh===NONE_K?null:tColors(typeOf(sh)),cb=tcc?` style="--cb:${tcc.bg}"`:'';   // 칸 채우기 모양: 칸 전체를 근무 색으로 (v0.232 쉬는 근무도 색을 정했으면 · 기본 휴무는 색 없음)
@@ -1568,8 +1568,12 @@ function cellPop(o){try{if(!o)return;const c=cellVis(o.k);if(!c)return;const b=c
 let paint=null;
 /* 이미지 공유 중: 🔒 나만 보는 메모 · 요청은 빼고 그림 */
 let sharing=false,shareStk=false;   // 이미지 공유 중: 메모 · 스티커는 켠 것만 (매번 꺼짐으로 시작)
-function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app');a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});render();const sb=$('#share-action-bar');sb.style.transform='';MO.pullable(sb,shareEnd);}
-function shareEnd(){sharing=false;shareStk=false;const a=$('#app');a.classList.remove('share-mode','share-memo');render();}
+function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app'),h0=calH();a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});const sb=$('#share-action-bar');sb.style.transform='';
+  a.style.setProperty('--shpb',sb.offsetHeight+18+'px');   // v0.261 공유 창 위로 한 달이 다 보이게 달력을 줄임 (찍을 때는 원래 크기 · .capturing)
+  render();calHGo(h0);MO.pullable(sb,shareEnd);}
+function shareEnd(){const h0=calH();sharing=false;shareStk=false;const a=$('#app');a.classList.remove('share-mode','share-memo');render();calHGo(h0);}
+const calH=()=>{const c=$('#view .calwrap');return c?c.offsetHeight:0;};
+function calHGo(h0){try{const c=$('#view .calwrap'),h1=calH();if(!c||!h0||Math.abs(h1-h0)<4||RMq())return;const f={flex:'none',minHeight:'0'};c.animate([{height:h0+'px',...f},{height:h1+'px',...f}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1)'});}catch(e){}}
 function paintBar(){return `<div class="paintbar"><span class="pb-ic">${npi('paintbrush',20)}<small>쭉 그어요</small></span><div class="pb-t">${S.types.map(x=>`<button class="${paint.k===x.k?'on':''}" data-act="paint-k" data-s="${esc(x.k)}">${badge(x.k,'sm')}</button>`).join('')}</div><button class="btn sm ghost" data-act="paint-cancel">취소</button><button class="btn sm" data-act="paint-done">결정<span id="pbN">${paintChanged()?' '+paintChanged()+'일':''}</span></button></div>`;}
 // 칠하기를 시작한 뒤 바뀐 날 수 (시작할 때의 모습과 비교)
 function paintChanged(){
@@ -2847,6 +2851,7 @@ Object.assign(NPI,{   // v0.155 화면 설정 아이콘
   'grid':'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
   'circle-dot':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>',
   'sun-moon':'<path d="M12 8a2.8 2.8 0 0 0 4 4 4 4 0 1 1-4-4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',
+  'contrast':'<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z"/>',
   'type':'<path d="M4 7V4h16v3M9 20h6M12 4v16"/>'
 });
 Object.assign(NPI,{   // v0.154 작은 창
@@ -3946,7 +3951,7 @@ function famSchedHtml(m){   // v0.158 새 모양 (시안 design/remain): 종류 
       ${wxOn()?`<div class="pg-cap">날씨 볼 곳</div><div class="pg-sec">${npRow('home','집',npVal(wxOk(m.home)?esc(wxName(m.home)):'우리 집과 같음'),{tap:1,act:'fe-home'})}${m.kind!=='free'?npRow('map-pin',st?'학교 · 유치원':'회사',npVal(wxOk(cfg.loc)?esc(wxName(cfg.loc)):'집과 같음'),{tap:1,act:'fe-loc'}):''}</div>`:''}
       ${st?`<div class="pg-cap">방학</div><div class="pg-sec">${(cfg.vac||[]).map((v,i)=>`<div class="prow"><span class="npi">${npi('calendar-days')}</span>${tpick('feVf'+i,v.from,'','date')}<span class="tsep">~</span>${tpick('feVt'+i,v.to,'','date')}<button class="xbtn" data-act="fe-vdel" data-i="${i}" aria-label="지우기">${npi('x',16)}</button></div>`).join('')}${npRow('plus','방학 기간 추가','',{tap:1,act:'fe-vadd',cls:'addr'})}</div>`:''}
       <div class="pg-sec" style="margin-top:12px">${npRow('flag','이 날부터 새 일정',npVal(''),{tap:1,act:'fe-era-add'})}${ei>=0?npRow('trash-2','이 구간 지우기','',{tap:1,act:'fe-era-del',cls:'danger-row'}):''}
-      ${m.kind!=='free'?npRow('calendar-x','공휴일엔 쉬어요',`<label class="sw"><input type="checkbox" id="feHol" ${m.holOff!==false?'checked':''}><i></i></label>`):''}</div>`;
+      ${m.kind!=='free'?npRow('calendar-x','공휴일엔 쉬기',`<label class="sw"><input type="checkbox" id="feHol" ${m.holOff!==false?'checked':''}><i></i></label>`):''}</div>`;
 }
 // 일정 패턴 화면 (famDraft 를 고침): 날짜 창 "⚙️ 일정 패턴" 에서 열면 [저장] · 가족 고치기에서 열면 [완료] 로 돌아감
 function openManPat(){hintBump('fep');
@@ -5323,7 +5328,7 @@ function renderMore(){
   </div>`;
 }
 /* ---- v0.118 💡 이럴 땐 이렇게: 상황별 팁 (묶음 접기 · 누르면 펼침 · 바로 가기) — 기능을 바꾸면 여기 글도 같이 고치기 (s79 가 바로 가기를 시험) ---- */
-const TIPS=[["📅","달력 · 근무",[["근무가 바뀌었을 때 한 번에 고치기","날짜를 누르고 \"여러 날 칠하기\"를 눌러요. 근무를 고른 다음 날짜를 하나씩 누르거나 손가락으로 쭉 그으면 돼요.","tab:cal"],["조나 회사가 바뀌었어요","근무 패턴에서 새 패턴을 만들고 1번 칸 날짜를 바뀌는 날로 정해요. \"이 날부터 새 패턴\"을 누르면 지난 근무표와 통계는 그대로 남아요.","more-pattern"],["근무표가 불규칙해요","근무 패턴에서 불규칙으로 바꾸고, 날짜마다 근무를 넣어요.","more-pattern"],["빨간 날엔 쉬는 회사예요","근무 패턴에서 \"공휴일엔 쉬어요\"를 켜면 공휴일 근무가 휴무로 바뀌어요.","more-pattern"],["휴직이나 퇴사로 근무 없이 쓰고 싶어요","근무 패턴 맨 아래 \"개인 캘린더로 쓰기\"를 눌러요. 근무표는 지우지 않고 그대로 둬요.","more-pattern"],["직접 바꾼 근무를 되돌리고 싶어요","근무 패턴의 \"직접 바꾼 날 되돌리기\"에서 기간을 고르면 그 사이 직접 바꾼 근무만 패턴대로 돌아가요.","more-pattern"],["글자가 잘 안 보여요","설정 › 화면에서 배경을 \"또렷하게\"로 바꾸거나 글자 크기를 크게 해요.","more-look"],["이번 달 근무를 사진으로 보내기","설정 › 이미지 공유로 달력 사진을 만들어 메신저로 보내요.","more-share"]]],["📝","포스트잇 · 메모",[["메모 · 포스트잇 · 업무 일지는 뭐가 달라요?","메모는 그날 하루에 붙어요. 포스트잇은 그 달 내내 달력 위에 보이고, 할 일 줄을 체크할 수 있어요. 업무 일지는 근무 인수인계용이라 나만 보고 백업에서 빠져요.","tab:cal"],["이번 달 내내 기억할 것 붙여 두기","달력 위 포스트잇에 적어 두면 그 달 내내 보여요.","tab:cal"],["매달 1일 · 말일에 할 일 띄우기","메모 \"자세히\"에서 반복을 켜고 1일, 말일, 말일 하루 전 중에 골라요. \"주간인 날만\"처럼 근무에 맞출 수도 있어요.","tab:cal"],["가족에게도 보이는 메모","메모 \"자세히\"에서 \"가족에게\"를 골라요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","tab:cal"],["근무 인수인계 적기","설정 › 부가 기능에서 업무 일지를 켜면 날짜마다 인수, 인계, 지시를 따로 적을 수 있어요.","more-addons"],["지난 메모나 인수인계 찾기","설정 맨 위 찾기 칸에 적어 보세요.","srch-open"]]],["💊","스티커",[["약 먹었는지 체크","스티커에서 약을 고르고 하루 몇 번 먹는지, 알림 시각을 정해요.","stk-board"],["운동이나 물 마시기 같은 습관 기록","스티커를 반복으로 깔아 두고 할 때마다 눌러요. 한 달 통계도 나와요.","stk-board"],["쉬는 날에만 하는 일","날짜를 누르고 스티커 붙이기 → 스티커를 고른 뒤 반복에서 \"근무 맞춤\" → 휴무를 고르면 쉬는 날에만 깔려요.","stk-board"],["학원 · 동아리 · 운동 날씨까지","스티커를 붙일 때(등록 화면) 맨 아래 \"학원 · 취미 · 동아리\"에서 활동 시간과 위치를 정해요. 끝나면 자동으로 완료돼요.","stk-board"],["반복 스티커를 그만하고 싶어요","그만두는 날의 스티커 창에서 \"그만하기\"를 눌러요. 지난 기록은 남아요.","tab:cal"],["스티커가 왜 안 붙지?","스티커는 하루에 4개까지만 보여요. 반복 조건에 안 맞는 날, 근무와 겹치는 활동, \"그만하기\"를 누른 뒤의 날짜에도 안 붙어요.","stk-board"],["아이 얼굴로 스티커 만들기","스티커 고르기에서 \"내 것\"을 누르고 사진을 넣어요.","stk-board"],["그날 기분 남기기","스티커 고르기의 기분 탭에서 골라요. 한 달 통계로 기분을 돌아볼 수 있어요.","stk-board"],["아이 약이나 준비물 챙기기","아이 달력 날짜 창에서 스티커를 더하고 \"아이 · 육아\" 탭에서 골라요. 유치원 가는 날만 깔리게 할 수도 있어요.","tab:fam"]]],["☔","날씨",[["아침 알람 끄고 바로 날씨 보기","알람 설정에서 날씨를 \"끈 뒤 보기\"로 두면 알람을 끌 때 날씨 카드가 떠요.","tab:alarm"],["알람 없이 출근 전 날씨만","알람 설정에서 날씨를 \"날씨만\"으로 두면 알람 대신 날씨 알림만 와요.","tab:alarm"],["아이 등하교나 학원 날씨","아이 달력 날짜 창의 \"일정 패턴\"에서 일정 시간과 위치를 정해요. 학원은 스티커의 활동으로 정해요.","tab:fam"],["날씨 지역 바꾸기","근무 패턴의 \"위치\"에서 집과 직장 동네를 골라요.","more-pattern"]]],["👪","가족",[["아이나 가족 일정 같이 보기","설정 › 가족에서 \"가족 추가\"를 누르고 학교, 회사, 교대 중에 골라요.","fam-set"],["유치원에서 학교로 가요","아이 달력 날짜 창의 \"일정 패턴\"에서 \"이 날부터 새 일정\"을 눌러요. 그 전 날짜는 예전 그대로 남아요.","tab:fam"],["가족과 근무표 주고받기","가족 연결에서 초대 코드를 보내요.","link-open"],["가족에게 그날 쉬어 달라고 부탁하기","가족 근무자 달력에서 날짜를 눌러 쉬는 날로 요청해요. 받는 사람이 확정하면 달력에 바로 들어가요.","link-open"],["내 달력 없이 가족 것만 보고 싶어요","가족 연결에서 \"내 근무표를 가족에게 보여요\"를 끄면 달력 탭이 가족 달력으로 바뀌어요.","link-open"],["가족이 다 같이 쉬는 날 찾기","설정 › 부가 기능에서 \"같이 쉬는 날\"을 켜요.","more-addons"],["백업이랑 구글 연결은 뭐가 달라요?","백업은 근무표 · 메모 · 스티커를 구글 드라이브에 저장해 둬요. 구글 연결은 가족방 자리(방장 권한)를 지켜요. 폰을 바꿀 땐 둘 다 해 두세요.","more-backup"],["폰을 바꿔도 가족방 그대로","가족 연결에서 구글 계정을 연결해 두면 새 폰에서 가족방을 불러올 수 있어요.","link-open"],["구글 계정이 이미 다른 기기에 연결돼 있대요","앱을 다시 깔았거나 옛 폰에 연결했던 거예요. 가족 연결에서 [연결하기]를 누르고 \"예전 연결 풀고 이 폰에 연결\"을 고르면 돼요. 방장이면 꼭 해 두세요. 안 하면 폰을 바꿀 때 방장 권한을 못 찾아요.","link-open"],["가족을 빼고 싶어요","방장도 혼자서는 못 빼요. 가족 과반이 찬성해야 빠져요. 30일 넘게 안 들어온 사람이나 내가 초대한 지 하루가 안 된 사람은 바로 뺄 수 있어요.","link-open"],["가족 메모와 근무 요청 무료 횟수","가족 메모, 근무 요청, 새 가족 포스트잇은 합쳐서 처음 10건까지 무료예요.","link-open"]]],["⏰","알람 · 알림",[["내일 하루만 일찍 일어나야 해요","알람을 하나 더 만들고 울리기를 \"한 번만\"으로 골라요. 원래 알람은 카드의 \"이번만 끄기\"로 하루 쉬게 해요.","tab:alarm"],["먼저 깼는데 알람이 울릴 것 같아요","알람 설정에서 \"5분 전 미리 알림\"을 켜 두면, 울리기 5분 전에 소리 없는 알림이 떠서 이번만 끌 수 있어요.","tab:alarm"],["야간 뒤 낮잠 땐 알림을 조용히","가족 연결의 \"자는 시간엔 소리 없이\"를 켜요.","link-open"]]],["💰","통계 · 수당",[["무급 휴가는 월급에서 빼고 싶어요","근무 종류 편집에서 \"무급\"을 켜면 그 날만큼 빼요. 연차는 빼지 않아요.","more-addons"],["이번 달 월급이 얼마일지","설정 › 부가 기능의 \"근무 통계 · 수당\"에서 고정급과 명세서 한 장으로 맞춰요.","more-addons"],["연장 근무 기록","근무 통계를 켜면 날짜 창에 연장 칸이 생겨요. 가족에게도 늦게 끝나는 게 보여요.","tab:cal"]]],["📱","그 밖",[["홈 화면에서 근무 바로 보기","위젯을 홈 화면에 놓아요.","more-widget"],["폰을 바꿔도 데이터 지키기","설정 › 백업에서 구글 드라이브 자동 백업을 켜요.","more-backup"],["실수로 옛날 백업을 복원했어요","설정 › 백업의 \"복원 직전으로 되돌리기\"를 눌러요.","more-backup"]]]];
+const TIPS=[["📅","달력 · 근무",[["근무가 바뀌었을 때 한 번에 고치기","날짜를 누르고 \"여러 날 칠하기\"를 눌러요. 근무를 고른 다음 날짜를 하나씩 누르거나 손가락으로 쭉 그으면 돼요.","tab:cal"],["조나 회사가 바뀌었어요","근무 패턴에서 새 패턴을 만들고 1번 칸 날짜를 바뀌는 날로 정해요. \"이 날부터 새 패턴\"을 누르면 지난 근무표와 통계는 그대로 남아요.","more-pattern"],["근무표가 불규칙해요","근무 패턴에서 불규칙으로 바꾸고, 날짜마다 근무를 넣어요.","more-pattern"],["빨간 날엔 쉬는 회사예요","근무 패턴에서 \"공휴일엔 쉬기\"를 켜면 공휴일 근무가 휴무로 바뀌어요.","more-pattern"],["휴직이나 퇴사로 근무 없이 쓰고 싶어요","근무 패턴 맨 아래 \"개인 캘린더로 쓰기\"를 눌러요. 근무표는 지우지 않고 그대로 둬요.","more-pattern"],["직접 바꾼 근무를 되돌리고 싶어요","근무 패턴의 \"직접 바꾼 날 되돌리기\"에서 기간을 고르면 그 사이 직접 바꾼 근무만 패턴대로 돌아가요.","more-pattern"],["글자가 잘 안 보여요","설정 › 화면에서 배경을 \"또렷하게\"로 바꾸거나 글자 크기를 크게 해요.","more-look"],["이번 달 근무를 사진으로 보내기","설정 › 이미지 공유로 달력 사진을 만들어 메신저로 보내요.","more-share"]]],["📝","포스트잇 · 메모",[["메모 · 포스트잇 · 업무 일지는 뭐가 달라요?","메모는 그날 하루에 붙어요. 포스트잇은 그 달 내내 달력 위에 보이고, 할 일 줄을 체크할 수 있어요. 업무 일지는 근무 인수인계용이라 나만 보고 백업에서 빠져요.","tab:cal"],["이번 달 내내 기억할 것 붙여 두기","달력 위 포스트잇에 적어 두면 그 달 내내 보여요.","tab:cal"],["매달 1일 · 말일에 할 일 띄우기","메모 \"자세히\"에서 반복을 켜고 1일, 말일, 말일 하루 전 중에 골라요. \"주간인 날만\"처럼 근무에 맞출 수도 있어요.","tab:cal"],["가족에게도 보이는 메모","메모 \"자세히\"에서 \"가족에게\"를 골라요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","tab:cal"],["근무 인수인계 적기","설정 › 부가 기능에서 업무 일지를 켜면 날짜마다 인수, 인계, 지시를 따로 적을 수 있어요.","more-addons"],["지난 메모나 인수인계 찾기","설정 맨 위 찾기 칸에 적어 보세요.","srch-open"]]],["💊","스티커",[["약 먹었는지 체크","스티커에서 약을 고르고 하루 몇 번 먹는지, 알림 시각을 정해요.","stk-board"],["운동이나 물 마시기 같은 습관 기록","스티커를 반복으로 깔아 두고 할 때마다 눌러요. 한 달 통계도 나와요.","stk-board"],["쉬는 날에만 하는 일","날짜를 누르고 스티커 붙이기 → 스티커를 고른 뒤 반복에서 \"근무 맞춤\" → 휴무를 고르면 쉬는 날에만 깔려요.","stk-board"],["학원 · 동아리 · 운동 날씨까지","스티커를 붙일 때(등록 화면) 맨 아래 \"학원 · 취미 · 동아리\"에서 활동 시간과 위치를 정해요. 끝나면 자동으로 완료돼요.","stk-board"],["반복 스티커를 그만하고 싶어요","그만두는 날의 스티커 창에서 \"그만하기\"를 눌러요. 지난 기록은 남아요.","tab:cal"],["스티커가 왜 안 붙지?","스티커는 하루에 4개까지만 보여요. 반복 조건에 안 맞는 날, 근무와 겹치는 활동, \"그만하기\"를 누른 뒤의 날짜에도 안 붙어요.","stk-board"],["아이 얼굴로 스티커 만들기","스티커 고르기에서 \"내 것\"을 누르고 사진을 넣어요.","stk-board"],["그날 기분 남기기","스티커 고르기의 기분 탭에서 골라요. 한 달 통계로 기분을 돌아볼 수 있어요.","stk-board"],["아이 약이나 준비물 챙기기","아이 달력 날짜 창에서 스티커를 더하고 \"아이 · 육아\" 탭에서 골라요. 유치원 가는 날만 깔리게 할 수도 있어요.","tab:fam"]]],["☔","날씨",[["아침 알람 끄고 바로 날씨 보기","알람 설정에서 날씨를 \"끈 뒤 보기\"로 두면 알람을 끌 때 날씨 카드가 떠요.","tab:alarm"],["알람 없이 출근 전 날씨만","알람 설정에서 날씨를 \"날씨만\"으로 두면 알람 대신 날씨 알림만 와요.","tab:alarm"],["아이 등하교나 학원 날씨","아이 달력 날짜 창의 \"일정 패턴\"에서 일정 시간과 위치를 정해요. 학원은 스티커의 활동으로 정해요.","tab:fam"],["날씨 지역 바꾸기","근무 패턴의 \"위치\"에서 집과 직장 동네를 골라요.","more-pattern"]]],["👪","가족",[["아이나 가족 일정 같이 보기","설정 › 가족에서 \"가족 추가\"를 누르고 학교, 회사, 교대 중에 골라요.","fam-set"],["유치원에서 학교로 가요","아이 달력 날짜 창의 \"일정 패턴\"에서 \"이 날부터 새 일정\"을 눌러요. 그 전 날짜는 예전 그대로 남아요.","tab:fam"],["가족과 근무표 주고받기","가족 연결에서 초대 코드를 보내요.","link-open"],["가족에게 그날 쉬어 달라고 부탁하기","가족 근무자 달력에서 날짜를 눌러 쉬는 날로 요청해요. 받는 사람이 확정하면 달력에 바로 들어가요.","link-open"],["내 달력 없이 가족 것만 보고 싶어요","가족 연결에서 \"내 근무표를 가족에게 보여요\"를 끄면 달력 탭이 가족 달력으로 바뀌어요.","link-open"],["가족이 다 같이 쉬는 날 찾기","설정 › 부가 기능에서 \"같이 쉬는 날\"을 켜요.","more-addons"],["백업이랑 구글 연결은 뭐가 달라요?","백업은 근무표 · 메모 · 스티커를 구글 드라이브에 저장해 둬요. 구글 연결은 가족방 자리(방장 권한)를 지켜요. 폰을 바꿀 땐 둘 다 해 두세요.","more-backup"],["폰을 바꿔도 가족방 그대로","가족 연결에서 구글 계정을 연결해 두면 새 폰에서 가족방을 불러올 수 있어요.","link-open"],["구글 계정이 이미 다른 기기에 연결돼 있대요","앱을 다시 깔았거나 옛 폰에 연결했던 거예요. 가족 연결에서 [연결하기]를 누르고 \"예전 연결 풀고 이 폰에 연결\"을 고르면 돼요. 방장이면 꼭 해 두세요. 안 하면 폰을 바꿀 때 방장 권한을 못 찾아요.","link-open"],["가족을 빼고 싶어요","방장도 혼자서는 못 빼요. 가족 과반이 찬성해야 빠져요. 30일 넘게 안 들어온 사람이나 내가 초대한 지 하루가 안 된 사람은 바로 뺄 수 있어요.","link-open"],["가족 메모와 근무 요청 무료 횟수","가족 메모, 근무 요청, 새 가족 포스트잇은 합쳐서 처음 10건까지 무료예요.","link-open"]]],["⏰","알람 · 알림",[["내일 하루만 일찍 일어나야 해요","알람을 하나 더 만들고 울리기를 \"한 번만\"으로 골라요. 원래 알람은 카드의 \"이번만 끄기\"로 하루 쉬게 해요.","tab:alarm"],["먼저 깼는데 알람이 울릴 것 같아요","알람 설정에서 \"5분 전 미리 알림\"을 켜 두면, 울리기 5분 전에 소리 없는 알림이 떠서 이번만 끌 수 있어요.","tab:alarm"],["야간 뒤 낮잠 땐 알림을 조용히","가족 연결의 \"자는 시간엔 소리 없이\"를 켜요.","link-open"]]],["💰","통계 · 수당",[["무급 휴가는 월급에서 빼고 싶어요","근무 종류 편집에서 \"무급\"을 켜면 그 날만큼 빼요. 연차는 빼지 않아요.","more-addons"],["이번 달 월급이 얼마일지","설정 › 부가 기능의 \"근무 통계 · 수당\"에서 고정급과 명세서 한 장으로 맞춰요.","more-addons"],["연장 근무 기록","근무 통계를 켜면 날짜 창에 연장 칸이 생겨요. 가족에게도 늦게 끝나는 게 보여요.","tab:cal"]]],["📱","그 밖",[["홈 화면에서 근무 바로 보기","위젯을 홈 화면에 놓아요.","more-widget"],["폰을 바꿔도 데이터 지키기","설정 › 백업에서 구글 드라이브 자동 백업을 켜요.","more-backup"],["실수로 옛날 백업을 복원했어요","설정 › 백업의 \"복원 직전으로 되돌리기\"를 눌러요.","more-backup"]]]];
 // v0.148 자세히: 이럴 때 · 단계 · 사진 (사진은 tips/ · tests/tipshots.js 가 실제 앱을 찍음)
 const TIPD={"내일 하루만 일찍 일어나야 해요": {"w": "다음 주 수요일만 평소보다 1시간 일찍 나가야 할 때 써요. 원래 알람은 그대로 두고 한 번만 울릴 알람을 하나 더 만들어요.","s": [["아래 <b>알람</b> 탭에서 오른쪽 위 <b>＋</b>를 눌러요.","t1_a"],["그날 근무를 고르고 시간을 정해요. 그날이 주간이면 <b>주간</b>을 고르고 오전 5:00으로 맞춰요."],["울리기에서 <b>한 번만</b>을 골라요. 아래에 울릴 날짜가 보이면 맞게 된 거예요.","t1_b"],["오른쪽 위 <b>저장</b>을 눌러요. 그날 원래 알람도 울리면 \"그날만 건너뛸까요?\"가 떠요. <b>그날만 건너뛰기</b>를 누르면 돼요."],["원래 알람만 하루 쉬고 싶을 땐 알람 카드의 <b>이번만 끄기</b>를 눌러요. 울리기 하루 전부터 보여요."]]},"연장 근무 기록": {"w": "오늘 퇴근이 2시간 늦어졌을 때 써요. 남겨 두면 이번 달 연장 시간과 예상 월급에 들어가고, 가족 폰에도 늦게 끝나는 게 보여요.","pre": "먼저 설정 › 부가 기능에서 <b>근무 통계 · 수당</b>을 켜 주세요.","s": [["날짜를 누르고 오른쪽 위 <b>근무</b>를 눌러 펼쳐요. 끝에 <b>연장</b>이 있어요.","t2_a"],["<b>+2시간</b>을 누르면 퇴근이 늦춰지고 \"연장 2시간\"이 떠요. 한 번 더 누르면 시간이 더 붙어요.","t2_b"],["정확한 시각을 넣고 싶으면 <b>실제 퇴근</b> 칸을 눌러 고쳐요."],["창을 닫으면 저장돼요. 달력 날짜 칸에 \"+2시간\"이 붙어요."]]},"근무가 바뀌었을 때 한 번에 고치기": {"w": "다음 달 근무표가 나왔는데 여러 날이 패턴과 다를 때 써요. 하루씩 열지 않고 붓으로 칠하듯 한 번에 고쳐요.","s": [["아무 날짜나 누르고 오른쪽 위 <b>근무</b>를 눌러 펼쳐요. 아래에 <b>여러 날 칠하기</b>가 있어요.","t3_a"],["칠할 근무(예: 휴무)를 고르고 달력 날짜를 누르거나 손가락으로 쭉 그어요."],["다 칠했으면 <b>완료</b>를 눌러요. 가족과 연결돼 있으면 가족 폰에도 바뀐 근무가 가요."]]},"약 먹었는지 체크": {"w": "아침, 저녁 약을 먹었는지 헷갈릴 때 써요. 달력 날짜 위에 스티커로 체크하고 시각이 되면 알림도 받아요.","s": [["달력 날짜의 <b>윗부분</b>을 누르면 스티커 창이 열려요.","t4_a"],["<b>스티커 붙이기</b>를 눌러 약을 고르고, 하루 몇 번 먹는지와 알림 시각을 정해요. 반복은 \"매일\"로 둬요."],["먹을 때마다 그 칸을 눌러요. 하루 두 번 먹는 약은 1/2, 2/2로 채워져요."]]},"가족에게도 보이는 메모": {"w": "\"토요일 장모님 생신\"처럼 가족 폰에도 보이게 하고 싶을 때 써요.","pre": "먼저 가족 연결이 돼 있어야 해요.","s": [["날짜를 누르고 메모 오른쪽 <b>＋</b>를 눌러요. 한 줄 입력칸에 쓴 메모는 나만 봐요.","t5_a"],["<b>가족에게</b>를 고르고 적어요. 시간과 색도 여기서 정해요."],["저장하면 가족 폰에 알림이 가고 달력에 ♥로 보여요."]]},"이번 달 내내 기억할 것 붙여 두기": {"w": "\"이번 달 안에 자동차 보험 갱신\"처럼 날짜는 없지만 한 달 내내 봐야 할 게 있을 때 써요.","s": [["달력 왼쪽 위 <b>노란 포스트잇</b>을 눌러요.","t6_a"],["<b>＋</b>를 눌러 할 일이나 메모를 적어요. 할 일은 줄마다 체크할 수 있어요."],["포스트잇을 누르면 크게 열려요. 줄을 눌러 체크하고, <b>수정하기</b>로 고쳐요. 다 하면 가족에게 \"다 했어요\" 소식이 가요."]]},"학원 · 동아리 · 운동 날씨까지": {"w": "아이 학원이 끝나는 저녁 7시에 비가 오는지, 동호회 시간 날씨는 어떤지 같이 보고 싶을 때 써요.","pre": "먼저 설정 › 부가 기능에서 <b>출퇴근 시간 · 날씨</b>를 켜 주세요.","s": [["날짜를 누르고 <b>스티커 붙이기</b>에서 그 스티커를 골라요."],["맨 아래 <b>학원 · 취미 · 동아리</b>를 펼쳐요."],["활동 시간과 위치를 정하면 날짜 창 날씨에 그 시간 칸이 생기고, 끝나면 자동으로 완료돼요. 근무와 겹치는 날은 빠져요."]]},"반복 스티커를 그만하고 싶어요": {"w": "헬스장을 그만뒀는데 운동 스티커가 매일 계속 깔릴 때 써요. 지난 기록은 남기고 앞으로만 없애요.","s": [["그만두는 날의 스티커 창에서 그 스티커 줄 오른쪽 <b>⋯</b>를 눌러요."],["<b>이날부터 떼기</b>를 누르면 그날부터 안 깔려요. 지난 체크와 통계는 그대로예요."],["기록까지 모두 없애려면 설정 › 스티커에서 그 칸을 눌러 <b>지우기</b>를 눌러요."]]},"가족과 근무표 주고받기": {"w": "남편과 아내 폰에서 서로의 근무를 보고, 바뀌면 바로 알고 싶을 때 써요.","s": [["<b>가족</b> 탭 오른쪽 위 톱니바퀴(또는 설정 › 가족 목록)에서 <b>가족 연결</b>을 눌러요.","t9_a"],["먼저 하는 사람이 가족방을 만들고 <b>초대 코드</b>를 메신저로 보내요."],["받은 사람은 같은 화면에서 코드를 넣어요. 이제 근무가 바뀌면 서로 소식이 오고, 소식의 근무 기록에서 언제 바뀌었는지도 볼 수 있어요."]]},"가족에게 그날 쉬어 달라고 부탁하기": {"w": "\"그날 장모님 생신인데 쉴 수 있어?\"처럼 가족 근무를 바꿔 달라고 부탁할 때 써요.","pre": "먼저 가족 연결이 돼 있어야 해요.","s": [["가족 근무자 달력에서 그 날짜를 눌러요."],["<b>근무 변경 요청</b>에서 원하는 근무(예: 휴무)를 고르고 한마디 적어 <b>요청 보내기</b>를 눌러요."],["받는 사람은 소식에서 <b>수락</b>, <b>보류</b>, <b>거절</b> 중에 골라요. 수락하면 달력에 바로 들어가고 근무 기록에도 남아요."]]},"매달 1일 · 말일에 할 일 띄우기": {"w": "카드값 확인이나 관리비처럼 매달 같은 날 해야 하는 일이 있을 때 써요.","s": [["달력에서 그 날짜를 누르고, 메모 오른쪽 <b>＋</b>를 눌러요.","t16_a"],["<b>반복</b>을 눌러 1일, 말일, 말일 하루 전 중에 골라요.","t16_b"],["근무에 맞출 수도 있어요. <b>주간인 날만</b>을 고르면 그날이 주간일 때만 뜨고, 아니면 다음 근무 날로 넘어가요."]]}};
 
@@ -5533,19 +5538,20 @@ function wgPrev(){
   if(!wgPrevOk())return;wgPvWant=true;if(wgPvT)return;   // v0.189 밀고 있는 동안엔 0.15초에 한 번만 (끝난 뒤 한 번 더)
   wgPvT=setTimeout(()=>{wgPvT=0;if(!wgPvWant)return;wgPvWant=false;try{const im=$('#wgPvImg');if(!im)return;const b64=window.AndroidBridge.widgetPreview(widgetJson(),330,350);if(b64)im.src='data:image/png;base64,'+b64;}catch(e){}if(wgPvWant)wgPrev();},150);
 }
-function openWidgetPage(){
-  const w=S.widget;
+function openWidgetPage(){   // v0.261 화면 설정과 같은 줄 모양
+  const w=S.widget,seg=(arr,cur,act)=>`<div class="npseg sm">${arr.map(([v,n])=>`<button class="${v===cur?'on':''}" data-act="${act}" data-v="${v}">${n}</button>`).join('')}</div>`;
   openPage(`${pageHead('홈 화면 위젯')}
     <div class="pg-b np">
       ${wgPrevOk()?`<div class="wgpv" id="wgPv"${wgStyleOk()?' data-act="wg-style"':''}><img id="wgPvImg" alt="위젯 미리보기">${wgStyleOk()?`<span class="wgpvb">${npi('image',15)}배경화면에서 보기</span>`:''}</div>`:''}
-      <div class="pg-cap">배경</div>
-      <div class="pg-sec pad"><div class="npseg">${[['light','밝게'],['dark','어둡게'],['system','폰 설정']].map(([v,n])=>`<button class="${w.theme===v?'on':''}" data-act="wg-theme" data-v="${v}">${n}</button>`).join('')}</div>
-        <div class="npseg" style="margin-top:10px">${[['','기본'],['vivid','또렷하게']].map(([v,n])=>`<button class="${wgBg()===v?'on':''}" data-act="wg-bg" data-v="${v}">${n}</button>`).join('')}</div>
-        <div class="prow" style="padding:12px 0 0"><div class="pl2">진하기 <b id="wgAv">${w.alpha}%</b></div><input type="range" id="wgAlpha" min="0" max="100" step="10" value="${w.alpha}" style="flex:1"></div></div>
-      <div class="pg-cap">한 달 위젯 모양</div>
-      <div class="pg-sec pad"><div class="npseg">${[['fill','칸 채우기'],['circle','동그라미']].map(([v,n])=>`<button class="${w.look===v?'on':''}" data-act="wg-look" data-v="${v}">${n}</button>`).join('')}</div></div>
-      <div class="pg-cap">근무 글자</div>
-      <div class="pg-sec pad"><div class="npseg">${[[1,'한 글자'],[2,'두 글자']].map(([v,n])=>`<button class="${(w.txt===2?2:1)===v?'on':''}" data-act="wg-txt" data-v="${v}">${n}</button>`).join('')}</div></div>
+      <div class="pg-cap">모양</div>
+      <div class="pg-sec">
+        ${npRow('sun-moon','화면 모드',seg([['light','밝게'],['dark','어둡게'],['system','폰 설정']],w.theme,'wg-theme'))}
+        ${npRow('paintbrush','배경',seg([['','기본'],['vivid','또렷하게']],wgBg(),'wg-bg'))}
+        ${npRow('contrast','진하기',`<input type="range" id="wgAlpha" aria-label="진하기" min="0" max="100" step="10" value="${w.alpha}"><b id="wgAv">${w.alpha}%</b>`,{cls:'wgal'})}
+        ${npRow('type','근무 글자',seg([[1,'한 글자'],[2,'두 글자']],w.txt===2?2:1,'wg-txt'))}
+      </div>
+      <div class="pg-cap">한 달 위젯</div>
+      <div class="pg-sec">${npRow('grid','달력 모양',seg([['circle','동그라미'],['fill','칸 채우기']],w.look,'wg-look'))}</div>
     </div>`,'widget');
   wgPrev();
 }
@@ -5920,9 +5926,10 @@ function wxPopHtml(title,sub,c,extra,dz,hr,rs){
   }else if(!w0&&c.a)air=`<div class="wxrw"><b class="k">${esc(c.a)}</b></div>`;
   else if(!w0&&cs.length&&!(c.day&&c.day.src==='m'))air=`<div class="wxrw dz none">${wxImg('faces/2')}<div><b class="k">미세먼지 · 예보 전이에요</b></div></div>`;   // v0.130 줄을 빼지 않고 자리 유지 (높이 같게) · 누르지 않음
   const kOther=k.dz&&two?`<small style="opacity:.75">${esc(`${w1.pl||w1.p+'길'}(${w1.n})은 ${w1.lb}`)}</small>`:'';
+  const kL=(Array.isArray(k.l)?k.l:[]).map(x=>`<small style="opacity:.75">${esc(x)}</small>`).join('');   // v0.261 특보 아랫줄 (평균 바람 · 비)
   const kCls=k.al===2?'al2':k.al===1?'al1':wet?'wet':bad?'bad':cold?'cold':'';
   return `<div class="wxp v2"><div class="wh"><div><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div></div>
-    <div class="wxk ${kCls}">${wxImg(k.i)}<div><b>${esc(k.t)}</b>${k.s?`<small>${esc(k.s)}</small>`:''}${kOther}</div></div>
+    <div class="wxk ${kCls}">${wxImg(k.i)}<div><b>${esc(k.t)}</b>${k.s?`<small>${esc(k.s)}</small>`:''}${kL}${kOther}</div></div>
     ${cs.length?`<div class="wxcs${cs.length>2?' c3':''}">${(wxRestCards(cs,c,rs)||cs).map(card).join('')}</div>`:''}${wear}${wxHrHtml(hr)}${air}${extra||''}
     ${cs.some(x=>x.q)&&hintN('wxweb')<5?'<span class="wxweb">칸을 누르면 그 동네 네이버 날씨</span>':''}<div class="wsrc">${esc(c.src||'')}</div></div>`;
 }
@@ -6733,7 +6740,7 @@ const teamRefresh=()=>{if(pageMode==='colleague')openColleaguePage();else openPa
 function openPatternPage(){
   const pb0=document.querySelector('#page .patbar:not(.out)');patPageDraw();
   try{const pb1=document.querySelector('#page .patbar:not(.out)');   // v0.255 "언제부터 바꿀까요?" 판: 다시 그릴 때는 그대로 있고 · 닫히면 아래로 스르르
-    if(pb0&&pb1)pb1.style.animation='none';else if(pb0&&!RMq()&&pageMode==='pattern'){pb0.classList.add('out');pb0.inert=true;pb0.querySelectorAll('[data-act]').forEach(e=>e.removeAttribute('data-act'));document.querySelector('#page').appendChild(pb0);const x=pb0.animate([{transform:'none'},{transform:'translateY(100%)'}],{duration:280,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});x.onfinish=x.oncancel=()=>pb0.remove();}}catch(e){}
+    if(pb0&&pb1)pb1.style.animation='none';else if(pb0&&!RMq()&&pageMode==='pattern'){pb0.classList.add('out');pb0.inert=true;pb0.querySelectorAll('[data-act]').forEach(e=>e.removeAttribute('data-act'));document.querySelector('#page').appendChild(pb0);const x=pb0.animate([{transform:'none'},{transform:'translateY(calc(100% + 24px))'}],{duration:280,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});x.onfinish=x.oncancel=()=>pb0.remove();}}catch(e){}
 }
 function patPageDraw(){
   // v0.145 새 모양: 위 칸(근무 이름 · 반복 · 오늘 칸 · 패턴 칸) · 근무 종류 · 패턴 설정 · 조별 근무 · 기타 · 설명 줄 없음
@@ -6775,7 +6782,7 @@ function patPageDraw(){
         ${npRow('calendar','1번 칸 날짜',tpick('anchor',S.anchor,'','date'))}
         ${(S.patOld||[]).length?npRow('history','이전 패턴 보기 · 지우기',npVal(S.patOld.length+'개'),{tap:1,act:'pat-old-show'}):''}
         ${undoA}
-        ${npRow('calendar-off','공휴일엔 쉬어요',`<label class="sw"><input type="checkbox" id="holRest" ${S.holRest?'checked':''}><i></i></label>`)}
+        ${npRow('calendar-off','공휴일엔 쉬기',`<label class="sw"><input type="checkbox" id="holRest" ${S.holRest?'checked':''}><i></i></label>`)}
         ${npRow('circle-dot','바꾼 날 빨간 점',`<label class="sw"><input type="checkbox" id="ovDot" ${S.ovDot!==false?'checked':''}><i></i></label>`)}
         ${npRow('calendar-days','요일에 맞춰 보기',`<label class="sw"><input type="checkbox" id="patWeek" ${S.patWeek?'checked':''}><i></i></label>`)}
         ${npRow('paintbrush','여러 날 칠하기',npVal(''),{tap:1,act:'paint-open'})}
@@ -8650,7 +8657,7 @@ function shareScreen(copy){   // copy=true: 공유 창을 열지 않고 달력 �
   const done=()=>setTimeout(()=>{app.classList.remove('capturing');shareEnd();},400);
   const fn=copy?'copyScreen':'shareScreen';
   if(hasBridge(fn)){
-    app.classList.add('capturing');
+    app.classList.add('capturing');render();   // 그림은 원래 크기로 (메모 줄 수도 다시 맞춤)
     requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
       try{window.AndroidBridge[fn]();}catch(e){toast(copy?'복사하지 못했어요':'공유하지 못했어요');}
       done();
@@ -9978,7 +9985,7 @@ function srchWords(kind){
   return [...c].filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,8);
 }
 // v0.245 설정도 같이 찾기: [이름, 같이 걸리는 말, 있는 곳, 여는 버튼]
-const SRSET=[['근무 패턴','조 교대 반복 순서 불규칙 칸 근무표','설정','more-pattern'],['근무 종류 · 색 · 시간','주간 야간 휴무 오전 오후 출근 퇴근 근무타입','근무 패턴','more-pattern'],['1번 칸 날짜','시작 날 조 바꾸기','근무 패턴','more-pattern'],['공휴일엔 쉬어요','빨간 날','근무 패턴','more-pattern'],['바꾼 날 빨간 점','변경 표시','근무 패턴','more-pattern'],['날짜 창 근무 수','보이는 개수 더보기','근무 패턴','more-pattern'],['직접 바꾼 날 되돌리기','초기화 패턴','근무 패턴','more-pattern'],['처음 시작 설정 다시 하기','','근무 패턴','more-pattern'],
+const SRSET=[['근무 패턴','조 교대 반복 순서 불규칙 칸 근무표','설정','more-pattern'],['근무 종류 · 색 · 시간','주간 야간 휴무 오전 오후 출근 퇴근 근무타입','근무 패턴','more-pattern'],['1번 칸 날짜','시작 날 조 바꾸기','근무 패턴','more-pattern'],['공휴일엔 쉬기','빨간 날','근무 패턴','more-pattern'],['바꾼 날 빨간 점','변경 표시','근무 패턴','more-pattern'],['날짜 창 근무 수','보이는 개수 더보기','근무 패턴','more-pattern'],['직접 바꾼 날 되돌리기','초기화 패턴','근무 패턴','more-pattern'],['처음 시작 설정 다시 하기','','근무 패턴','more-pattern'],
   ['개인 캘린더로 쓰기','휴직 퇴사 근무 없음','근무 패턴','more-pattern'],['스티커','약 운동 이모티콘 반복','설정','stk-board'],['가족','초대 연결 공유 가족방','설정','link-open'],['가족 목록','추가 아이 학교 유치원','설정 › 가족','fam-set'],
   ['글자 크기','크게 작게 글씨','화면','more-look'],['화면 모드','다크 어둡게 밝게 라이트 야간 모드','화면','more-look'],['배경 또렷하게','진하게 색','화면','more-look'],['달력 모양','칸 채우기 동그라미','화면','more-look'],['오늘 표시','오늘 색','화면','more-look'],['주 시작','일요일 월요일','화면','more-look'],
   ['위젯','홈 화면 투명 진하기','설정','more-widget'],['이미지 공유','사진 캡처 보내기','설정','more-share'],['부가 기능','','설정','more-addons'],['휴무일 · 기념일','생일 회사 휴무 디데이','부가 기능','more-addons'],['같이 쉬는 날','','부가 기능','more-addons'],['동료 근무','다른 조','부가 기능','more-addons'],['근무 통계 · 수당','월급 연차 연장 대근 급여','부가 기능','more-addons'],['업무 일지','인수인계 업무 메모','부가 기능','more-addons'],['출퇴근 시간 · 날씨','미세먼지 우산 집 직장 지역','부가 기능','more-addons'],

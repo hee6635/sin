@@ -937,7 +937,7 @@ const patShift=d=>{
   if(po&&po.length){const k=fmt(d);for(const o of po)if(k<o.until){const n=o.pattern.length;return o.pattern[((dayNum(d)-dayNum(parse(o.anchor)))%n+n)%n];}}
   return patShiftCur(d);
 };
-// "공휴일엔 쉬어요"를 켜면 공휴일의 근무 날은 쉬는 날로
+// "공휴일엔 쉬기"를 켜면 공휴일의 근무 날은 쉬는 날로
 const restKey=()=>((S.types||[]).find(t=>t.rest)||{k:'휴'}).k;
 const holAdj=(d,b)=>S.holRest&&!isRest(b)&&holName(fmt(d))?restKey():b;
 const baseShift=d=>holAdj(d,patShift(d));

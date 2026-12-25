@@ -21,7 +21,7 @@ const q=async()=>p.evaluate(()=>({pill:getComputedStyle(document.querySelector('
 let r=await q();T_('처음엔 둘 다 꺼짐 · 메모 안 보임 · 스티커 안 보임',r.pill==='none'&&!r.stp&&!r.chk[0]&&!r.chk[1]);
 await p.screenshot({path:__dirname+'/v21/s1_off.png'});
 await p.check('#shareMemo');await p.waitForTimeout(200);r=await q();
-T_('메모 켜면 가족 메모만',r.pill!=='none'&&r.fam.includes('가족 모임')&&!r.fam.includes('나만 메모'));
+T_('메모 켜면 가족 메모만',r.pill!=='none'&&r.fam.includes('가족 모')&&!r.fam.includes('나만 메모'));
 await p.check('#shareStk');await p.waitForTimeout(200);r=await q();
 T_('스티커 켜면 보임',r.stp);
 await p.screenshot({path:__dirname+'/v21/s2_on.png'});

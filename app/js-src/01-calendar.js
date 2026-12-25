@@ -222,7 +222,7 @@ function calPanel(y,m){
     // 설정 줄 수(기본 3 · 태블릿 +1). 넘치면 마지막 줄 끝에 "+n" 칩
     if(pills.length>maxLines)pills.splice(0,pills.length,...capPills(pills,maxLines));
     const stAll=sharing&&!shareStk?[]:stampsOn(k),pers=persOn(k),st0=pers?[]:stAll;
-    // "공휴일엔 쉬어요"(상주): 쉬는 공휴일은 "휴" 자리에 공휴일 이름 (두 글자) → 날짜 줄엔 이름 안 씀
+    // "공휴일엔 쉬기"(상주): 쉬는 공휴일은 "휴" 자리에 공휴일 이름 (두 글자) → 날짜 줄엔 이름 안 씀
     const holTag=S.holRest&&hol&&isRest(sh)&&ov==null?holTagName(k,hol):'';
 
     const tcc=pers||sh===''||sh===NONE_K?null:tColors(typeOf(sh)),cb=tcc?` style="--cb:${tcc.bg}"`:'';   // 칸 채우기 모양: 칸 전체를 근무 색으로 (v0.232 쉬는 근무도 색을 정했으면 · 기본 휴무는 색 없음)
@@ -350,8 +350,12 @@ function cellPop(o){try{if(!o)return;const c=cellVis(o.k);if(!c)return;const b=c
 let paint=null;
 /* 이미지 공유 중: 🔒 나만 보는 메모 · 요청은 빼고 그림 */
 let sharing=false,shareStk=false;   // 이미지 공유 중: 메모 · 스티커는 켠 것만 (매번 꺼짐으로 시작)
-function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app');a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});render();const sb=$('#share-action-bar');sb.style.transform='';MO.pullable(sb,shareEnd);}
-function shareEnd(){sharing=false;shareStk=false;const a=$('#app');a.classList.remove('share-mode','share-memo');render();}
+function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app'),h0=calH();a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});const sb=$('#share-action-bar');sb.style.transform='';
+  a.style.setProperty('--shpb',sb.offsetHeight+18+'px');   // v0.261 공유 창 위로 한 달이 다 보이게 달력을 줄임 (찍을 때는 원래 크기 · .capturing)
+  render();calHGo(h0);MO.pullable(sb,shareEnd);}
+function shareEnd(){const h0=calH();sharing=false;shareStk=false;const a=$('#app');a.classList.remove('share-mode','share-memo');render();calHGo(h0);}
+const calH=()=>{const c=$('#view .calwrap');return c?c.offsetHeight:0;};
+function calHGo(h0){try{const c=$('#view .calwrap'),h1=calH();if(!c||!h0||Math.abs(h1-h0)<4||RMq())return;const f={flex:'none',minHeight:'0'};c.animate([{height:h0+'px',...f},{height:h1+'px',...f}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1)'});}catch(e){}}
 function paintBar(){return `<div class="paintbar"><span class="pb-ic">${npi('paintbrush',20)}<small>쭉 그어요</small></span><div class="pb-t">${S.types.map(x=>`<button class="${paint.k===x.k?'on':''}" data-act="paint-k" data-s="${esc(x.k)}">${badge(x.k,'sm')}</button>`).join('')}</div><button class="btn sm ghost" data-act="paint-cancel">취소</button><button class="btn sm" data-act="paint-done">결정<span id="pbN">${paintChanged()?' '+paintChanged()+'일':''}</span></button></div>`;}
 // 칠하기를 시작한 뒤 바뀐 날 수 (시작할 때의 모습과 비교)
 function paintChanged(){

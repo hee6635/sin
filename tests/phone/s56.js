@@ -26,7 +26,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
     T('3일 지난 답한 요청(10/24 거절)은 링이 없음 · 요청 없는 날도 없음',day(w,'2026-10-24').rq===undefined&&day(w,'2026-10-14').rq===undefined);
     T('메모 줄 맨 앞이 가족 메모: 10/16 는 가족 1개(11시 자동차 검사가 먼저)',day(w,'2026-10-16').nf===1&&day(w,'2026-10-16').ms[0]==='11시 자동차 검사'&&day(w,'2026-10-16').ms[1]==='10시 치과',JSON.stringify(day(w,'2026-10-16')));
     T('10/20 가족 1 · 개인 2 (nf=1) · 가족 메모 없는 10/21 은 nf 없음',day(w,'2026-10-20').nf===1&&day(w,'2026-10-21').nf===undefined);
-    T('설정 › 홈 화면 위젯에 "한 달 위젯 모양" (칸 채우기 · 동그라미)',await p.evaluate(()=>!!document.querySelector('[data-act="wg-look"][data-v="fill"]')&&!!document.querySelector('[data-act="wg-look"][data-v="circle"]')&&/한 달 위젯 모양/.test(document.querySelector('#page').textContent)));
+    T('설정 › 홈 화면 위젯에 "한 달 위젯 모양" (칸 채우기 · 동그라미)',await p.evaluate(()=>!!document.querySelector('[data-act="wg-look"][data-v="fill"]')&&!!document.querySelector('[data-act="wg-look"][data-v="circle"]')&&/한 달 위젯/.test(document.querySelector('#page').textContent)));
     T('칸 채우기가 켜져 있음(on)',await p.evaluate(()=>document.querySelector('[data-act="wg-look"][data-v="fill"]').classList.contains('on')));
     await p.evaluate(()=>{window.__wg.length=0;document.querySelector('[data-act="wg-look"][data-v="circle"]').click();});await p.waitForTimeout(1000);
     const w2=await last(p);

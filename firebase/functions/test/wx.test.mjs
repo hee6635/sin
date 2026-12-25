@@ -353,6 +353,25 @@ await ok('특보 · 자외선이 지역 자료에 붙고 결론 · 챙길 것에
   const t = C.commute(r, null, { s: KST(2026, 10, 31, 7), e: KST(2026, 10, 31, 19), now: NOW });   // 내일: 특보는 안 씀
   assert.ok(!t.k.al);
 });
+await ok('v0.261 특보: 폭염중대경보 읽기 · 얼마나 센지 · 할 일 · 아랫줄(평균 바람 · 비)', () => {
+  const l = W.parseAlerts('o 폭염중대경보 : 경상북도(포항)\r\no 폭염경보 : 경상북도(경주)\r\no 폭염주의보 : 경상북도(포항)\r\no 강풍경보 : 경상북도(포항)');
+  assert.deepEqual(l.map(x => x[1]), ['중대경보', '경보', '주의보', '경보']);
+  assert.deepEqual(W.alertsFor(l, W.region('4711158000')), [['폭염', '중대경보'], ['강풍', '경보']]);   // 같은 종류는 센 것만 · 센 것 먼저
+  assert.deepEqual(W.alertsFor(l, W.region('47130')), [['폭염', '경보']]);
+  const T = h => KST(2026, 10, 30, h), raw = (al, ws, pcp, tp = 10) => { const h = {}; for (let d = 30; d <= 31; d++) for (let i = 0; i < 24; i++) h[`202610${d}${String(i).padStart(2, '0')}`] = [tp + (d === 31 ? -2 : 0), 0, 0, 1, i === 19 ? pcp + 2 : pcp, i === 19 ? ws + 2 : ws, 50]; return { s: { b: '', h, n: {} }, w: { t: '', l: al } }; };
+  const K = (al, ws = 3, pcp = 0, now = T(6), tp) => C.commute(raw(al, ws, pcp, tp), null, { s: T(7), e: T(19), now }).k;
+  let k = K([['강풍', '주의보']], 9);
+  assert.deepEqual([k.t, k.s, k.l, k.al, k.i], ['강풍주의보', '순간 초속 20m 안팎 · 걷기 힘들어요', ['평균 바람: 출근 때 9m · 퇴근 때 11m'], 1, 'alert/wind']);
+  assert.deepEqual(K([['강풍', '주의보']], 9, 0, T(12)).l, ['평균 바람: 퇴근 때 11m']);   // 지난 출근은 뺌
+  k = K([['호우', '경보']], 3, 12); assert.deepEqual([k.s, k.l, k.al], ['3시간에 90mm 안팎 · 하천 근처 가지 마세요', ['한 시간 비: 출근 때 12mm · 퇴근 때 14mm'], 2]);
+  assert.equal(K([['호우', '주의보']], 3, -2).l, undefined);   // 비 예보가 없으면 아랫줄 없음
+  k = K([['강풍', '주의보'], ['폭염', '중대경보']], 9); assert.deepEqual([k.t, k.s, k.l, k.al], ['폭염중대경보', '체감 38° 넘어요 · 강풍주의보도', ['바깥일은 멈추세요'], 2]);
+  assert.equal(K([['한파', '경보']], 3, 0, T(20), -10).s, '아침 최저 -12° · 수도관 얼지 않게');   // 저녁이면 내일 아침까지 봄
+  assert.equal(K([['한파', '주의보']]).s, '많이 추워요 · 수도관 얼지 않게');   // 예보가 안 추우면 숫자 안 씀
+  assert.equal(K([['없는것', '경보'], ['강풍', '이상한급']]).al, undefined);   // 모르는 이름은 건너뜀
+  k = C.dayCard(raw([['강풍', '주의보']], 9, 0), '20261030', { now: T(10) }).k; assert.deepEqual(k.l, ['평균 바람: 오후 7시 11m']);
+  for (const kd of ['호우', '태풍', '강풍', '대설', '한파', '폭염', '건조', '황사', '풍랑', '폭풍해일']) for (const lv of ['주의보', '경보', '중대경보']) { const z = K([[kd, lv]]); assert.equal(z.t, kd + lv); assert.ok(z.s.length <= 30 && !/undefined|null|NaN/.test(z.s), z.s); }
+});
 await ok('지난 시간 남기기: 새 예보에 없는 오늘 앞 시간을 옛 예보에서 붙임', async () => {
   W._resetFail();
   const d = deps();

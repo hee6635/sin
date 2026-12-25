@@ -285,7 +285,8 @@ async function stationAir(deps, r) {
 }
 
 /* 기상특보 (기상청_기상특보 조회서비스 getPwnStatus · 전국 한 번 · 10분마다)
- * t6 = "o 강풍주의보 : 경상북도(포항, 경주, 울진평지), 부산, 울릉도.독도\r\no 건조경보 : …" → 지역마다 [[종류, '주의보'|'경보'], …] */
+ * t6 = "o 강풍주의보 : 경상북도(포항, 경주, 울진평지), 부산, 울릉도.독도\r\no 건조경보 : …" → 지역마다 [[종류, '주의보'|'경보'|'중대경보'], …] */
+const ALV = { 주의보: 1, 경보: 2, 중대경보: 3 };   // v0.261 폭염중대경보(체감 38도 · 2026-06 부터)
 const AK = ['호우', '태풍', '강풍', '대설', '한파', '폭염', '건조', '황사', '풍랑', '폭풍해일'];
 const SIDO_L = { 서울: ['서울'], 부산: ['부산'], 대구: ['대구'], 인천: ['인천'], 광주: ['광주'], 대전: ['대전'], 울산: ['울산'], 세종: ['세종'], 경기: ['경기'], 강원: ['강원'], 충북: ['충청북도', '충북'], 충남: ['충청남도', '충남'], 전북: ['전라북도', '전북'], 전남: ['전라남도', '전남'], 경북: ['경상북도', '경북'], 경남: ['경상남도', '경남'], 제주: ['제주'] };
 const METRO = new Set(['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종']);
@@ -302,7 +303,7 @@ function splitRegions(t) {
 function parseAlerts(t6) {
   const list = [];
   for (const line of String(t6 || '').split(/\r?\n/)) {
-    const m = line.match(/^\s*o?\s*(호우|태풍|강풍|대설|한파|폭염|건조|황사|풍랑|폭풍해일)\s*(주의보|경보)\s*:\s*(.+)$/);
+    const m = line.match(/^\s*o?\s*(호우|태풍|강풍|대설|한파|폭염|건조|황사|풍랑|폭풍해일)\s*(주의보|중대경보|경보)\s*:\s*(.+)$/);
     if (m) list.push([m[1], m[2], splitRegions(m[3])]);
   }
   return list;
@@ -317,9 +318,9 @@ function alertsFor(list, r) {
       if (!sub.length || METRO.has(r.s)) return true;
       return sub.some(x => stem && (x.startsWith(stem) || stem.startsWith(x.replace(/(평지|산지|북부|남부|동부|서부|내륙|해안)$/, ''))));
     });
-    if (hit && !out.some(x => x[0] === k && (x[1] === '경보' || lv === '주의보'))) { for (let i = out.length - 1; i >= 0; i--) if (out[i][0] === k) out.splice(i, 1); out.push([k, lv]); }
+    if (hit && !out.some(x => x[0] === k && ALV[x[1]] >= ALV[lv])) { for (let i = out.length - 1; i >= 0; i--) if (out[i][0] === k) out.splice(i, 1); out.push([k, lv]); }
   }
-  return out.sort((a, b) => (b[1] === '경보') - (a[1] === '경보') || AK.indexOf(a[0]) - AK.indexOf(b[0]));
+  return out.sort((a, b) => ALV[b[1]] - ALV[a[1]] || AK.indexOf(a[0]) - AK.indexOf(b[0]));
 }
 const alertBase = now => { const [y, m, d, h, mi] = kstParts(now); return `${y}${p2(m)}${p2(d)}${p2(h)}${Math.floor(mi / 10)}`; };
 async function fetchAlerts(deps) {

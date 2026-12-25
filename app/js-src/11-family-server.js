@@ -4,7 +4,7 @@ function shareScreen(copy){   // copy=true: 공유 창을 열지 않고 달력 �
   const done=()=>setTimeout(()=>{app.classList.remove('capturing');shareEnd();},400);
   const fn=copy?'copyScreen':'shareScreen';
   if(hasBridge(fn)){
-    app.classList.add('capturing');
+    app.classList.add('capturing');render();   // 그림은 원래 크기로 (메모 줄 수도 다시 맞춤)
     requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{
       try{window.AndroidBridge[fn]();}catch(e){toast(copy?'복사하지 못했어요':'공유하지 못했어요');}
       done();

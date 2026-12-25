@@ -16,7 +16,7 @@ await Promise.all([360,390,412].map(async w=>{
   T(w+' 가족 소식 탭 한 줄',await p.$$eval('.mtabs.fdt button',e=>e.length===4&&e.every(x=>{const r=document.createRange();r.selectNodeContents(x);return r.getBoundingClientRect().height<26;})));
   T(w+' 모두 읽음은 제목 줄',!!await p.$('.sh-head .rdall'));await p.click('.rdall');await p.waitForTimeout(500);T(w+' 다 읽으면 사라짐',!await p.$('.rdall')&&!!await p.$('.mtabs.fdt'));
   await go(p,'close');
-  await go(p,'stk-board');const e=await p.evaluate(()=>{const x=[...document.querySelectorAll('#page [data-act]')].filter(y=>/비어|새로/.test(y.textContent))[0];if(x)x.click();return !!x;});await p.waitForTimeout(500);await shot(p,'ic'+w);
+  await go(p,'stk-board');const e=await p.evaluate(()=>{const x=[...document.querySelectorAll('#page [data-act]')].filter(y=>/비어|새로|추가/.test(y.textContent))[0];if(x)x.click();return !!x;});await p.waitForTimeout(500);await shot(p,'ic'+w);
   const z=await p.evaluate(()=>{const m=document.querySelector('#pop .menu').getBoundingClientRect();return [...document.querySelectorAll('.icn-ownrow>*')].map(x=>{const q=x.getBoundingClientRect();return [Math.round(q.left-m.left),Math.round(m.right-q.right),Math.round(q.width)];});});
   T(w+' 스티커 직접 입력 줄이 창 안',e&&z.length>=2&&z.every(x=>x[0]>=8&&x[1]>=8),z);
   T(w+' 오류 없음',!p.errs.length,p.errs);await p.close();

@@ -60,7 +60,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
   { // 가는 곳 이름 바꾸기
     const p=await boot(b,{...base,family:fam},{touch:true});await openCal(p);
     const tap=sel=>p.evaluate(sel=>{const o=document.querySelector(sel);o.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));o.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));o.click();},sel);
-    await p.click('#nav [data-tab="fam"]');await p.waitForTimeout(400);await tap('[data-act="fam-edit"][data-id="f1"]');await p.waitForTimeout(400);   // v0.117 ✏️ 은 가족 탭에서 · 이름은 일정 종류에서
+    await p.click('#nav [data-tab="fam"]');await p.waitForTimeout(400);await p.evaluate(()=>document.querySelector('[data-act="fam-set"]').click());await p.waitForTimeout(500);await tap('#page [data-act="fam-edit"][data-id="f1"]');await p.waitForTimeout(400);   // v0.117 ✏️ 은 가족 탭에서 · 이름은 일정 종류에서
     await tap('#page [data-act="fe-pat"]');await p.waitForTimeout(300);   // v0.119 일정은 일정 패턴 화면
     await tap('#page [data-act="fe-ft"][data-k="on"]');await p.waitForTimeout(300);
     await p.evaluate(()=>{document.getElementById('ftName').value='유치원';});await tap('#pop [data-act="ft-save"]');await p.waitForTimeout(300);

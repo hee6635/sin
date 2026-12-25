@@ -40,7 +40,7 @@ const KST=(y,mo,d,h,mi=0)=>Date.UTC(y,mo-1,d,h-9,mi);const p2=n=>String(n).padSt
   T('시간 저장 (08:50 ~ 15:00)',await p.evaluate(()=>{const t=__wx.S.family[0].ftypes[0];return t.s==='08:50'&&t.e==='15:00';}));
   await p.evaluate(()=>__wx.closeSheet());
   // 가족 ✏️: 종류 더하기 · 구간
-  await p.click('#nav [data-tab="fam"]');await p.waitForTimeout(400);await tap(p,'[data-act="fam-edit"][data-id="f1"]');await p.waitForTimeout(400);
+  await p.click('#nav [data-tab="fam"]');await p.waitForTimeout(400);await p.evaluate(()=>document.querySelector('[data-act="fam-set"]').click());await p.waitForTimeout(500);await tap(p,'#page [data-act="fam-edit"][data-id="f1"]');await p.waitForTimeout(400);
   T('가족 ✏️: "일정 패턴" 줄 (유치원 08:50 ~ 15:00) + 아래 위치 (v0.158 새 모양)',await p.evaluate(()=>{const e=document.querySelector('#page [data-act="fe-pat"]'),l=document.querySelector('#page .fe-sub');return !!e&&/유치원 오전 8:50 ~ 오후 3시/.test(e.innerText)&&!!l&&l.innerText.trim().length>0;}));
   await tap(p,'#page [data-act="fe-pat"]');await p.waitForTimeout(400);
   T('일정 패턴: 일정 종류 목록 · 위치 · 이 날부터 새 일정 · 공휴일',await p.evaluate(()=>document.querySelectorAll('#page [data-act="fe-ft"]').length===2&&!!document.querySelector('#page [data-act="fe-loc"]')&&!!document.querySelector('#page [data-act="fe-era-add"]')&&!!document.getElementById('feHol')));
@@ -63,7 +63,7 @@ const KST=(y,mo,d,h,mi=0)=>Date.UTC(y,mo-1,d,h-9,mi);const p2=n=>String(n).padSt
   await tap(p,'#sheet [data-act="man-pat"]');await p.waitForTimeout(400);
   T('날짜 창 "⚙️ 일정 패턴" → 일정 패턴 화면 [저장]',await p.evaluate(()=>/유찬 일정 패턴/.test(document.querySelector('#page .pg-h').innerText)&&!!document.querySelector('#page [data-act="fp-save"]')));
   await p.evaluate(()=>{document.getElementById('feHol').checked=false;});await tap(p,'#page [data-act="fp-save"]');await p.waitForTimeout(400);
-  T('[저장] → 유찬 달력으로 · 바꾼 것 저장 (공휴일엔 쉬어요 끔)',await p.evaluate(()=>!!document.getElementById('vcsl')&&__wx.S.family[0].holOff===false&&__wx.S.family[0]._own===undefined));
+  T('[저장] → 유찬 달력으로 · 바꾼 것 저장 (공휴일엔 쉬기 끔)',await p.evaluate(()=>!!document.getElementById('vcsl')&&__wx.S.family[0].holOff===false&&__wx.S.family[0]._own===undefined));
   await p.click('#nav [data-tab="fam"]');await p.waitForTimeout(300);
   // 칠하기: 반일반으로
   await p.evaluate(()=>document.querySelector('[data-act="fam-mancal"]').click());await p.waitForTimeout(400);
