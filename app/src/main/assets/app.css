@@ -2046,6 +2046,7 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .pl.pvl.s.e{width:100%;margin:0;border-radius:4px}
 .pl.pvl.b{--pvs:inset 3px 0 0 var(--pc);padding-left:7px}.pl.pvl.x{--pvs:inset -3px 0 0 var(--pc)}.pl.pvl.b.x{--pvs:inset 3px 0 0 var(--pc),inset -3px 0 0 var(--pc)}
 .pl.pvl.pve{visibility:hidden}
+.pl.pvl .pvt{position:absolute;inset:0;overflow:hidden}.pl.pvl .pvi{position:absolute;top:0;white-space:nowrap;overflow:hidden}   /* v0.253 이름을 띠 전체 폭에 (칸마다 같은 글을 밀어서 이어 보임) */
 /* v0.237 반복 메모 근무 조건: 한 줄 칩 [배지 이름] (배지가 타원 밖으로 삐져나오던 것) · 아니면 3가지 · 설명문은 두 줄까지 */
 .chips.rrsh{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
 .chips.rrsh button{display:inline-flex;align-items:center;gap:6px;flex-direction:row;height:34px;padding:0 12px;white-space:nowrap;line-height:1}
@@ -2166,7 +2167,7 @@ html:not([data-cal="fill"]) .cell[class*="rq-"]:not(.pers) .bwrap{height:calc(mi
 .np .npbtn.stick{position:sticky;bottom:0;z-index:2;background:linear-gradient(transparent,var(--ground) 16px);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 
 /* ===== v0.246 아래 창: 모두 떠 있는 창 (옆 · 아래 8px · 26px · 손잡이) · 날짜 창 같은 전체 화면은 그대로 ===== */
-#sheet:not(.fold){left:8px;width:calc(100% - 16px);bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 40px - env(safe-area-inset-top,0px));border-radius:26px;padding:10px 20px 20px;transform:translateY(calc(100% + 40px));transition:transform .36s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
+#sheet:not(.fold){left:max(8px,calc(50% - 260px));width:min(calc(100% - 16px),520px);bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 40px - env(safe-area-inset-top,0px));border-radius:26px;padding:10px 20px 20px;transform:translateY(calc(100% + 40px));transition:transform .36s cubic-bezier(.32,.72,0,1);overscroll-behavior:contain}
 #sheet:not(.fold).open{transform:none;box-shadow:0 10px 40px rgba(0,0,0,.22)}
 #sheet:not(.fold)::before{content:'';display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 #pop .menu,#pop .wlp{overscroll-behavior:contain}
@@ -2261,3 +2262,8 @@ html[data-theme="dark"] .bpi{filter:brightness(1.18)}
 .dcd .mo{display:flex;align-items:center;justify-content:space-between;width:100%;height:52px;padding:0 14px 0 16px;font-size:15px;font-weight:600;color:var(--fg)}.dcd .cv{color:var(--muted);transition:transform .32s cubic-bezier(.32,.72,0,1)}.dcd.op .cv{transform:rotate(180deg)}
 .dcd .it{padding:0 16px;overflow:hidden}.dcd .it[hidden]{display:none}.dcd .it .r{display:flex;align-items:center;height:44px;border-top:1px solid var(--line);font-size:14.5px;font-weight:600}.dcd .it em{margin-left:auto;font-style:normal;color:color-mix(in srgb,var(--c) 62%,var(--fg))}.dcd .it s{text-decoration:none;width:92px;text-align:right;color:var(--muted);font-weight:500}
 .wxd .sr{padding-top:2px;text-align:center;font-size:11.5px;color:var(--muted)}
+/* v0.253 넓은 화면(폴드 펼침 · 가로): 창 위에 창이 뜨면 뒤 날짜 창은 숨김 (옆으로 잘린 글자가 안 보이게) */
+@media (min-width:560px){#app #sheet.fold{transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .25s}#app.pov #sheet.fold{opacity:0}}
+#pop.pi-pop.onb{background:color-mix(in srgb,var(--pi-wall) 66%,#000)}   /* 포스트잇 쓸 때 벽의 다른 메모가 버튼 사이로 비치지 않게 */
+.chips.wd7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.np .chips.wd7 button{padding:8px 0}   /* 요일 7개는 늘 한 줄 */
+@media (max-width:359px){.np .prow.pcol .tdc-row{flex-wrap:nowrap;gap:0;justify-content:space-between}#pop .ftcs{flex-wrap:nowrap;gap:0;justify-content:space-between}.np .npseg:not(.sm):not(.sm5) button{flex:1 1 auto;padding:0 6px;font-size:14px;white-space:nowrap}}   /* 아주 좁은 폰(폴드 접은 화면): 하나만 다음 줄로 떨어지지 않게 */

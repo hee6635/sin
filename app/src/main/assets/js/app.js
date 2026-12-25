@@ -681,7 +681,7 @@ function widgetJson(){
     // v0.233 기간 띠: 업무 일지 다음 줄 (pv: 색 · s 왼쪽 끝 · e 오른쪽 끝 · b 진짜 시작 · x 진짜 끝) · 띠로 보이는 메모는 메모 줄에서 뺌
     // v0.236 기간 띠 줄(lane): 주마다 겹치면 두 줄 · 앱 달력과 같음 (pl: 띠 자리마다 {c,s,e,b,x} 또는 빈자리 0) · mk: 줄 종류 w 일지 · p 띠 · e 빈자리 · f 가족 · m 메모 · o 포스트잇/D-day → 위젯이 줄 수에 맞춰 빈자리를 채움
     const mk=[];if(wl1)mk.push('w');
-    let pl=null,pv0=null;{const wk=pers?null:wLanes(d);if(wk&&wk.n){const sl=wk.slot(k);while(sl.length&&!sl[sl.length-1])sl.pop();if(sl.length){const L=leadOf(d);pl=sl.map(p=>{if(!p){ml.push(' ');mk.push('e');return 0;}if(p.k0!==k&&!pv0)pv0=p;mk.push('p');ml.push(k===p.k0?perName(p.m).slice(0,40):' ');return {c:cssHex(perMc(p.m))||'#f08a3c',...(k===p.k0||L===0?{s:1}:{}),...(p.m.till===k||L===6?{e:1}:{}),...(k===p.k0?{b:1}:{}),...(p.m.till===k?{x:1}:{})};});}}}
+    let pl=null,pv0=null;{const wk=pers?null:wLanes(d);if(wk&&wk.n){const sl=wk.slot(k);while(sl.length&&!sl[sl.length-1])sl.pop();if(sl.length){const L=leadOf(d);pl=sl.map(p=>{if(!p){ml.push(' ');mk.push('e');return 0;}if(p.k0!==k&&!pv0)pv0=p;mk.push('p');ml.push(k===p.k0?perName(p.m).slice(0,40):' ');return {c:cssHex(perMc(p.m))||'#f08a3c',...(k===p.k0||L===0?{s:1}:{}),...(p.m.till===k||L===6?{e:1}:{}),...(k===p.k0?{b:1}:{}),...(p.m.till===k?{x:1}:{}),...(k===p.k0&&L===6&&p.m.till>=fmt(addDays(d,2))?{mv:1}:{}),...(k!==p.k0&&L===0&&p.m.till>k&&fmt(addDays(d,-1))===p.k0?{nx:perName(p.m).slice(0,40)}:{})};});}}}
     const mld=[];vm.filter(x=>x.shared&&!x.till).concat(vm.filter(x=>!x.shared&&!x.till)).forEach(x=>{if(x.todo&&x.done)mld.push(ml.length);ml.push(wm(memoLine(x))||' ');mk.push(x.shared?'f':'m');});   // mld: 완료한 할 일 줄 번호 → 위젯이 줄 긋고 흐리게
     boardOnDate(k).forEach(n=>{ml.push(wm(piLabel(n))||' ');mk.push('o');});ddayHits(k).forEach(x=>{ml.push(x.name||' ');mk.push('o');});   // (v0.236 예전엔 위 줄 주석에 묻혀 빠져 있었음)
     const fm=vm.filter(x=>x.shared).slice(0,5).map(x=>wm(x.text).slice(0,40));   // 가족 메모(♥): 가족 달력(보기만)에도 보이는 것 — 한 달 위젯에서 다른 사람 달력을 볼 때 씀
@@ -1378,8 +1378,10 @@ const perName=m=>(m.shared?'♥ ':'')+memoLine(m);
 function perLanes(ks,filt){const on=perAll().filter(p=>p.k0<=ks[ks.length-1]&&p.m.till>=ks[0]&&(!filt||filt(p))),lanes=[],at=new Map();
   on.forEach(p=>{let L=0;while(lanes[L]&&lanes[L].some(q=>q.k0<=p.m.till&&p.k0<=q.m.till))L++;if(L>1)return;(lanes[L]=lanes[L]||[]).push(p);at.set(p,L);});
   return {n:lanes.length,slot:k=>{const r=Array(lanes.length).fill(null);on.forEach(p=>{const L=at.get(p);if(L!=null&&p.k0<=k&&k<=p.m.till)r[L]=p;});return r;}};}
-function perPill(p,k,d){const L=leadOf(d),s=k===p.k0||L===0,x=k===p.m.till,e=x||L===6;   // 이름은 처음 시작한 날만 (사용자 v0.236)
-  return `<div class="pl pvl${s?' s':''}${e?' e':''}${k===p.k0?' b':''}${x?' x':''}" style="--pc:${perMc(p.m)}">${k===p.k0?(p.m.shared?HRT:'')+esc(memoLine(p.m)):'&nbsp;'}</div>`;}
+// v0.253 이름은 시작한 날부터 그 주 띠 끝까지 이어 씀(perFit) · 주의 마지막 칸에서 시작했는데 한 칸에 안 들어가면 다음 줄 첫 칸부터 (시안 design/period/v7-long.png)
+function perPill(p,k,d){const L=leadOf(d),s=k===p.k0||L===0,x=k===p.m.till,e=x||L===6,b=k===p.k0;
+  const nx=!b&&L===0&&p.m.till>k&&fmt(addDays(d,-1))===p.k0,mv=b&&L===6&&p.m.till>=fmt(addDays(d,2));   // nx: 어제(앞 줄 끝)에서 이름을 넘겨받을 수 있는 칸 · mv: 다음 줄로 넘길 수 있는 칸 (다음 줄이 한 칸뿐이면 그대로)
+  return `<div class="pl pvl${s?' s':''}${e?' e':''}${b?' b':''}${x?' x':''}" data-p="${esc(p.m.id)}"${b||nx?` data-nm="${esc(memoLine(p.m))}"${p.m.shared?' data-h="1"':''}`:''}${nx?' data-nx="1"':''}${mv?' data-mv="1"':''} style="--pc:${perMc(p.m)}">${b?(p.m.shared?HRT:'')+esc(memoLine(p.m)):'&nbsp;'}</div>`;}
 // 띠 자리(slots: 띠 · 빈자리 null) + 다른 줄(others): 메모는 띠 아래가 기본 · 아래 자리가 모자랄 때만 위쪽 빈자리로 (사용자 v0.236) · 뒤쪽 빈자리는 없앰
 function laneArrange(slots,others,cap){
   const sl=slots.slice();while(sl.length&&sl[sl.length-1]==null)sl.pop();
@@ -1481,18 +1483,40 @@ function fitDn(root){
 }
 /* 메모 줄: ① "+n" 크기 — 실제로 그려진 10px 글자 높이를 재서 메모 글자의 .9 배가 되도록 배율 · 폭을 정함 ② 글자가 칸 폭에 잘린 줄에만 .cut (끝에 작은 점 세 개) */
 function plFit(root){
-  const pls=[...(root||document).querySelectorAll('.cell .pl')];if(!pls.length)return;
+  let pls=[...(root||document).querySelectorAll('.cell .pl')];if(!pls.length)return;
   const mcs=pls.map(p=>p.querySelector('.mc>b')).filter(Boolean);
   if(mcs.length){
     const h=mcs[0].offsetHeight,fz=parseFloat(getComputedStyle(mcs[0].closest('.pl')).fontSize)||9;
     if(h>0){const k=Math.max(.3,Math.min(1.2,fz*.9/h));mcs.forEach(b=>{const mc=b.parentNode;mc.style.setProperty('--mck',k.toFixed(3));mc.style.setProperty('--mcw',(b.offsetWidth*k+1).toFixed(1)+'px');});}
   }
+  const pv=pls.filter(p=>p.dataset.p!=null);if(pv.length)pls=pls.filter(p=>p.dataset.p==null).concat(perFit(pv));   // 기간 띠는 따로 (한 칸에만 쓰는 이름은 아래에서 같이 맞춤)
   // v0.245 고치기와 재기를 줄마다 번갈아 하면 줄 수만큼 화면을 다시 배치해서 느림 → 되돌리기 → 모두 재기 → 모두 자르기
   const ts=pls.map(p=>p.querySelector('.pt')||p);
   ts.forEach(t=>{if(t.dataset.full!=null){t.innerHTML=t.dataset.full;delete t.dataset.full;}if(t.style.letterSpacing)t.style.letterSpacing='';});   // 다시 맞출 때는 원래 글로
   const cut=ts.map(t=>t.clientWidth>0&&t.scrollWidth>t.clientWidth+1);
   pls.forEach((p,i)=>{if(p.classList.contains('cut')!==cut[i])p.classList.toggle('cut',cut[i]);});
   plCut(ts.filter((t,i)=>cut[i]));
+}
+/* v0.253 기간 띠 이름: 칸마다 잘리므로(.cell overflow) 이어지는 칸마다 같은 글을 칸만큼 왼쪽으로 밀어 겹쳐 씀. 되돌리기 → 모두 재기 → 쓰기. 한 칸 폭에 맞춰야 하는 띠만 돌려줌 */
+function perFit(ps){
+  const T=p=>p.querySelector('.pt')||p,nm=p=>(p.dataset.h?HRT:'')+esc(p.dataset.nm),hs=ps.filter(p=>p.dataset.nm!=null),one=[];
+  ps.forEach(p=>{const t=T(p);[...p.children].forEach(c=>{if(c.classList.contains('pvt'))c.remove();});if(t.dataset.full!=null)delete t.dataset.full;if(t.style.letterSpacing)t.style.letterSpacing='';
+    t.innerHTML=p.dataset.nm!=null?`<span class="pvm">${nm(p)}</span>`:'&nbsp;';});
+  const R=hs.map(p=>{const m=p.querySelector('.pvm').getBoundingClientRect(),r=p.getBoundingClientRect(),c0=p.closest('.cell'),run=[];let c=c0,q=p,right=0;
+    while(q){const b=q.getBoundingClientRect(),mc=q.querySelector('.mc');run.push([q,b]);right=mc?mc.getBoundingClientRect().left-2:b.right-(q.classList.contains('x')?5:2);if(run.length===1)run.own=right;
+      if(mc||q.classList.contains('e'))break;c=c.nextElementSibling;q=c&&[...c.querySelectorAll('.pvl')].find(x=>x.dataset.p===p.dataset.p);}
+    return {p,m,run,right,own:run.own,fit:m.width<=(p.dataset.nx?r.width-13:run.own-m.left),next:!!c0.nextElementSibling};});
+  const mvd=new Map();R.forEach(x=>{if(!x.p.dataset.nx)mvd.set(x.p.dataset.p,x.mv=!!(x.m.width&&x.p.dataset.mv&&!x.fit&&x.next));});
+  const cut=[];
+  R.forEach(x=>{const {p,m,run,right,own}=x,t=T(p),id=p.dataset.p;
+    if(x.mv||(p.dataset.nx&&!(m.width&&(mvd.has(id)?mvd.get(id):!x.fit)))){t.innerHTML=(x.mv&&p.dataset.h?HRT:'')+'&nbsp;';return;}
+    if(!m.width||m.width<=own-m.left||run.length<2){t.innerHTML=nm(p);if(m.width)one.push(p);return;}
+    t.innerHTML='&nbsp;';const w=right-m.left,end=m.left+Math.min(w,m.width);
+    const is=run.filter(([,b])=>b.left<end).map(([q,b],i)=>{q.insertAdjacentHTML('beforeend',`<span class="pvt"${i?' aria-hidden="true"':''}><span class="pvi" style="left:${(m.left-b.left).toFixed(2)}px;width:${(m.width>w?w:m.width+2).toFixed(2)}px">${nm(p)}</span></span>`);return q.lastElementChild.firstElementChild;});
+    if(m.width>w)cut.push(is);});
+  plCut(cut.map(is=>is[0]));
+  cut.forEach(([a,...o])=>{const k=a.cloneNode(true);k.querySelectorAll('.pcut').forEach(e=>e.remove());o.forEach(e=>{e.innerHTML=k.innerHTML;e.style.letterSpacing=a.style.letterSpacing;});});
+  return one;
 }
 // 잘린 메모 줄: 점 자리를 빼고 다 들어가는 마지막 글자까지만 남김 (반쪽 글자가 안 보이게) → 끝에 점 세 개
 function plCut(ts){   // 여러 줄을 한꺼번에: 재기 → 글자 간격 좁히기 → 다시 재기 → 자르기
@@ -2857,7 +2881,7 @@ const MO=(()=>{
       if(e.cancelable)e.preventDefault();if(p.clientY!==st.y){st.py=st.y;st.pt=st.t;st.y=p.clientY;st.t=e.timeStamp;}
       st.dy=Math.max(0,p.clientY-st.y0);if(m.classList.contains('fold')){foldPull(st.dy);return;}m.style.transform=`translateY(${st.dy}px)`;},{passive:false});
     m.addEventListener('touchend',e=>end(true,e.timeStamp));m.addEventListener('touchcancel',e=>end(false,e.timeStamp));}
-  function popOpen(pop,was){const m=pop.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(m&&m.matches('.menu,.wlp'))pullable(m,()=>{if(wxDustEl())closePop();else popBack();});if(!m||RM())return;   // v0.210 포스트잇 · 일지 창도
+  function popOpen(pop,was){document.getElementById('app').classList.add('pov');const m=pop.querySelector(':scope>.menu,:scope>.pi-ed,:scope>.pi-view,:scope>.wlp');if(m&&m.matches('.menu,.wlp'))pullable(m,()=>{if(wxDustEl())closePop();else popBack();});if(!m||RM())return;   // v0.210 포스트잇 · 일지 창도
     if(was){[...m.children].slice(0,8).forEach((x,i)=>x.animate([{opacity:0},{opacity:1}],{duration:180,delay:i*25,fill:'backwards'}));return;}   // 창 → 창: 내용만 바뀜
     if(m.matches('.menu,.wlp')){popSrc=null;   // v0.247 아래 창(날씨 · 스티커 · 메뉴)은 내용까지 다 보이는 채로 아래에서 올라옴 (누른 자리에서 빈 판이 커지고 나중에 글이 뜨던 것)
       pop.animate([{backgroundColor:'rgba(0,0,0,0)'},{backgroundColor:getComputedStyle(pop).backgroundColor}],{duration:280});m.style.willChange='transform';
@@ -2959,7 +2983,7 @@ let segMove=null;   // (칸 줄, 옛 자리{l,w}) — 밀어서 바꿀 때 직�
 const POP_ICO={'🔒':'lock','♥':'heart','🧽':'eraser','📆':'calendar-x','✏️':'pencil','✏':'pencil','🗑':'trash-2','🗑️':'trash-2','📋':'copy','📅':'calendar','🗓':'calendar','🚫':'ban','🔔':'bell','🔕':'bell-off','🔁':'repeat','⏰':'alarm-clock','📍':'map-pin','🏠':'home','🏭':'building','📤':'share','🎨':'paintbrush','📷':'camera','🔗':'link','↩️':'rotate-ccw','⚙️':'settings','⚙':'settings','🔍':'search','➕':'plus','＋':'plus'};
 function popIcons(root){try{root.querySelectorAll('.menu > .mi, .menu > button.mi').forEach(b=>{const n=b.firstChild;if(!n||n.nodeType!==3)return;const t=n.nodeValue.replace(/^\s+/,'');const k=Object.keys(POP_ICO).find(e=>t.startsWith(e));if(!k||!NPI[POP_ICO[k]])return;n.nodeValue=t.slice(k.length).replace(/^\s+/,'');const sp=document.createElement('span');sp.className='npi';sp.innerHTML=npi(POP_ICO[k],18);b.insertBefore(sp,n);if(b.classList.contains('d'))sp.classList.add('red');});}catch(e){}}
 let wlFromMd=false;
-function closePop(){if(wlFromMd){if(pageMode==='memodetail'&&mdDraft)setTimeout(()=>{if(pageMode==='memodetail'&&mdDraft&&!$('#pop').classList.contains('open'))renderMemoDetail();},0);else wlFromMd=false;}document.querySelectorAll('.cell.selTop').forEach(c=>c.classList.remove('selTop'));try{MO.popClose($('#pop'));}catch(e){}$('#pop').className='';$('#pop').innerHTML='';tpk=null;icn=null;crp=null;}
+function closePop(){if(wlFromMd){if(pageMode==='memodetail'&&mdDraft)setTimeout(()=>{if(pageMode==='memodetail'&&mdDraft&&!$('#pop').classList.contains('open'))renderMemoDetail();},0);else wlFromMd=false;}document.querySelectorAll('.cell.selTop').forEach(c=>c.classList.remove('selTop'));try{MO.popClose($('#pop'));}catch(e){}$('#pop').className='';$('#pop').innerHTML='';$('#app').classList.remove('pov');tpk=null;icn=null;crp=null;}
 const sheetHead=(title,left,right)=>`<div class="sh-head">${left||''}<b style="flex:1;font-size:19px">${title}</b>${right||''}</div>`;   // v0.246 떠 있는 창 · 닫기는 끌어내리기 · 바깥 누르기 · 뒤로
 
 /* ================= 아이콘 고르기 창: 이모티콘 · 내 사진 · ＋사진 ================= */
@@ -3865,7 +3889,7 @@ function famSchedHtml(m){   // v0.158 새 모양 (시안 design/remain): 종류 
       <div class="pg-cap">일정 종류</div>
       <div class="pg-sec fpsec">${L.map(t=>`<div class="prow tap" data-act="fe-ft" data-k="${esc(t.k)}"><span class="npi fpb">${ftBadge(t,'sm')}</span><div class="pl2">${esc(t.name||'')}</div>${npVal(!t.rest&&t.s?`${t12(t.s,true)} ~ ${t12(t.e,true)}`:'')}</div>`).join('')}
         ${npRow('plus','종류 더하기','',{tap:1,act:'fe-ftadd',cls:'addr'})}</div>
-      ${m.kind==='office'?`<div class="pg-cap">가는 요일</div><div class="pg-sec pad"><div class="chips wlchips" style="margin-top:0">${dayB}</div></div>`:''}
+      ${m.kind==='office'?`<div class="pg-cap">가는 요일</div><div class="pg-sec pad"><div class="chips wlchips wd7" style="margin-top:0">${dayB}</div></div>`:''}
       ${wxOn()?`<div class="pg-cap">날씨 볼 곳</div><div class="pg-sec">${npRow('home','집',npVal(wxOk(m.home)?esc(wxName(m.home)):'우리 집과 같음'),{tap:1,act:'fe-home'})}${m.kind!=='free'?npRow('map-pin',st?'학교 · 유치원':'회사',npVal(wxOk(cfg.loc)?esc(wxName(cfg.loc)):'집과 같음'),{tap:1,act:'fe-loc'}):''}</div>`:''}
       ${st?`<div class="pg-cap">방학</div><div class="pg-sec">${(cfg.vac||[]).map((v,i)=>`<div class="prow"><span class="npi">${npi('calendar-days')}</span>${tpick('feVf'+i,v.from,'','date')}<span class="tsep">~</span>${tpick('feVt'+i,v.to,'','date')}<button class="xbtn" data-act="fe-vdel" data-i="${i}" aria-label="지우기">${npi('x',16)}</button></div>`).join('')}${npRow('plus','방학 기간 더하기','',{tap:1,act:'fe-vadd',cls:'addr'})}</div>`:''}
       <div class="pg-sec" style="margin-top:12px">${npRow('flag','이 날부터 새 일정',npVal(''),{tap:1,act:'fe-era-add'})}${ei>=0?npRow('trash-2','이 구간 지우기','',{tap:1,act:'fe-era-del',cls:'danger-row'}):''}
@@ -4102,7 +4126,7 @@ function renderPiEd(focus){
     :`<textarea id="piText" placeholder="메모를 적어주세요" maxlength="500" ${own?'':'readonly'}>${esc(n.text||'')}</textarea>`;
   const rx=n.reacts||{};
   const seen=Object.entries(rx).filter(([w,e])=>e&&w!==r).map(([w,e])=>`${esc(e)} ${esc(whoName(w))}`).join(' · ');
-  $('#pop').className='open pi-pop';
+  $('#pop').className='open pi-pop'+(pageMode==='board'?' onb':'');
   $('#pop').innerHTML=`<div class="pi-ed">
     <div class="pi big c-${col}">${piPin(n.by)}<span class="tg">${n.shared?'♥ 가족':'🔒 나만'}</span>
       ${body}
@@ -9705,7 +9729,7 @@ function wlOpen(k){
 }
 function renderWl(focus){
   const e=wlEd;if(!e)return;
-  $('#pop').className='open wl-pop';
+  $('#pop').className='open wl-pop';$('#app').classList.add('pov');
   $('#pop').innerHTML=`<div class="wlp" role="dialog" aria-label="${esc(wlName())}">${wlInner(e)}</div>`;
   document.querySelectorAll('.wlta').forEach(wlGrow);
   if(focus){const f=$('#wlRen');if(f)setTimeout(()=>{f.focus();f.setSelectionRange(f.value.length,f.value.length);},60);}

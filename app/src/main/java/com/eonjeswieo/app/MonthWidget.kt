@@ -910,7 +910,7 @@ object MonthRenderer {
             val isToday = f.inMonth && f.key == todayKey
             if (isToday) lastToday = RectF(side + cw * c, top + rowH * r, side + cw * (c + 1), top + rowH * (r + 1))
             if (isToday) tdBox = RectF(side + cw * c, top + rowH * r, side + cw * (c + 1), top + rowH * (r + 1))
-            drawCell(cv, f, side + cw * c, top + rowH * r, cw, rowH, r, plan, pal, icons, person != null, isToday, u, fill, alphaF, tn)
+            drawCell(cv, cells.subList(r * 7, r * 7 + 7), c, r < grid.rows - 1, side + cw * c, top + rowH * r, cw, rowH, r, plan, pal, icons, person != null, isToday, u, fill, alphaF, tn)
         }
         // 오늘 칸 그림자(앱 오늘 모양 a · d 와 같음: 0 5px 8px -4px) — 아래 칸 위에 그려야 보여서 맨 마지막에
         val tb = tdBox
@@ -1157,13 +1157,14 @@ object MonthRenderer {
         for (i in cells.indices) {
             val f = cells[i]
             val lay = if (f.day != null && f.key < tk) cv.saveLayerAlpha(RectF(x0 + cw * i, y0, x0 + cw * (i + 1), y0 + h), 115) else -1
-            drawCell(cv, f, x0 + cw * i, y0, cw, h, 0, plan, pal, icons, person != null, f.key == tk, u, fill, 1f, Tune.NONE)
+            drawCell(cv, cells, i, false, x0 + cw * i, y0, cw, h, 0, plan, pal, icons, person != null, f.key == tk, u, fill, 1f, Tune.NONE)
             if (lay >= 0) cv.restoreToCount(lay)
         }
     }
     private var two2 = false   // 지금 그리는 위젯이 근무를 두 글자로 보는지
 
-    private fun drawCell(cv: Canvas, f: Info, x0: Float, y0: Float, cw: Float, rowH: Float, r: Int, plan: WidgetLayout.MonthPlan, pal: WidgetRenderer.Pal, icons: JSONObject?, family: Boolean, isToday: Boolean, u: Float, fill: Boolean, alphaF: Float, tn: Tune) {
+    private fun drawCell(cv: Canvas, row: List<Info>, ci: Int, next: Boolean, x0: Float, y0: Float, cw: Float, rowH: Float, r: Int, plan: WidgetLayout.MonthPlan, pal: WidgetRenderer.Pal, icons: JSONObject?, family: Boolean, isToday: Boolean, u: Float, fill: Boolean, alphaF: Float, tn: Tune) {
+        val f = row[ci]
         val night = pal === WidgetRenderer.DARK
         if (isToday && !fill) drawTodayBand(cv, x0, y0, cw, rowH, u)   // v0.150 동그라미 모양도 같은 테두리
         if (r > 0 && !fill) {   // 줄 사이 연한 가로선
@@ -1368,7 +1369,7 @@ object MonthRenderer {
             val pvD = lo?.pv?.getOrNull(mi)
             if (pvD != null) {   // 기간 띠 (앱 달력과 같은 모양)
                 val ts = memoTs
-                WidgetRenderer.drawPeriod(cv, pvD, f.memos[mi], x0, x0 + cw, pad, py, plan.pillH, night, pal.bg, ts, u)
+                WidgetRenderer.drawPeriod(cv, pvD, WidgetRenderer.bandName(7, { row[it].day }, { row[it].memos }, ci, mi, plan.lines[r], x0, cw, pad, plan.pillH, ts, u, next), x0, x0 + cw, pad, py, plan.pillH, night, pal.bg, ts, u)
                 if (more > 0 && k == shown - 1) WidgetRenderer.drawMoreChip(cv, more, x0 + cw - pad - plan.pillH * 0.12f, py, plan.pillH, pal, ts)
                 continue
             }

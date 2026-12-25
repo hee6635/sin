@@ -164,8 +164,10 @@ const perName=m=>(m.shared?'♥ ':'')+memoLine(m);
 function perLanes(ks,filt){const on=perAll().filter(p=>p.k0<=ks[ks.length-1]&&p.m.till>=ks[0]&&(!filt||filt(p))),lanes=[],at=new Map();
   on.forEach(p=>{let L=0;while(lanes[L]&&lanes[L].some(q=>q.k0<=p.m.till&&p.k0<=q.m.till))L++;if(L>1)return;(lanes[L]=lanes[L]||[]).push(p);at.set(p,L);});
   return {n:lanes.length,slot:k=>{const r=Array(lanes.length).fill(null);on.forEach(p=>{const L=at.get(p);if(L!=null&&p.k0<=k&&k<=p.m.till)r[L]=p;});return r;}};}
-function perPill(p,k,d){const L=leadOf(d),s=k===p.k0||L===0,x=k===p.m.till,e=x||L===6;   // 이름은 처음 시작한 날만 (사용자 v0.236)
-  return `<div class="pl pvl${s?' s':''}${e?' e':''}${k===p.k0?' b':''}${x?' x':''}" style="--pc:${perMc(p.m)}">${k===p.k0?(p.m.shared?HRT:'')+esc(memoLine(p.m)):'&nbsp;'}</div>`;}
+// v0.253 이름은 시작한 날부터 그 주 띠 끝까지 이어 씀(perFit) · 주의 마지막 칸에서 시작했는데 한 칸에 안 들어가면 다음 줄 첫 칸부터 (시안 design/period/v7-long.png)
+function perPill(p,k,d){const L=leadOf(d),s=k===p.k0||L===0,x=k===p.m.till,e=x||L===6,b=k===p.k0;
+  const nx=!b&&L===0&&p.m.till>k&&fmt(addDays(d,-1))===p.k0,mv=b&&L===6&&p.m.till>=fmt(addDays(d,2));   // nx: 어제(앞 줄 끝)에서 이름을 넘겨받을 수 있는 칸 · mv: 다음 줄로 넘길 수 있는 칸 (다음 줄이 한 칸뿐이면 그대로)
+  return `<div class="pl pvl${s?' s':''}${e?' e':''}${b?' b':''}${x?' x':''}" data-p="${esc(p.m.id)}"${b||nx?` data-nm="${esc(memoLine(p.m))}"${p.m.shared?' data-h="1"':''}`:''}${nx?' data-nx="1"':''}${mv?' data-mv="1"':''} style="--pc:${perMc(p.m)}">${b?(p.m.shared?HRT:'')+esc(memoLine(p.m)):'&nbsp;'}</div>`;}
 // 띠 자리(slots: 띠 · 빈자리 null) + 다른 줄(others): 메모는 띠 아래가 기본 · 아래 자리가 모자랄 때만 위쪽 빈자리로 (사용자 v0.236) · 뒤쪽 빈자리는 없앰
 function laneArrange(slots,others,cap){
   const sl=slots.slice();while(sl.length&&sl[sl.length-1]==null)sl.pop();
@@ -267,18 +269,40 @@ function fitDn(root){
 }
 /* 메모 줄: ① "+n" 크기 — 실제로 그려진 10px 글자 높이를 재서 메모 글자의 .9 배가 되도록 배율 · 폭을 정함 ② 글자가 칸 폭에 잘린 줄에만 .cut (끝에 작은 점 세 개) */
 function plFit(root){
-  const pls=[...(root||document).querySelectorAll('.cell .pl')];if(!pls.length)return;
+  let pls=[...(root||document).querySelectorAll('.cell .pl')];if(!pls.length)return;
   const mcs=pls.map(p=>p.querySelector('.mc>b')).filter(Boolean);
   if(mcs.length){
     const h=mcs[0].offsetHeight,fz=parseFloat(getComputedStyle(mcs[0].closest('.pl')).fontSize)||9;
     if(h>0){const k=Math.max(.3,Math.min(1.2,fz*.9/h));mcs.forEach(b=>{const mc=b.parentNode;mc.style.setProperty('--mck',k.toFixed(3));mc.style.setProperty('--mcw',(b.offsetWidth*k+1).toFixed(1)+'px');});}
   }
+  const pv=pls.filter(p=>p.dataset.p!=null);if(pv.length)pls=pls.filter(p=>p.dataset.p==null).concat(perFit(pv));   // 기간 띠는 따로 (한 칸에만 쓰는 이름은 아래에서 같이 맞춤)
   // v0.245 고치기와 재기를 줄마다 번갈아 하면 줄 수만큼 화면을 다시 배치해서 느림 → 되돌리기 → 모두 재기 → 모두 자르기
   const ts=pls.map(p=>p.querySelector('.pt')||p);
   ts.forEach(t=>{if(t.dataset.full!=null){t.innerHTML=t.dataset.full;delete t.dataset.full;}if(t.style.letterSpacing)t.style.letterSpacing='';});   // 다시 맞출 때는 원래 글로
   const cut=ts.map(t=>t.clientWidth>0&&t.scrollWidth>t.clientWidth+1);
   pls.forEach((p,i)=>{if(p.classList.contains('cut')!==cut[i])p.classList.toggle('cut',cut[i]);});
   plCut(ts.filter((t,i)=>cut[i]));
+}
+/* v0.253 기간 띠 이름: 칸마다 잘리므로(.cell overflow) 이어지는 칸마다 같은 글을 칸만큼 왼쪽으로 밀어 겹쳐 씀. 되돌리기 → 모두 재기 → 쓰기. 한 칸 폭에 맞춰야 하는 띠만 돌려줌 */
+function perFit(ps){
+  const T=p=>p.querySelector('.pt')||p,nm=p=>(p.dataset.h?HRT:'')+esc(p.dataset.nm),hs=ps.filter(p=>p.dataset.nm!=null),one=[];
+  ps.forEach(p=>{const t=T(p);[...p.children].forEach(c=>{if(c.classList.contains('pvt'))c.remove();});if(t.dataset.full!=null)delete t.dataset.full;if(t.style.letterSpacing)t.style.letterSpacing='';
+    t.innerHTML=p.dataset.nm!=null?`<span class="pvm">${nm(p)}</span>`:'&nbsp;';});
+  const R=hs.map(p=>{const m=p.querySelector('.pvm').getBoundingClientRect(),r=p.getBoundingClientRect(),c0=p.closest('.cell'),run=[];let c=c0,q=p,right=0;
+    while(q){const b=q.getBoundingClientRect(),mc=q.querySelector('.mc');run.push([q,b]);right=mc?mc.getBoundingClientRect().left-2:b.right-(q.classList.contains('x')?5:2);if(run.length===1)run.own=right;
+      if(mc||q.classList.contains('e'))break;c=c.nextElementSibling;q=c&&[...c.querySelectorAll('.pvl')].find(x=>x.dataset.p===p.dataset.p);}
+    return {p,m,run,right,own:run.own,fit:m.width<=(p.dataset.nx?r.width-13:run.own-m.left),next:!!c0.nextElementSibling};});
+  const mvd=new Map();R.forEach(x=>{if(!x.p.dataset.nx)mvd.set(x.p.dataset.p,x.mv=!!(x.m.width&&x.p.dataset.mv&&!x.fit&&x.next));});
+  const cut=[];
+  R.forEach(x=>{const {p,m,run,right,own}=x,t=T(p),id=p.dataset.p;
+    if(x.mv||(p.dataset.nx&&!(m.width&&(mvd.has(id)?mvd.get(id):!x.fit)))){t.innerHTML=(x.mv&&p.dataset.h?HRT:'')+'&nbsp;';return;}
+    if(!m.width||m.width<=own-m.left||run.length<2){t.innerHTML=nm(p);if(m.width)one.push(p);return;}
+    t.innerHTML='&nbsp;';const w=right-m.left,end=m.left+Math.min(w,m.width);
+    const is=run.filter(([,b])=>b.left<end).map(([q,b],i)=>{q.insertAdjacentHTML('beforeend',`<span class="pvt"${i?' aria-hidden="true"':''}><span class="pvi" style="left:${(m.left-b.left).toFixed(2)}px;width:${(m.width>w?w:m.width+2).toFixed(2)}px">${nm(p)}</span></span>`);return q.lastElementChild.firstElementChild;});
+    if(m.width>w)cut.push(is);});
+  plCut(cut.map(is=>is[0]));
+  cut.forEach(([a,...o])=>{const k=a.cloneNode(true);k.querySelectorAll('.pcut').forEach(e=>e.remove());o.forEach(e=>{e.innerHTML=k.innerHTML;e.style.letterSpacing=a.style.letterSpacing;});});
+  return one;
 }
 // 잘린 메모 줄: 점 자리를 빼고 다 들어가는 마지막 글자까지만 남김 (반쪽 글자가 안 보이게) → 끝에 점 세 개
 function plCut(ts){   // 여러 줄을 한꺼번에: 재기 → 글자 간격 좁히기 → 다시 재기 → 자르기

@@ -39,7 +39,7 @@ function wlOpen(k){
 }
 function renderWl(focus){
   const e=wlEd;if(!e)return;
-  $('#pop').className='open wl-pop';
+  $('#pop').className='open wl-pop';$('#app').classList.add('pov');
   $('#pop').innerHTML=`<div class="wlp" role="dialog" aria-label="${esc(wlName())}">${wlInner(e)}</div>`;
   document.querySelectorAll('.wlta').forEach(wlGrow);
   if(focus){const f=$('#wlRen');if(f)setTimeout(()=>{f.focus();f.setSelectionRange(f.value.length,f.value.length);},60);}

@@ -323,14 +323,14 @@ object WidgetRenderer {
     internal fun dateKey(cal: Calendar): String =
         String.format("%04d-%02d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
 
-    /** v0.233 기간 띠 (앱 달력 .pl.pvl 과 같은 모양): 칸 양옆 끝까지 이어지는 색 띠 · 높이는 메모 줄의 3/4 · 진짜 시작 · 끝 날엔 진한 세로 막대 · 이름은 왼쪽 끝 날만 */
+    /** v0.233 기간 띠 (앱 달력 .pl.pvl 과 같은 모양): 칸 양옆 끝까지 이어지는 색 띠 · 높이는 메모 줄의 3/4 · 진짜 시작 · 끝 날엔 진한 세로 막대. 이름(nm)은 띠 전체에 이어 쓴 글을 칸마다 자기 폭만큼만 잘라 그림 */
     internal fun mixColor(a: Int, b: Int, t: Float): Int {
         val r = (Color.red(a) * t + Color.red(b) * (1 - t)).toInt()
         val g = (Color.green(a) * t + Color.green(b) * (1 - t)).toInt()
         val bl = (Color.blue(a) * t + Color.blue(b) * (1 - t)).toInt()
         return Color.rgb(r, g, bl)
     }
-    internal fun drawPeriod(cv: Canvas, pv: JSONObject, name: String, cx0: Float, cx1: Float, pad: Float, py: Float, h: Float, night: Boolean, bg: Int, textSize: Float, u: Float) {
+    internal fun drawPeriod(cv: Canvas, pv: JSONObject, nm: BandName?, cx0: Float, cx1: Float, pad: Float, py: Float, h: Float, night: Boolean, bg: Int, textSize: Float, u: Float) {
         val pc = parseColor(pv.optString("c", ""), 0xFFF08A3C.toInt())
         val s = pv.optInt("s", 0) == 1
         val e = pv.optInt("e", 0) == 1
@@ -351,15 +351,56 @@ object WidgetRenderer {
         if (pv.optInt("b", 0) == 1) cv.drawRect(RectF(l, top, l + cap, bot), bp)
         if (pv.optInt("x", 0) == 1) cv.drawRect(RectF(r - cap, top, r, bot), bp)
         cv.restore()
-        if (s && name.isNotBlank()) {
-            val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
-            tp.typeface = WFont.bold
-            tp.textAlign = Paint.Align.LEFT
+        if (nm != null && nm.right - nm.x > textSize * 0.92f) {
+            val tp = bandPaint(textSize, h)
             tp.color = if (night) Color.WHITE else mixColor(pc, 0xFF1C1712.toInt(), 0.25f)
-            tp.textSize = Math.min(textSize * 0.92f, (bot - top) * 0.92f)
-            val tx = l + (if (pv.optInt("b", 0) == 1) cap else 0f) + 3f * u
-            val avail = (if (e) r else cx1) - tx - 2f * u
-            if (avail > tp.textSize) cv.drawText(TextUtils.ellipsize(name, tp, avail, TextUtils.TruncateAt.END).toString(), tx, (top + bot) / 2f + tp.textSize * 0.36f, tp)
+            cv.save()
+            cv.clipRect(l, py, r, py + h)
+            cv.drawText(TextUtils.ellipsize(nm.text, tp, nm.right - nm.x, TextUtils.TruncateAt.END).toString(), nm.x, (top + bot) / 2f + tp.textSize * 0.36f, tp)
+            cv.restore()
+        }
+    }
+
+    private fun bandPaint(textSize: Float, h: Float): TextPaint {
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
+        tp.typeface = WFont.bold
+        tp.textAlign = Paint.Align.LEFT
+        tp.textSize = Math.min(textSize * 0.92f, h * 0.78f * 0.92f)
+        return tp
+    }
+
+    /** v0.253 기간 띠 이름 한 줄: 글 · 시작 x · 넘으면 안 되는 오른쪽 끝 */
+    internal class BandName(val text: String, val x: Float, val right: Float)
+
+    /** 이 칸(c)의 띠(mi 번째 줄)에 그릴 이름 — 앱 달력 perFit 과 같은 규칙: 시작한 날부터 그 주 띠 끝까지,
+     *  주의 마지막 칸(mv)에서 시작했는데 한 칸에 안 들어가면 다음 줄 첫 칸(nx)부터 (next: 다음 줄도 이 그림에 있는지) */
+    internal fun bandName(n: Int, day: (Int) -> JSONObject?, memos: (Int) -> List<String>, c: Int, mi: Int, cap: Int, cx: Float, cw: Float, pad: Float, h: Float, textSize: Float, u: Float, next: Boolean): BandName? {
+        val lane = (day(c)?.optString("mk", "") ?: "").take(mi).count { it == 'p' || it == 'e' }
+        fun at(i: Int): JSONObject? = if (i in 0 until n) day(i)?.optJSONArray("pl")?.optJSONObject(lane) else null
+        fun line(i: Int): Int {
+            var k = 0
+            (day(i)?.optString("mk", "") ?: "").forEachIndexed { q, ch -> if (ch == 'p' || ch == 'e') { if (k == lane) return q; k++ } }
+            return -1
+        }
+        var a = c
+        while ((at(a) ?: return null).optInt("s", 0) != 1) a--
+        val pv = at(a) ?: return null
+        val b = pv.optInt("b", 0) == 1
+        val text = if (b) memos(a).getOrNull(line(a)) ?: "" else pv.optString("nx", "")
+        if (text.isBlank()) return null
+        val x = cx + (a - c) * cw + pad + Math.max(2f, 3f * u * 0.75f) + 3f * u
+        val fits = bandPaint(textSize, h).measureText(text) <= cw - 2f * pad - Math.max(2f, 3f * u * 0.75f) - 5f * u
+        if (!b && fits) return null
+        if (b && !fits && next && pv.optInt("mv", 0) == 1) return if (text.startsWith("♥")) BandName("♥", x, x + cw) else null
+        var z = a
+        while (true) {
+            val x1 = cx + (z - c + 1) * cw
+            val lo = lineOrder(day(z), memos(z).size, cap)
+            if (lo != null && lo.idx.size > cap && lo.idx.getOrNull(cap - 1) == line(z)) return BandName(text, x, x1 - pad - WidgetLayout.moreBadge(h)[0] - 2f * u)   // "+n" 앞까지
+            if (at(z)?.optInt("e", 0) == 1) return BandName(text, x, x1 - pad - 2f * u)
+            val nz = at(z + 1)
+            if (nz == null || nz.optInt("s", 0) == 1) return BandName(text, x, x1 - 2f * u)
+            z++
         }
     }
 
@@ -700,10 +741,10 @@ object WidgetRenderer {
             cv.drawLine(cw, 4f * dens, cw, h - 4f * dens, lp)
         }
         val rad = Math.max(7f * dens, rr - 1.2f * dens)   // 칸 둥글기 = 위젯 둥글기 − 여백 (오늘 테두리가 위젯 모서리 밖으로 안 나가게)
-        for (i in days.indices) drawDay(cv, days[i] ?: continue, data?.optJSONObject("ic"), cw * i, cw, h, p, rad, fill, days.size > 1 && i == 0, if (i == 0) name else "", whoCol, tomName, tom?.optString("bg", "") ?: "", pal)
+        for (i in days.indices) drawDay(cv, days[i] ?: continue, days, i, data?.optJSONObject("ic"), cw * i, cw, h, p, rad, fill, days.size > 1 && i == 0, if (i == 0) name else "", whoCol, tomName, tom?.optString("bg", "") ?: "", pal)
     }
 
-    private fun drawDay(cv: Canvas, d: JSONObject, icons: JSONObject?, x0: Float, cw: Float, ch: Float, p: WidgetLayout.DayPlan, rad: Float, fill: Boolean, isToday: Boolean, name: String, whoCol: Int, tomName: String, tomBg: String, pal: Pal) {
+    private fun drawDay(cv: Canvas, d: JSONObject, row: List<JSONObject?>, ci: Int, icons: JSONObject?, x0: Float, cw: Float, ch: Float, p: WidgetLayout.DayPlan, rad: Float, fill: Boolean, isToday: Boolean, name: String, whoCol: Int, tomName: String, tomBg: String, pal: Pal) {
         val night = pal === DARK
         val u = dens
         val t = d.optString("t", "")
@@ -797,7 +838,7 @@ object WidgetRenderer {
             val py = top + i0 * (p.pillH + p.pillGap)
             val chip = if (more > 0 && i0 == shown - 1) WidgetLayout.moreBadge(p.pillH)[0] + p.pillH * 0.15f else 0f
             val pv = lo?.pv?.getOrNull(i)
-            if (pv != null) drawPeriod(cv, pv, memos[i], x0, x0 + cw, p.pad, py, p.pillH, night, pal.bg, ts, u)
+            if (pv != null) drawPeriod(cv, pv, bandName(row.size, { row[it] }, { q -> row[q]?.let { memoList(it) } ?: emptyList() }, ci, i, p.lines, x0, cw, p.pad, p.pillH, ts, u, false), x0, x0 + cw, p.pad, py, p.pillH, night, pal.bg, ts, u)
             else {
                 val kd = lo?.kind?.getOrNull(i)
                 val isWl = if (kd != null) kd == 'w' else i < wlOff

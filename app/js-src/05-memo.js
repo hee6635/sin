@@ -199,7 +199,7 @@ function renderPiEd(focus){
     :`<textarea id="piText" placeholder="메모를 적어주세요" maxlength="500" ${own?'':'readonly'}>${esc(n.text||'')}</textarea>`;
   const rx=n.reacts||{};
   const seen=Object.entries(rx).filter(([w,e])=>e&&w!==r).map(([w,e])=>`${esc(e)} ${esc(whoName(w))}`).join(' · ');
-  $('#pop').className='open pi-pop';
+  $('#pop').className='open pi-pop'+(pageMode==='board'?' onb':'');
   $('#pop').innerHTML=`<div class="pi-ed">
     <div class="pi big c-${col}">${piPin(n.by)}<span class="tg">${n.shared?'♥ 가족':'🔒 나만'}</span>
       ${body}
