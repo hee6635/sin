@@ -1,0 +1,22 @@
+// v0.262: 이미지 공유에서 "가족 메모 넣기"를 켜면 가족 기간 띠도 나옴 · 나만 보는 띠 · 메모는 절대 안 나옴
+const {chromium,boot,mkT,base}=require('./lib.js');const SH=process.env.SHOT||'';
+const M=(id,text,shared,till)=>({id,text,shared,by:'host',t:1,...(till?{till}:{})});
+const memos={'2026-10-08':[M('a','제주도 가족 여행 삼박 사일',true,'2026-10-13')],'2026-10-20':[M('p','비밀 휴가',false,'2026-10-23')],'2026-10-21':[M('b','부산 여행',true,'2026-10-24'),M('q','비밀 메모',false)],'2026-10-27':[M('r','비밀 띠 하나',false,'2026-10-29')],'2026-10-14':[M('c','가족 모임',true)]};
+(async()=>{const T=mkT();const b=await chromium.launch();
+ const run=async(n,o,st={})=>{const p=await boot(b,{...base,memos:JSON.parse(JSON.stringify(memos)),...st},{...o,fold:true});const W=ms=>p.waitForTimeout(ms),E=(f,a)=>p.evaluate(f,a);
+  const G=()=>E(()=>{const P=document.querySelector('#track .panel:nth-child(2)'),v=e=>e.getClientRects().length>0,L=[...P.querySelectorAll('.pvl[data-p]')].filter(v);return {ids:[...new Set(L.map(e=>e.dataset.p))].sort().join(),days:L.filter(e=>e.dataset.p==='a').map(e=>e.closest('.cell').dataset.k.slice(8)).join(),t:[...P.querySelectorAll('.pill-wrap')].filter(v).map(e=>e.innerText).join('|'),all:document.querySelector('#track').innerHTML.includes('비밀'),sq:L.length?Math.min(...L.map(e=>e.offsetHeight)):0,cut:L.some(e=>e.getBoundingClientRect().bottom>e.closest('.cell').getBoundingClientRect().bottom+2)};});
+  let r=await G();T(n+': 평소 달력엔 띠 넷 다',r.ids==='a,b,p,r',JSON.stringify(r.ids));
+  await p.click('#nav [data-tab="set"]');await W(400);await E(()=>document.querySelector('[data-act="more-share"]').click());await W(700);
+  r=await G();T(n+': 공유 처음엔 띠 · 메모 없음',!r.ids&&!r.all,JSON.stringify(r));
+  await p.click('.shm:has(#shareMemo)');await W(500);if(SH)await p.screenshot({path:`${SH}/${n}-on.png`});
+  r=await G();T(n+': 가족 메모 넣기 → 가족 띠 둘 · 날마다 이어짐 · 비밀은 화면 어디에도 없음',r.ids==='a,b'&&r.days==='08,09,10,11,12,13'&&!r.all&&/가족 모/.test(r.t),JSON.stringify(r));
+  T(n+': 미리보기에서 띠가 칸 안에 보임 · 납작하지 않음',!r.cut&&r.sq>=11,r.sq+' '+r.cut);
+  await E(()=>{window.AndroidBridge=window.AndroidBridge||{};window.AndroidBridge.copyScreen=()=>{const P=document.querySelector('#track .panel:nth-child(2)');window.__cap={ids:[...new Set([...P.querySelectorAll('.pvl[data-p]')].filter(e=>e.getClientRects().length).map(e=>e.dataset.p))].sort().join(),sec:document.querySelector('#view').innerHTML.includes('비밀'),nm:P.querySelector('.pvl.b[data-p="a"]').innerText};};document.querySelector('[data-act="copy-share"]').click();});
+  await W(350);if(SH)await p.screenshot({path:`${SH}/${n}-cap.png`});await W(900);
+  r=await E(()=>window.__cap);T(n+': 찍히는 그림에도 가족 띠만',r&&r.ids==='a,b'&&!r.sec&&/제주도/.test(r.nm),JSON.stringify(r));
+  T(n+': 끝나면 띠 넷 다시',(await G()).ids==='a,b,p,r');
+  await p.click('#nav [data-tab="set"]');await W(400);await E(()=>document.querySelector('[data-act="more-share"]').click());await W(600);await p.click('.shm:has(#shareMemo)');await W(300);await p.click('.shm:has(#shareMemo)');await W(300);
+  r=await G();T(n+': 켰다 끄면 띠도 없어짐',!r.ids&&!r.all,JSON.stringify(r));
+  T(n+': 오류 없음',!p.errs.length,p.errs.join('|'));await p.close();};
+ await Promise.all([run('412',{w:412,h:892}),run('360 낮은 폰',{w:360,h:700}),run('707 어둡게 칸 채우기',{w:707,h:823},{theme:'dark',calLook:'fill'}),run('707 밝게',{w:707,h:823}),run('344 큰 글씨 월요일 시작',{w:344,h:760},{fontScale:120,weekStart:1})]);
+ await b.close();T.sum();})();

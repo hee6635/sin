@@ -1420,9 +1420,9 @@ function calPanel(y,m){
   const start=addDays(first,-lead),tk=fmt(new Date());
   let cells='';
   const maxLines=lastLines=memoLines();
-  let wl0=null;
+  let wl0=null;const shF=sharing&&$('#app').classList.contains('share-memo');   // v0.262 공유: "가족 메모 넣기"를 켜면 가족 기간 띠도 (나만 보는 띠는 늘 빼기)
   for(let i=0;i<rows*7;i++){
-    if(i%7===0)wl0=sharing?null:perLanes(Array.from({length:7},(_,j)=>fmt(addDays(start,i+j))));
+    if(i%7===0)wl0=sharing&&!shF?null:perLanes(Array.from({length:7},(_,j)=>fmt(addDays(start,i+j))),sharing?p=>p.m.shared:null);
     const d=addDays(start,i),k=fmt(d),sh=shiftOf(d),hol0=holName(k),hol=hol0||(ad('comp')?offHolName(k):''),ov=S.overrides[k],dow=d.getDay();   // 회사 휴무일도 공휴일과 같은 모양(빨강)
     const cls=hol||dow===0?'sun':dow===6?'sat':'';
     const vm=visibleMemos(k),fam=vm.filter(x=>x.shared),mine=vm.filter(x=>!x.shared);

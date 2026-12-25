@@ -2336,4 +2336,4 @@ html:not([data-cal="fill"]) .cell.today{border-radius:12px}
 /* 위젯 설정 진하기 줄 */
 .prow.wgal .pl2{flex:none}.prow.wgal input{flex:1;min-width:0;margin-left:14px}.prow.wgal>b{flex:none;min-width:44px;text-align:right;font-size:14px;font-weight:600}
 /* 아주 낮은 폰: 공유할 때 줄어든 칸에서 근무 글자가 잘리지 않게 위로 */
-@media (max-height:690px){.share-mode:not(.capturing) .bwrap{margin-top:-4px}}@media (max-height:760px){.share-memo:not(.capturing) .bwrap{margin-top:-4px}}
+@media (max-height:690px){.share-mode:not(.capturing) .bwrap{margin-top:-4px}}@media (max-height:860px){.share-memo:not(.capturing) .bwrap{margin-top:-4px}.share-memo:not(.capturing) .pill-wrap>.pl{flex:0 0 auto!important;height:var(--plmax,14px)}}
