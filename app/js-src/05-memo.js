@@ -1063,14 +1063,25 @@ const typeDraftOf=x=>({isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest
 function typePreview(){
   const t=typeDraft,c=tColors(t),k=t.k||'?';
   if(t.k===NONE_K)return `<span id="tdPrev" class="badge r big nonb ph">없음</span>`;
-  const pc=picOf({k:t.k||'?',name:t.name,pic:t.pic});if(pc)return `<span id="tdPrev" class="badge pic big">${picImg(pc)}</span>`;
+  const pc=typeSp()?picPick({k:t.k||'?',name:t.name,pic:t.pic}):'';if(pc)return `<span id="tdPrev" class="badge pic big">${picImg(pc)}</span>`;
   const tw=k.length>2?' two three':'';
   return c?`<span id="tdPrev" class="badge c big${tw}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`:`<span id="tdPrev" class="badge r big${tw}">${esc(k)}</span>`;
 }
-// 그림 고르기 (근무 표시 = 그림일 때만): 이름과 맞는 그림이 맨 앞 · 옆으로 밀어서 봄
+// v0.256 근무 표시(글자 · 그림)를 이 창에서도 고름: 확인을 눌러야 달력 전체에 적용 · 그림이면 아래로 그림 줄이 펼쳐짐
+const typeSp=()=>typeDraft.sp===undefined?!!S.shiftPic:typeDraft.sp;
+function typeSpSet(on){
+  if(!typeDraft||typeSp()===on)return;typeDraft.sp=on;const w=$('#sheet .picw');if(!w)return;
+  document.querySelectorAll('#sheet [data-act="type-sp"]').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===on));
+  const pv=$('#tdPrev');if(pv){pv.outerHTML=typePreview();if(!RMq())$('#tdPrev').animate([{transform:'scale(.7)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'none'}],{duration:320,easing:'ease-out'});}
+  if(on)w.innerHTML=typePicRow();
+  if(RMq()){if(!on)w.innerHTML='';return;}
+  const h0=w.offsetHeight;w.getAnimations().forEach(a=>{a.onfinish=a.oncancel=null;a.cancel();});const h=w.scrollHeight,fr=on?(h0<h?h0:0):h0;w.style.overflow='hidden';
+  const a=w.animate([{height:fr+'px',opacity:on?0:1},{height:(on?h:0)+'px',opacity:on?1:0}],{duration:320,easing:'cubic-bezier(.2,.9,.25,1)'});a.onfinish=a.oncancel=()=>{w.style.overflow='';if(!typeDraft||!typeSp())w.innerHTML='';};
+}
+// 그림 고르기: 이름과 맞는 그림이 맨 앞 · 옆으로 밀어서 봄
 function typePicRow(){
-  const t=typeDraft;if(!S.shiftPic||t.k===NONE_K)return '';const g=picGuess(t.k,t.name),on=picOf({k:t.k||'?',name:t.name,pic:t.pic}),L=g?[g,...PIC_ORD.filter(x=>x!==g)]:PIC_ORD;
-  return `<div class="lbl">그림</div><div class="picrow noswipe">${[...L.slice(0,1),'-',...L.slice(1)].map(x=>`<button class="${(x==='-'?'':x)===on?'on':''}" data-act="type-pic" data-v="${x}">${x==='-'?`<b>${esc(t.k||'가')}</b><small>글자</small>`:`${picImg(x)}<small>${PIC_N[x]}</small>`}</button>`).join('')}</div>`;
+  const t=typeDraft;if(!typeSp()||t.k===NONE_K)return '';const g=picGuess(t.k,t.name),on=picPick({k:t.k||'?',name:t.name,pic:t.pic}),L=g?[g,...PIC_ORD.filter(x=>x!==g)]:PIC_ORD;
+  return `<div class="picrow noswipe">${[...L.slice(0,1),'-',...L.slice(1)].map(x=>`<button class="${(x==='-'?'':x)===on?'on':''}" data-act="type-pic" data-v="${x}">${x==='-'?`<b>${esc(t.k||'가')}</b><small>글자</small>`:`${picImg(x)}<small>${PIC_N[x]}</small>`}</button>`).join('')}</div>`;
 }
 function openTypeEdit(){
   const t=typeDraft;
@@ -1093,7 +1104,8 @@ function openTypeEdit(){
     </div>
 ${!t.rest?(()=>{const d=timesOf(t.orig||t.k),s0=t.ts||d.start,e0=t.te||d.end;return `<div class="lbl">근무 시간</div>
       <div class="tdtm">${tpick('tdS',s0,'big')}<em>→</em>${tpick('tdE',e0,'big'+(tm2m(e0)<=tm2m(s0)?' nx':''))}</div><div class="tdtot">총 <b>${totH(s0,e0)}</b> 근무</div>`;})():''}
-    ${typePicRow()}<div class="lbl">색</div>
+    <div class="np tdsp"><div class="lbl">근무 표시</div>${spSeg('type-sp',typeSp())}</div><div class="picw">${typePicRow()}</div>
+    <div class="lbl">색</div>
     <div class="pal">
       <button class="sw0 ${!t.color?'on':''}" data-act="type-color" data-c="" title="색 없음(빨간 글자)">${esc(t.k&&t.k!==NONE_K?t.k:'휴')}</button>
       ${PALETTE.map(c=>`<button class="${t.color===c?'on':''}" data-act="type-color" data-c="${c}" style="background:${c}"></button>`).join('')}
@@ -1107,12 +1119,13 @@ function saveType(){
   if(!k){toast('달력에 보일 글자를 넣어주세요 (한글 2자 · 영문 3자)');return;}
   if(S.types.some(x=>x.k===k&&x.k!==t.orig)){toast('이미 있는 글자예요');return;}
   const item={k,name,color:t.color,rest:!!t.rest,...(t.rest&&t.unpaid?{unpaid:true}:{}),...(t.pic?{pic:t.pic}:{})};
+  const sp=t.sp!==undefined&&t.sp!==!!S.shiftPic;if(sp)S.shiftPic=t.sp;const spMsg=sp?(t.sp?'이제 달력에 그림으로 보여요':'이제 달력에 글자로 보여요'):'';
   if(t.isNew)item.noGuess=true;   // 새 타입은 이름으로 주/야를 맞히지 않고 모두 같은 기본값(아침 출근)으로 시작
   if(t.isNew){
     S.types.push(item);typeDraft=null;
     if(!t.rest&&(t.ts||t.te)){stSet(k,'start',t.ts);stSet(k,'end',t.te);}
     if(typeReturn==='day'&&sheetKey){applyShift(k);}else{save();afterType();}
-    toast('근무 종류를 추가했어요');return;
+    toast(spMsg||'근무 종류를 추가했어요');return;
   }
   const i=S.types.findIndex(x=>x.k===t.orig);
   if(i>=0){if(S.types[i].noGuess)item.noGuess=true;S.types[i]=item;}
@@ -1126,7 +1139,7 @@ function saveType(){
     for(const d in S.overrides)if(S.overrides[d]===t.orig)S.overrides[d]=k;
     S.alarms.forEach(a=>{if(a.shift===t.orig)a.shift=k;});
   }
-  typeDraft=null;save();render();afterType();toast('저장했어요');
+  typeDraft=null;save();render();afterType();toast(spMsg||'저장했어요');
 }
 function deleteType(){
   const t=typeDraft;if(!t||BUILTIN.includes(t.orig))return;

@@ -1,0 +1,28 @@
+// v0.256: 근무 표시(글자 · 그림)를 근무 종류 창 · 처음 설정에서도 고름
+const {chromium,boot,mkT,base}=require('./lib.js');
+(async()=>{const T=mkT();const b=await chromium.launch();
+ const A=async(p,...L)=>{for(const q of L){await p.evaluate(q=>{const s=/^[.#\[]/.test(q)?q:`[data-act="${q}"]`;const e=[...document.querySelectorAll(s)].find(e=>e.getBoundingClientRect().width>1);if(!e)throw Error('없음 '+q);e.click();},q);await p.waitForTimeout(480);}};
+ const sp=v=>`[data-act="type-sp"][data-v="${v}"]`,op=v=>`[data-act="ob-pic"][data-v="${v}"]`,S=(p,f)=>p.evaluate(`(()=>{const S=__wx.S;return ${f};})()`);
+ const edit=async()=>{const p=await boot(b,base,{w:390});await A(p,'[data-tab="set"]','more-pattern','type-pick-page','type-new');
+  T('글자로 쓰는 폰도 고르기가 보이고 그림 줄은 접혀 있음',await p.evaluate(()=>!!document.querySelector('.tdsp .npseg')&&!document.querySelector('.picrow')));
+  await p.fill('#tdK','연');await p.fill('#tdName','연차');
+  await p.evaluate(()=>document.querySelector('[data-act="type-sp"][data-v="1"]').click());const h=await p.evaluate(()=>new Promise(z=>requestAnimationFrame(()=>requestAnimationFrame(()=>z(document.querySelector('.picw').offsetHeight)))));await p.waitForTimeout(500);const h1=await p.evaluate(()=>document.querySelector('.picw').offsetHeight);
+  T('그림을 누르면 스르르 펼쳐짐',h<h1&&h1>100,h+' → '+h1);
+  T('적던 글자는 그대로 · 이름에 맞는 그림이 골라짐',await p.evaluate(()=>document.querySelector('#tdName').value==='연차'&&document.querySelector('.picrow .on').dataset.v==='vac'&&!!document.querySelector('#tdPrev .bpi')));
+  T('확인 전에는 달력이 안 바뀜',await S(p,'!S.shiftPic'));
+  await A(p,sp(0));T('다시 글자면 접힘',await p.evaluate(()=>document.querySelector('.picw').offsetHeight===0&&!document.querySelector('.picrow')&&!document.querySelector('#tdPrev .bpi')));
+  await p.evaluate(()=>{const c=v=>document.querySelector(`[data-act="type-sp"][data-v="${v}"]`).click();c(1);c(0);c(1);});await p.waitForTimeout(500);T('빠르게 번갈아 눌러도 마지막 것',await p.evaluate(()=>document.querySelector('.picw').offsetHeight>100&&document.querySelectorAll('.picrow').length===1));
+  await A(p,'type-back','type-pick-page','type-new');T('취소하면 그대로 글자',await S(p,'!S.shiftPic')&&await p.evaluate(()=>!document.querySelector('.picrow')));
+  await p.fill('#tdK','연');await p.fill('#tdName','연차');await A(p,sp(1),'[data-act="type-pic"][data-v="home"]');T('다른 그림을 골라도 펼친 채',await p.evaluate(()=>document.querySelector('.picrow .on').dataset.v==='home'));
+  await A(p,'[data-act="type-kind"][data-v="1"]');T('종류를 바꿔도 고른 표시는 그대로',await p.evaluate(()=>document.querySelector('[data-act="type-sp"].on').dataset.v==='1'&&document.querySelector('.picrow .on').dataset.v==='home'));
+  await A(p,'type-save');T('확인하면 달력도 그림',await S(p,"S.shiftPic===true&&S.types.find(t=>t.k==='연').pic==='home'")&&await p.evaluate(()=>/그림으로/.test(document.body.textContent)));
+  T('근무 종류 창 오류 없음',!p.errs.length,JSON.stringify(p.errs));await p.close();};
+ const first=async()=>{const p=await boot(b,null,{w:390});await A(p,'ob-mine','ob-preset');T('처음 설정: 달력 위에 글자/그림',await p.evaluate(()=>!!document.querySelector('#onboard .mcal .hd .npseg')&&!document.querySelector('#onboard .mcal .bpi')));
+  await A(p,op(1));const r=await p.evaluate(()=>[document.querySelectorAll('#onboard .mcal .g .bpi').length,document.querySelectorAll('#onboard .pos .bpi').length]);T('그림을 누르면 바로 그림 달력',r[0]>=28&&r[1]===8,r.join());
+  await A(p,'[data-act="ob-pos"][data-v="3"]','ob-next','ob-finish');T('그대로 저장',await S(p,'S.shiftPic===true&&S.onboarded===true'));await A(p,'ob-done');T('달력도 그림',await p.evaluate(()=>!!document.querySelector('.cell .bpi')));T('처음 설정 오류 없음',!p.errs.length,JSON.stringify(p.errs));await p.close();};
+ const week=async()=>{const p=await boot(b,null,{w:344,h:700});await A(p,'ob-mine','[data-act="ob-preset"][data-v="week"]',op(1));T('상주도 그림(주간)',await p.evaluate(()=>!!document.querySelector('#onboard .mcal .bpi[src*="day"]')&&![...document.querySelectorAll('#onboard .mcal .badge')].some(e=>e.textContent.trim())));await A(p,'ob-next','ob-finish');T('상주 그림 저장',await S(p,"S.types.find(t=>t.k==='상').pic==='day'"));await p.close();};
+ const irr=async()=>{const p=await boot(b,null,{w:390});await A(p,'ob-mine','[data-act="ob-way"][data-v="irregular"]');T('불규칙: 준비 끝 화면에서 고름',await p.evaluate(()=>!!document.querySelector('.obsp .npseg')));await A(p,op(1),'ob-done');T('불규칙도 저장',await S(p,'S.shiftPic===true'));await p.close();};
+ const later=async()=>{const p=await boot(b,base,{w:390});await A(p,'[data-tab="set"]','more-pattern','redo-onboard','ob-preset',op(1),'ob-back','ob-back');T('다시 설정하다 그만두면 원래대로 글자',await S(p,'!S.shiftPic')&&await p.evaluate(()=>!document.querySelector('#onboard.open')));await p.close();
+  const r=await boot(b,base,{w:390});await A(r,'[data-tab="set"]','more-pattern','redo-onboard','ob-preset',op(1),'ob-next','ob-finish');for(let i=0;i<3;i++){await r.evaluate(()=>{window.__onBack();});await r.waitForTimeout(200);}T('저장한 뒤 뒤로 나가도 그림 그대로',await S(r,'S.shiftPic===true'));await r.close();
+  const q=await boot(b,null,{w:390});await A(q,'ob-personal');T('개인 캘린더로 쓰면 안 물음',await q.evaluate(()=>!document.querySelector('.obsp')));await q.close();};
+ await Promise.all([edit(),first(),week(),irr(),later()]);await b.close();T.sum();})();

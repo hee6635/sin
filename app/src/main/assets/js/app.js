@@ -272,7 +272,7 @@ const PIC_N=Object.assign(Object.create(null),Object.fromEntries(PICS.map(x=>[x[
 const PIC_ORD=['day','night','eve','mid','off','sleep','vac','half','duty','edu','sub','extra','over','early','full','call','keep','out','help','part','home','sick','event','gong','want','school','duty2','clinic','move','lab'];
 const picMem=Object.create(null);
 const picGuess=(k,name)=>{const s=String(name||k||'').trim().toLowerCase();if(picMem[s]===undefined){const h=PICS.find(x=>x[2]&&x[2].test(s));picMem[s]=h?h[0]:'';}return picMem[s];};
-const picOf=t=>!S||!S.shiftPic||!t||t.k===NONE_K||t.k===''?'':t.pic==='-'?'':PIC_N[t.pic]?t.pic:picGuess(t.k,t.name);
+const picPick=t=>!t||t.k===NONE_K||t.k===''?'':t.pic==='-'?'':PIC_N[t.pic]?t.pic:picGuess(t.k,t.name),picOf=t=>S&&S.shiftPic?picPick(t):'';
 const picImg=p=>`<img class="bpi" src="shift/${p}.png" alt="" decoding="sync" draggable="false">`;
 const picBadge=(p,t,extra,inner)=>`<span class="badge pic${t.rest?' r':''} ${extra||''}" role="img" aria-label="${esc(t.name||t.k)}">${picImg(p)}${inner||''}</span>`;
 const noPic=x=>/(^|\s)(xs|nopic)(\s|$)/.test(x||'');   // 아주 작은 칸(동료 근무표)은 글자 그대로
@@ -2822,6 +2822,7 @@ function closePage(){wpShow(false);manPaint=null;Object.keys(glowPrev).forEach(k
 const NPI={"repeat": "<path d=\"m17 2 4 4-4 4\" /> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\" /> <path d=\"m7 22-4-4 4-4\" /> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\" />", "calendar-off": "<path d=\"M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18\" /> <path d=\"M21 15.5V6a2 2 0 0 0-2-2H9.5\" /> <path d=\"M16 2v4\" /> <path d=\"M3 10h7\" /> <path d=\"M21 10h-5.5\" /> <path d=\"m2 2 20 20\" />", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <path d=\"M16 9a5 5 0 0 1 0 6\" /> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />", "alarm-clock": "<circle cx=\"12\" cy=\"13\" r=\"8\" /> <path d=\"M12 9v4l2 2\" /> <path d=\"M5 3 2 6\" /> <path d=\"m22 6-3-3\" /> <path d=\"M6.38 18.7 4 21\" /> <path d=\"M17.64 18.67 20 21\" />", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\" /> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />", "bell-ring": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\" /> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\" /> <path d=\"M4 2C2.8 3.7 2 5.7 2 8\" /> <path d=\"M22 8c0-2.3-.8-4.3-2-6\" />", "cloud-sun": "<path d=\"M12 2v2\" /> <path d=\"m4.93 4.93 1.41 1.41\" /> <path d=\"M20 12h2\" /> <path d=\"m19.07 4.93-1.41 1.41\" /> <path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\" /> <path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\" />", "file-text": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />", "trash-2": "<path d=\"M3 6h18\" /> <path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\" /> <path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\" /> <line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\" /> <line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\" />", "calendar": "<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" />", "paintbrush": "<path d=\"m14.622 17.897-10.68-2.913\" /> <path d=\"M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z\" /> <path d=\"M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15\" />", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /> <circle cx=\"12\" cy=\"10\" r=\"3\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" />", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "eraser": "<path d=\"m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21\" /> <path d=\"M22 21H7\" /> <path d=\"m5 11 9 9\" />", "calendar-days": "<path d=\"M8 2v4\" /> <path d=\"M16 2v4\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" /> <path d=\"M3 10h18\" /> <path d=\"M8 14h.01\" /> <path d=\"M12 14h.01\" /> <path d=\"M16 14h.01\" /> <path d=\"M8 18h.01\" /> <path d=\"M12 18h.01\" /> <path d=\"M16 18h.01\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "minus": "<path d=\"M5 12h14\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />","chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />", "music": "<path d=\"M9 18V5l12-2v13\" /> <circle cx=\"6\" cy=\"18\" r=\"3\" /> <circle cx=\"18\" cy=\"16\" r=\"3\" />", "bell": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\" /> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\" />", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <circle cx=\"9\" cy=\"9\" r=\"2\" /> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\" />", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "heart": "<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\" />"};
 Object.assign(NPI,{"mail":'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',"archive":'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',"message":'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',"pause":'<path d="M9 6v12"/><path d="M15 6v12"/>',"sticky-note": "<path d=\"M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z\" /> <path d=\"M15 3v4a2 2 0 0 0 2 2h4\" />", "smile": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M8 14s1.5 2 4 2 4-2 4-2\" /> <line x1=\"9\" x2=\"9.01\" y1=\"9\" y2=\"9\" /> <line x1=\"15\" x2=\"15.01\" y1=\"9\" y2=\"9\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "smartphone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />", "info": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 16v-4\" /> <path d=\"M12 8h.01\" />", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />"});
 const npi=(n,sz=18)=>NPI[n]?`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NPI[n]}</svg>`:"";
+const spSeg=(act,on)=>`<div class="npseg sm"><button class="${on?'':'on'}" data-act="${act}" data-v="0">글자</button><button class="${on?'on':''}" data-act="${act}" data-v="1">그림</button></div>`;   // 근무 표시 고르기 (근무 종류 창 · 처음 설정)
 const npRow=(icon,name,right,o={})=>`<div class="prow${/npseg sm"/.test(right||"")?" segr":""}${o.tap?" tap":""}${o.cls?" "+o.cls:""}"${o.act?` data-act="${o.act}"`:""}${o.attrs||""}><span class="npi">${npi(icon)}</span><div class="pl2">${name}${o.d?`<small class="keep">${o.d}</small>`:""}</div>${right||""}</div>`;
 Object.assign(NPI,{   // v0.158 남은 화면
   'briefcase':'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
@@ -5029,14 +5030,25 @@ const typeDraftOf=x=>({isNew:false,orig:x.k,k:x.k,name:x.name,color:x.color,rest
 function typePreview(){
   const t=typeDraft,c=tColors(t),k=t.k||'?';
   if(t.k===NONE_K)return `<span id="tdPrev" class="badge r big nonb ph">없음</span>`;
-  const pc=picOf({k:t.k||'?',name:t.name,pic:t.pic});if(pc)return `<span id="tdPrev" class="badge pic big">${picImg(pc)}</span>`;
+  const pc=typeSp()?picPick({k:t.k||'?',name:t.name,pic:t.pic}):'';if(pc)return `<span id="tdPrev" class="badge pic big">${picImg(pc)}</span>`;
   const tw=k.length>2?' two three':'';
   return c?`<span id="tdPrev" class="badge c big${tw}" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`:`<span id="tdPrev" class="badge r big${tw}">${esc(k)}</span>`;
 }
-// 그림 고르기 (근무 표시 = 그림일 때만): 이름과 맞는 그림이 맨 앞 · 옆으로 밀어서 봄
+// v0.256 근무 표시(글자 · 그림)를 이 창에서도 고름: 확인을 눌러야 달력 전체에 적용 · 그림이면 아래로 그림 줄이 펼쳐짐
+const typeSp=()=>typeDraft.sp===undefined?!!S.shiftPic:typeDraft.sp;
+function typeSpSet(on){
+  if(!typeDraft||typeSp()===on)return;typeDraft.sp=on;const w=$('#sheet .picw');if(!w)return;
+  document.querySelectorAll('#sheet [data-act="type-sp"]').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===on));
+  const pv=$('#tdPrev');if(pv){pv.outerHTML=typePreview();if(!RMq())$('#tdPrev').animate([{transform:'scale(.7)',opacity:.3},{transform:'scale(1.06)',opacity:1,offset:.6},{transform:'none'}],{duration:320,easing:'ease-out'});}
+  if(on)w.innerHTML=typePicRow();
+  if(RMq()){if(!on)w.innerHTML='';return;}
+  const h0=w.offsetHeight;w.getAnimations().forEach(a=>{a.onfinish=a.oncancel=null;a.cancel();});const h=w.scrollHeight,fr=on?(h0<h?h0:0):h0;w.style.overflow='hidden';
+  const a=w.animate([{height:fr+'px',opacity:on?0:1},{height:(on?h:0)+'px',opacity:on?1:0}],{duration:320,easing:'cubic-bezier(.2,.9,.25,1)'});a.onfinish=a.oncancel=()=>{w.style.overflow='';if(!typeDraft||!typeSp())w.innerHTML='';};
+}
+// 그림 고르기: 이름과 맞는 그림이 맨 앞 · 옆으로 밀어서 봄
 function typePicRow(){
-  const t=typeDraft;if(!S.shiftPic||t.k===NONE_K)return '';const g=picGuess(t.k,t.name),on=picOf({k:t.k||'?',name:t.name,pic:t.pic}),L=g?[g,...PIC_ORD.filter(x=>x!==g)]:PIC_ORD;
-  return `<div class="lbl">그림</div><div class="picrow noswipe">${[...L.slice(0,1),'-',...L.slice(1)].map(x=>`<button class="${(x==='-'?'':x)===on?'on':''}" data-act="type-pic" data-v="${x}">${x==='-'?`<b>${esc(t.k||'가')}</b><small>글자</small>`:`${picImg(x)}<small>${PIC_N[x]}</small>`}</button>`).join('')}</div>`;
+  const t=typeDraft;if(!typeSp()||t.k===NONE_K)return '';const g=picGuess(t.k,t.name),on=picPick({k:t.k||'?',name:t.name,pic:t.pic}),L=g?[g,...PIC_ORD.filter(x=>x!==g)]:PIC_ORD;
+  return `<div class="picrow noswipe">${[...L.slice(0,1),'-',...L.slice(1)].map(x=>`<button class="${(x==='-'?'':x)===on?'on':''}" data-act="type-pic" data-v="${x}">${x==='-'?`<b>${esc(t.k||'가')}</b><small>글자</small>`:`${picImg(x)}<small>${PIC_N[x]}</small>`}</button>`).join('')}</div>`;
 }
 function openTypeEdit(){
   const t=typeDraft;
@@ -5059,7 +5071,8 @@ function openTypeEdit(){
     </div>
 ${!t.rest?(()=>{const d=timesOf(t.orig||t.k),s0=t.ts||d.start,e0=t.te||d.end;return `<div class="lbl">근무 시간</div>
       <div class="tdtm">${tpick('tdS',s0,'big')}<em>→</em>${tpick('tdE',e0,'big'+(tm2m(e0)<=tm2m(s0)?' nx':''))}</div><div class="tdtot">총 <b>${totH(s0,e0)}</b> 근무</div>`;})():''}
-    ${typePicRow()}<div class="lbl">색</div>
+    <div class="np tdsp"><div class="lbl">근무 표시</div>${spSeg('type-sp',typeSp())}</div><div class="picw">${typePicRow()}</div>
+    <div class="lbl">색</div>
     <div class="pal">
       <button class="sw0 ${!t.color?'on':''}" data-act="type-color" data-c="" title="색 없음(빨간 글자)">${esc(t.k&&t.k!==NONE_K?t.k:'휴')}</button>
       ${PALETTE.map(c=>`<button class="${t.color===c?'on':''}" data-act="type-color" data-c="${c}" style="background:${c}"></button>`).join('')}
@@ -5073,12 +5086,13 @@ function saveType(){
   if(!k){toast('달력에 보일 글자를 넣어주세요 (한글 2자 · 영문 3자)');return;}
   if(S.types.some(x=>x.k===k&&x.k!==t.orig)){toast('이미 있는 글자예요');return;}
   const item={k,name,color:t.color,rest:!!t.rest,...(t.rest&&t.unpaid?{unpaid:true}:{}),...(t.pic?{pic:t.pic}:{})};
+  const sp=t.sp!==undefined&&t.sp!==!!S.shiftPic;if(sp)S.shiftPic=t.sp;const spMsg=sp?(t.sp?'이제 달력에 그림으로 보여요':'이제 달력에 글자로 보여요'):'';
   if(t.isNew)item.noGuess=true;   // 새 타입은 이름으로 주/야를 맞히지 않고 모두 같은 기본값(아침 출근)으로 시작
   if(t.isNew){
     S.types.push(item);typeDraft=null;
     if(!t.rest&&(t.ts||t.te)){stSet(k,'start',t.ts);stSet(k,'end',t.te);}
     if(typeReturn==='day'&&sheetKey){applyShift(k);}else{save();afterType();}
-    toast('근무 종류를 추가했어요');return;
+    toast(spMsg||'근무 종류를 추가했어요');return;
   }
   const i=S.types.findIndex(x=>x.k===t.orig);
   if(i>=0){if(S.types[i].noGuess)item.noGuess=true;S.types[i]=item;}
@@ -5092,7 +5106,7 @@ function saveType(){
     for(const d in S.overrides)if(S.overrides[d]===t.orig)S.overrides[d]=k;
     S.alarms.forEach(a=>{if(a.shift===t.orig)a.shift=k;});
   }
-  typeDraft=null;save();render();afterType();toast('저장했어요');
+  typeDraft=null;save();render();afterType();toast(spMsg||'저장했어요');
 }
 function deleteType(){
   const t=typeDraft;if(!t||BUILTIN.includes(t.orig))return;
@@ -7123,7 +7137,7 @@ const OB_PRESETS=[
   {id:'3-2',name:'3조 2교대',sub:'주주주야야야휴휴휴 · 9일 반복',pat:['주','주','주','야','야','야','휴','휴','휴'],off:[6,3,0]},
   {id:'2',name:'2교대 (주야 맞교대)',sub:'주야휴 · 3일 반복',pat:['주','야','휴'],off:[2,1,0]},
   {id:'4-3',name:'4조 3교대',sub:'주주오오야야휴휴 · 8일 반복',pat:['주','주','오','오','야','야','휴','휴'],off:[6,4,0,2],tm:{주:['07:00','15:00'],오:['15:00','23:00'],야:['23:00','07:00']},add:{k:'오',name:'오후',color:'#f1dc8f',rest:false}},
-  {id:'week',name:'상주 (월~금 근무)',sub:'토·일 · 공휴일 쉬어요',pat:['상','상','상','상','상','휴','휴'],off:[0],hol:true,add:{k:'상',name:'상주',color:'#b9dcb0',rest:false}}
+  {id:'week',name:'상주 (월~금 근무)',sub:'토·일 · 공휴일 쉬어요',pat:['상','상','상','상','상','휴','휴'],off:[0],hol:true,add:{k:'상',name:'상주',color:'#b9dcb0',rest:false,pic:'day'}}
 ];
 let ob=null;
 /* entry: 'first' 처음 설치 · 'join' 초대 코드로 참여한 뒤 · 'later' 설정 / 달력 위 안내에서 다시
@@ -7131,7 +7145,7 @@ let ob=null;
  * step: start · way(근무 고르기) · len · names · fill · pos(오늘 근무 + 한 달 달력) · alarm(시간 + 출근 알람) · done   (v0.245 5단계 → 3단계) */
 function startOnboarding(opt){
   const entry=(opt&&opt.entry)||'first';
-  ob={entry,step:entry==='first'?'start':'way',hist:[],way:'preset',preset:'',pos:0,al:{},tm:{},len:8,wk:['주','야'],rk:'휴',cpat:null,brush:'주',lastStep:''};
+  ob={entry,step:entry==='first'?'start':'way',hist:[],way:'preset',preset:'',pos:0,al:{},tm:{},len:8,wk:['주','야'],rk:'휴',cpat:null,brush:'주',lastStep:'',pic0:!!S.shiftPic};
   $('#onboard').classList.add('open');renderOb();
 }
 function obGo(step){ob.hist.push(ob.step);ob.step=step;renderOb(1);}
@@ -7139,7 +7153,7 @@ function obBack(){
   if(ob.hist.length){ob.step=ob.hist.pop();renderOb(-1);return;}
   if(ob.entry==='later')obCancel();
 }
-function obCancel(){$('#onboard').classList.remove('open');$('#onboard').innerHTML='';ob=null;}
+function obCancel(){if(ob)S.shiftPic=ob.pic0;$('#onboard').classList.remove('open');$('#onboard').innerHTML='';ob=null;}
 const OB_STEP={way:1,len:1,names:1,fill:1,pos:2,alarm:3};
 const OB_GAP={주:70,야:150,오:90,상:90};   // 출근 몇 분 전에 알람 (처음 값)
 // 직접 만들기: 고른 글자 → 근무타입 (이미 있는 글자는 그대로, 없으면 새로 만듦)
@@ -7187,8 +7201,9 @@ function obBadge(k){
   if(ob.way==='custom'){const t=obCTypes().find(x=>x.k===k);if(t)return schBadge({types:[t]},k);}
   return obPBadge(obPreset(),k);
 }
+const obAddT=p=>{const e=S.types.find(t=>t.k===p.add.k)||p.add;return e.pic||!p.add.pic?e:Object.assign({},e,{pic:p.add.pic});};   // 상주는 이름으로 짝지을 그림이 없어 주간 그림
 // 고르기 전에도 그 순서에만 있는 근무(오후 · 상주)를 제 색으로
-function obPBadge(p,k){if(p.add&&p.add.k===k&&!S.types.some(t=>t.k===k)){const c=tColors(p.add);return `<span class="badge c" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`;}return badge(k);}
+function obPBadge(p,k){if(p.add&&p.add.k===k){const t=obAddT(p),pc=picOf(t);if(pc)return picBadge(pc,t);}if(p.add&&p.add.k===k&&!S.types.some(t=>t.k===k)){const c=tColors(p.add);return `<span class="badge c" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`;}return badge(k);}
 function obAnchor(){return addK(fmt(new Date()),-ob.pos);}
 function obShiftOn(d){if(ob.way!=='custom'&&obPreset().hol&&holName(fmt(d)))return '휴';const pat=obPattern(),n=pat.length;const i=((dayNum(d)-dayNum(parse(obAnchor())))%n+n)%n;return pat[i];}
 function obCheckNames(){
@@ -7257,7 +7272,7 @@ function renderOb(dir){
     for(let i=0;i<rows*7;i++){const d=addDays(start,i),k=fmt(d);g+=`<div class="c ${d.getMonth()!==m?'out':''} ${k===tk?'today':''}"><span style="${(holName(k)||d.getDay()===0)?'color:var(--sun)':d.getDay()===6?'color:var(--sat)':''}">${d.getDate()}</span>${obBadge(obShiftOn(d))}</div>`;}
     body=`<h2>${wk5?'이렇게 맞나요?':'오늘은 어떤 근무예요?'}</h2>
       ${wk5?'':`<div class="pos">${pat.map((k,i)=>`<button class="${ob.pos===i?'on':''}" data-act="ob-pos" data-v="${i}">${obBadge(k)}<small>${lb[i]}</small></button>`).join('')}</div>`}
-      <div class="mcal"><div class="hd">${y}년 ${m+1}월</div><div class="g">${g}</div></div>`;
+      <div class="mcal"><div class="hd np"><span>${y}년 ${m+1}월</span>${spSeg('ob-pic',S.shiftPic)}</div><div class="g">${g}</div></div>`;
     foot=`<button class="btn" data-act="ob-next">근무표랑 맞아요</button>`;
   }else if(s==='alarm'){
     const issues=nativeIssues(),al=obAlarms();
@@ -7272,6 +7287,7 @@ function renderOb(dir){
     body=`<div style="text-align:center;padding-top:40px"><div class="obok">${npi('check',34)}</div><h2 style="margin-top:10px">준비 끝!</h2>
       <div class="ob-sub">${msg}</div></div>
       <div style="margin-top:30px">
+      ${S.noPat&&!S.personal?`<div class="choice obsp np"><span class="obsm">${['주','야','휴'].filter(k=>S.types.some(t=>t.k===k)).map(k=>badge(k,'sm')).join('')}</span>${spSeg('ob-pic',S.shiftPic)}</div>`:''}
       ${WX_URL&&!ad('wx')&&!S.noPat?'<button class="choice" data-act="ob-wx"><div class="ic" style="--ic:#0ea5e9">'+npi('cloud-sun',22)+'</div><div><b>출퇴근 날씨 받기</b></div></button>':''}
       ${S.link?'':`<button class="choice" data-act="ob-invite"><div class="ic" style="--ic:#8b5cf6">${npi('heart',22)}</div><div><b>가족 초대하기</b></div></button>`}
       ${hasBridge('driveBackup')?'<button class="choice" data-act="ob-drive"><div class="ic" style="--ic:#10b981">'+npi('cloud-up',22)+'</div><div><b>구글 드라이브 백업 켜기</b></div></button>':''}</div>`;
@@ -7292,6 +7308,9 @@ function renderOb(dir){
   }catch(e){}
   if(keep){const n=document.querySelector('#onboard .ob-b');if(n)n.scrollTop=keep;}
 }
+// v0.256 근무 표시를 처음 설정에서 바로 보고 고름 (오늘 근무 단계의 달력 위 · 불규칙이면 준비 끝 화면)
+function obPic(on){if(!ob||!!S.shiftPic===on)return;S.shiftPic=on;if(ob.step==='done'){save();ob.pic0=on;}renderOb();
+  if(!RMq())document.querySelectorAll('#onboard .mcal .badge,#onboard .pos .badge,#onboard .obsm .badge').forEach(e=>e.animate([{scale:.55,opacity:0},{scale:1.12,opacity:1,offset:.6},{scale:1}],{duration:320,easing:'ease-out'}));}
 function obApply(){
   // 다시 할 때: 지금까지의 근무는 어제까지 그대로 · 새 순서는 오늘부터 (날짜마다 바꾼 근무도 그대로)
   const today=fmt(new Date()),keepOld=ob.entry==='later'&&S.myset&&!S.noPat&&Array.isArray(S.pattern)&&S.pattern.length>1,old=keepOld?{until:today,pattern:S.pattern.slice(),anchor:S.anchor}:null;
@@ -7304,6 +7323,7 @@ function obApply(){
   }else{
     const p=obPreset();
     if(p.add&&!S.types.some(t=>t.k===p.add.k))S.types.push(Object.assign({},p.add));
+    if(p.add&&p.add.pic){const t=S.types.find(x=>x.k===p.add.k);if(t&&!t.pic)t.pic=p.add.pic;}
     S.pattern=obPattern().slice();
     const nt=(p.off||[6,4,0,2]).length;
     S.myTeam=ob.entry==='later'&&S.teamOffsets.length===nt?S.myTeam:Math.min(2,nt-1);   // 내 조는 동료 근무를 켤 때 고름
@@ -7328,7 +7348,7 @@ function obFinish(withAlarm){
     });
     S.alarms.forEach(a=>delete a.isNew);
   }
-  S.onboarded=true;save();
+  S.onboarded=true;save();ob.pic0=!!S.shiftPic;
   ob.step='done';renderOb();
 }
 // 불규칙: 순서 없이 달력에서 날짜마다 직접 넣음 (달력은 비어 있음)
@@ -7336,7 +7356,7 @@ function obIrregular(){
   if(ob.entry==='later'&&S.myset&&!S.noPat&&!confirm('지금 근무 패턴이 사라지고 빈 달력이 돼요.\n(날짜마다 고쳐 둔 근무는 그대로예요)\n불규칙으로 바꿀까요?'))return;
   S.noPat=true;S.myset=true;S.onboarded=true;S.patternName='불규칙 근무';S.holRest=false;
   if(ob.entry!=='later')S.overrides={};
-  save();ob.step='done';renderOb();
+  save();ob.pic0=!!S.shiftPic;ob.step='done';renderOb();
 }
 // 건너뛰기: 내 근무표는 아직 없음 (빈 달력 · 가족에게 올리지 않음) → 달력 위 "내 근무표 만들기"로 나중에
 function obSkip(){
@@ -7900,6 +7920,7 @@ document.addEventListener('click',e=>{
     case 'type-edit-page':{typeReturn='page';const x=typeOf(t.dataset.s);typeDraft=typeDraftOf(x);openTypeEdit();break;}
     case 'type-color':if(typeDraft){typeDraft.color=t.dataset.c;openTypeEdit();}break;
     case 'type-pic':if(typeDraft){const g=picGuess(typeDraft.k,typeDraft.name),v=t.dataset.v;typeDraft.pic=v===g||(v==='-'&&!g)?'':v;const y=(document.querySelector('.picrow')||{}).scrollLeft||0;openTypeEdit();const r=document.querySelector('.picrow');if(r)r.scrollLeft=y;}break;
+    case 'type-sp':typeSpSet(t.dataset.v==='1');break;
     case 'type-kind':if(typeDraft){typeDraft.rest=t.dataset.v==='1';openTypeEdit();}break;
     case 'type-save':saveType();break;
     case 'type-del':deleteType();break;
@@ -8301,6 +8322,7 @@ document.addEventListener('click',e=>{
     case 'ob-pos':{ob.pos=Number(t.dataset.v);renderOb();const g=$('#onboard .mcal .g');if(g&&!RMq())g.animate([{opacity:.35},{opacity:1}],{duration:240,easing:'ease-out'});break;}
     case 'ob-finish':obFinish(t.dataset.v==='1');break;
     case 'ob-drive':driveBackupNow(false);break;
+    case 'ob-pic':obPic(t.dataset.v==='1');break;
     case 'ob-done':obClose();break;
     case 'ob-wx':obClose();S.addons.wx=true;save();openWxPage();break;
   }
@@ -8431,7 +8453,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='joinCode'){const n=famNorm(t.value).slice(0,8);t.value=n.length>4?n.slice(0,4)+'-'+n.slice(4):n;}
   else if((t.id==='piText'||t.id==='piTitle')&&piEd){const n=piTarget();if(n){piPull();const sg=$('#piSug');if(sg)sg.innerHTML=piSug(n);}}
   else if(t.id==='tdK'&&typeDraft){typeDraft.k=kCut(t.value);if(t.value.trim()!==typeDraft.k)t.value=typeDraft.k;const pv=$('#tdPrev');if(pv)pv.outerHTML=typePreview();const w0=document.querySelector('.pal .sw0');if(w0)w0.textContent=typeDraft.k||'휴';}   // 흰 바탕(색 없음) 칸에도 내가 쓴 글자
-  else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;if(S.shiftPic){const pv=$('#tdPrev'),r=$('.picrow');if(pv)pv.outerHTML=typePreview();if(r)r.outerHTML=typePicRow().replace(/^<div class="lbl">그림<\/div>/,'');}}   // 이름과 맞는 그림이 바로 바뀜
+  else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;if(typeSp()){const pv=$('#tdPrev'),r=$('.picrow');if(pv)pv.outerHTML=typePreview();if(r)r.outerHTML=typePicRow();}}   // 이름과 맞는 그림이 바로 바뀜
   else if(t.dataset&&t.dataset.obn&&ob){const v=kCut(t.value);if(t.dataset.obn==='r')ob.rk=v;else ob.wk[+t.dataset.obn.slice(1)]=v;}
   else if(t.id==='typeSearch'){filterTypePick(t.value);}
   else if(t.id==='rqm'){reqDraft.msg=t.value;}

@@ -2283,3 +2283,7 @@ html[data-theme="dark"] .bpi{filter:brightness(1.18)}
 .ev{position:relative}.evgh{position:absolute;inset:0 -16px;z-index:-1;background:linear-gradient(90deg,var(--fam-bg),transparent 75%);pointer-events:none}.ev:has(.evgh){isolation:isolate}.ndgh{position:absolute;right:0;top:10px}
 .patbar.out{animation:none;pointer-events:none}
 .ev .ic.hf svg{fill:currentColor}
+/* v0.256 근무 표시(글자 · 그림)를 근무 종류 창 · 처음 설정에서도 */
+.tdsp{display:flex;align-items:center;margin-top:16px}.tdsp .lbl{margin:0;flex:1}.picw .picrow{margin-top:10px}
+.mcal .hd.np{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:4px 6px 10px 8px}
+.choice.obsp{padding:14px 18px;cursor:default}.choice.obsp::after{display:none}.obsm{display:flex;gap:8px;align-items:center}.obsm .badge.sm{width:32px;height:32px;font-size:14px}

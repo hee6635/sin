@@ -4,7 +4,7 @@ const OB_PRESETS=[
   {id:'3-2',name:'3조 2교대',sub:'주주주야야야휴휴휴 · 9일 반복',pat:['주','주','주','야','야','야','휴','휴','휴'],off:[6,3,0]},
   {id:'2',name:'2교대 (주야 맞교대)',sub:'주야휴 · 3일 반복',pat:['주','야','휴'],off:[2,1,0]},
   {id:'4-3',name:'4조 3교대',sub:'주주오오야야휴휴 · 8일 반복',pat:['주','주','오','오','야','야','휴','휴'],off:[6,4,0,2],tm:{주:['07:00','15:00'],오:['15:00','23:00'],야:['23:00','07:00']},add:{k:'오',name:'오후',color:'#f1dc8f',rest:false}},
-  {id:'week',name:'상주 (월~금 근무)',sub:'토·일 · 공휴일 쉬어요',pat:['상','상','상','상','상','휴','휴'],off:[0],hol:true,add:{k:'상',name:'상주',color:'#b9dcb0',rest:false}}
+  {id:'week',name:'상주 (월~금 근무)',sub:'토·일 · 공휴일 쉬어요',pat:['상','상','상','상','상','휴','휴'],off:[0],hol:true,add:{k:'상',name:'상주',color:'#b9dcb0',rest:false,pic:'day'}}
 ];
 let ob=null;
 /* entry: 'first' 처음 설치 · 'join' 초대 코드로 참여한 뒤 · 'later' 설정 / 달력 위 안내에서 다시
@@ -12,7 +12,7 @@ let ob=null;
  * step: start · way(근무 고르기) · len · names · fill · pos(오늘 근무 + 한 달 달력) · alarm(시간 + 출근 알람) · done   (v0.245 5단계 → 3단계) */
 function startOnboarding(opt){
   const entry=(opt&&opt.entry)||'first';
-  ob={entry,step:entry==='first'?'start':'way',hist:[],way:'preset',preset:'',pos:0,al:{},tm:{},len:8,wk:['주','야'],rk:'휴',cpat:null,brush:'주',lastStep:''};
+  ob={entry,step:entry==='first'?'start':'way',hist:[],way:'preset',preset:'',pos:0,al:{},tm:{},len:8,wk:['주','야'],rk:'휴',cpat:null,brush:'주',lastStep:'',pic0:!!S.shiftPic};
   $('#onboard').classList.add('open');renderOb();
 }
 function obGo(step){ob.hist.push(ob.step);ob.step=step;renderOb(1);}
@@ -20,7 +20,7 @@ function obBack(){
   if(ob.hist.length){ob.step=ob.hist.pop();renderOb(-1);return;}
   if(ob.entry==='later')obCancel();
 }
-function obCancel(){$('#onboard').classList.remove('open');$('#onboard').innerHTML='';ob=null;}
+function obCancel(){if(ob)S.shiftPic=ob.pic0;$('#onboard').classList.remove('open');$('#onboard').innerHTML='';ob=null;}
 const OB_STEP={way:1,len:1,names:1,fill:1,pos:2,alarm:3};
 const OB_GAP={주:70,야:150,오:90,상:90};   // 출근 몇 분 전에 알람 (처음 값)
 // 직접 만들기: 고른 글자 → 근무타입 (이미 있는 글자는 그대로, 없으면 새로 만듦)
@@ -68,8 +68,9 @@ function obBadge(k){
   if(ob.way==='custom'){const t=obCTypes().find(x=>x.k===k);if(t)return schBadge({types:[t]},k);}
   return obPBadge(obPreset(),k);
 }
+const obAddT=p=>{const e=S.types.find(t=>t.k===p.add.k)||p.add;return e.pic||!p.add.pic?e:Object.assign({},e,{pic:p.add.pic});};   // 상주는 이름으로 짝지을 그림이 없어 주간 그림
 // 고르기 전에도 그 순서에만 있는 근무(오후 · 상주)를 제 색으로
-function obPBadge(p,k){if(p.add&&p.add.k===k&&!S.types.some(t=>t.k===k)){const c=tColors(p.add);return `<span class="badge c" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`;}return badge(k);}
+function obPBadge(p,k){if(p.add&&p.add.k===k){const t=obAddT(p),pc=picOf(t);if(pc)return picBadge(pc,t);}if(p.add&&p.add.k===k&&!S.types.some(t=>t.k===k)){const c=tColors(p.add);return `<span class="badge c" style="--tb:${c.bg};--tf:${c.fg}">${esc(k)}</span>`;}return badge(k);}
 function obAnchor(){return addK(fmt(new Date()),-ob.pos);}
 function obShiftOn(d){if(ob.way!=='custom'&&obPreset().hol&&holName(fmt(d)))return '휴';const pat=obPattern(),n=pat.length;const i=((dayNum(d)-dayNum(parse(obAnchor())))%n+n)%n;return pat[i];}
 function obCheckNames(){
@@ -138,7 +139,7 @@ function renderOb(dir){
     for(let i=0;i<rows*7;i++){const d=addDays(start,i),k=fmt(d);g+=`<div class="c ${d.getMonth()!==m?'out':''} ${k===tk?'today':''}"><span style="${(holName(k)||d.getDay()===0)?'color:var(--sun)':d.getDay()===6?'color:var(--sat)':''}">${d.getDate()}</span>${obBadge(obShiftOn(d))}</div>`;}
     body=`<h2>${wk5?'이렇게 맞나요?':'오늘은 어떤 근무예요?'}</h2>
       ${wk5?'':`<div class="pos">${pat.map((k,i)=>`<button class="${ob.pos===i?'on':''}" data-act="ob-pos" data-v="${i}">${obBadge(k)}<small>${lb[i]}</small></button>`).join('')}</div>`}
-      <div class="mcal"><div class="hd">${y}년 ${m+1}월</div><div class="g">${g}</div></div>`;
+      <div class="mcal"><div class="hd np"><span>${y}년 ${m+1}월</span>${spSeg('ob-pic',S.shiftPic)}</div><div class="g">${g}</div></div>`;
     foot=`<button class="btn" data-act="ob-next">근무표랑 맞아요</button>`;
   }else if(s==='alarm'){
     const issues=nativeIssues(),al=obAlarms();
@@ -153,6 +154,7 @@ function renderOb(dir){
     body=`<div style="text-align:center;padding-top:40px"><div class="obok">${npi('check',34)}</div><h2 style="margin-top:10px">준비 끝!</h2>
       <div class="ob-sub">${msg}</div></div>
       <div style="margin-top:30px">
+      ${S.noPat&&!S.personal?`<div class="choice obsp np"><span class="obsm">${['주','야','휴'].filter(k=>S.types.some(t=>t.k===k)).map(k=>badge(k,'sm')).join('')}</span>${spSeg('ob-pic',S.shiftPic)}</div>`:''}
       ${WX_URL&&!ad('wx')&&!S.noPat?'<button class="choice" data-act="ob-wx"><div class="ic" style="--ic:#0ea5e9">'+npi('cloud-sun',22)+'</div><div><b>출퇴근 날씨 받기</b></div></button>':''}
       ${S.link?'':`<button class="choice" data-act="ob-invite"><div class="ic" style="--ic:#8b5cf6">${npi('heart',22)}</div><div><b>가족 초대하기</b></div></button>`}
       ${hasBridge('driveBackup')?'<button class="choice" data-act="ob-drive"><div class="ic" style="--ic:#10b981">'+npi('cloud-up',22)+'</div><div><b>구글 드라이브 백업 켜기</b></div></button>':''}</div>`;
@@ -173,6 +175,9 @@ function renderOb(dir){
   }catch(e){}
   if(keep){const n=document.querySelector('#onboard .ob-b');if(n)n.scrollTop=keep;}
 }
+// v0.256 근무 표시를 처음 설정에서 바로 보고 고름 (오늘 근무 단계의 달력 위 · 불규칙이면 준비 끝 화면)
+function obPic(on){if(!ob||!!S.shiftPic===on)return;S.shiftPic=on;if(ob.step==='done'){save();ob.pic0=on;}renderOb();
+  if(!RMq())document.querySelectorAll('#onboard .mcal .badge,#onboard .pos .badge,#onboard .obsm .badge').forEach(e=>e.animate([{scale:.55,opacity:0},{scale:1.12,opacity:1,offset:.6},{scale:1}],{duration:320,easing:'ease-out'}));}
 function obApply(){
   // 다시 할 때: 지금까지의 근무는 어제까지 그대로 · 새 순서는 오늘부터 (날짜마다 바꾼 근무도 그대로)
   const today=fmt(new Date()),keepOld=ob.entry==='later'&&S.myset&&!S.noPat&&Array.isArray(S.pattern)&&S.pattern.length>1,old=keepOld?{until:today,pattern:S.pattern.slice(),anchor:S.anchor}:null;
@@ -185,6 +190,7 @@ function obApply(){
   }else{
     const p=obPreset();
     if(p.add&&!S.types.some(t=>t.k===p.add.k))S.types.push(Object.assign({},p.add));
+    if(p.add&&p.add.pic){const t=S.types.find(x=>x.k===p.add.k);if(t&&!t.pic)t.pic=p.add.pic;}
     S.pattern=obPattern().slice();
     const nt=(p.off||[6,4,0,2]).length;
     S.myTeam=ob.entry==='later'&&S.teamOffsets.length===nt?S.myTeam:Math.min(2,nt-1);   // 내 조는 동료 근무를 켤 때 고름
@@ -209,7 +215,7 @@ function obFinish(withAlarm){
     });
     S.alarms.forEach(a=>delete a.isNew);
   }
-  S.onboarded=true;save();
+  S.onboarded=true;save();ob.pic0=!!S.shiftPic;
   ob.step='done';renderOb();
 }
 // 불규칙: 순서 없이 달력에서 날짜마다 직접 넣음 (달력은 비어 있음)
@@ -217,7 +223,7 @@ function obIrregular(){
   if(ob.entry==='later'&&S.myset&&!S.noPat&&!confirm('지금 근무 패턴이 사라지고 빈 달력이 돼요.\n(날짜마다 고쳐 둔 근무는 그대로예요)\n불규칙으로 바꿀까요?'))return;
   S.noPat=true;S.myset=true;S.onboarded=true;S.patternName='불규칙 근무';S.holRest=false;
   if(ob.entry!=='later')S.overrides={};
-  save();ob.step='done';renderOb();
+  save();ob.pic0=!!S.shiftPic;ob.step='done';renderOb();
 }
 // 건너뛰기: 내 근무표는 아직 없음 (빈 달력 · 가족에게 올리지 않음) → 달력 위 "내 근무표 만들기"로 나중에
 function obSkip(){

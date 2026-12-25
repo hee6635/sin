@@ -272,7 +272,7 @@ const PIC_N=Object.assign(Object.create(null),Object.fromEntries(PICS.map(x=>[x[
 const PIC_ORD=['day','night','eve','mid','off','sleep','vac','half','duty','edu','sub','extra','over','early','full','call','keep','out','help','part','home','sick','event','gong','want','school','duty2','clinic','move','lab'];
 const picMem=Object.create(null);
 const picGuess=(k,name)=>{const s=String(name||k||'').trim().toLowerCase();if(picMem[s]===undefined){const h=PICS.find(x=>x[2]&&x[2].test(s));picMem[s]=h?h[0]:'';}return picMem[s];};
-const picOf=t=>!S||!S.shiftPic||!t||t.k===NONE_K||t.k===''?'':t.pic==='-'?'':PIC_N[t.pic]?t.pic:picGuess(t.k,t.name);
+const picPick=t=>!t||t.k===NONE_K||t.k===''?'':t.pic==='-'?'':PIC_N[t.pic]?t.pic:picGuess(t.k,t.name),picOf=t=>S&&S.shiftPic?picPick(t):'';
 const picImg=p=>`<img class="bpi" src="shift/${p}.png" alt="" decoding="sync" draggable="false">`;
 const picBadge=(p,t,extra,inner)=>`<span class="badge pic${t.rest?' r':''} ${extra||''}" role="img" aria-label="${esc(t.name||t.k)}">${picImg(p)}${inner||''}</span>`;
 const noPic=x=>/(^|\s)(xs|nopic)(\s|$)/.test(x||'');   // 아주 작은 칸(동료 근무표)은 글자 그대로
