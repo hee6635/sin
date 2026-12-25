@@ -260,7 +260,7 @@ function openLookPage(){   // v0.146 새 모양
     </div>
     <div class="pg-cap">보기</div>
     <div class="pg-sec">
-      ${npRow('sun-moon','화면 모드',seg([['light','라이트'],['dark','다크'],['system','시스템']],S.theme==='light'||S.theme==='dark'?S.theme:'system','thememode'))}
+      ${npRow('sun-moon','화면 모드',seg([['light','밝게'],['dark','어둡게'],['system','폰 설정']],S.theme==='light'||S.theme==='dark'?S.theme:'system','thememode'))}
       ${npRow('type','글자 크기',seg([[100,'보통'],[120,'크게']],fs>100?120:100,'font'))}
       ${npRow('paintbrush','배경',seg([['','기본'],['vivid','또렷하게']],S.bg||'','bgmode'))}
     </div>
@@ -317,7 +317,7 @@ function openWidgetPage(){
     <div class="pg-b np">
       ${wgPrevOk()?`<div class="wgpv" id="wgPv"${wgStyleOk()?' data-act="wg-style"':''}><img id="wgPvImg" alt="위젯 미리보기">${wgStyleOk()?`<span class="wgpvb">${npi('image',15)}배경화면에서 보기</span>`:''}</div>`:''}
       <div class="pg-cap">배경</div>
-      <div class="pg-sec pad"><div class="npseg">${[['light','밝게'],['dark','어둡게'],['system','폰 설정 따라']].map(([v,n])=>`<button class="${w.theme===v?'on':''}" data-act="wg-theme" data-v="${v}">${n}</button>`).join('')}</div>
+      <div class="pg-sec pad"><div class="npseg">${[['light','밝게'],['dark','어둡게'],['system','폰 설정']].map(([v,n])=>`<button class="${w.theme===v?'on':''}" data-act="wg-theme" data-v="${v}">${n}</button>`).join('')}</div>
         <div class="npseg" style="margin-top:10px">${[['','기본'],['vivid','또렷하게']].map(([v,n])=>`<button class="${wgBg()===v?'on':''}" data-act="wg-bg" data-v="${v}">${n}</button>`).join('')}</div>
         <div class="prow" style="padding:12px 0 0"><div class="pl2">진하기 <b id="wgAv">${w.alpha}%</b></div><input type="range" id="wgAlpha" min="0" max="100" step="10" value="${w.alpha}" style="flex:1"></div></div>
       <div class="pg-cap">한 달 위젯 모양</div>

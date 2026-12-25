@@ -81,6 +81,7 @@ function render(){
   const mk=cur.y*12+cur.m;
   // "오늘" 버튼은 다른 달을 볼 때만
   const tn=new Date(),todayBtn=cur.y===tn.getFullYear()&&cur.m===tn.getMonth()?'':'<button class="today-btn" data-act="today">오늘</button>';
+  const tdr0=(tab==='cal'||tab==='colleague')&&top.querySelector('.ym')?rowSnap(top.querySelector('.hr'),'button'):null;   // v0.255 "오늘" 버튼이 옆에서 나오고 사라짐
   const mid=`
       <div class="cal-mid">
         <div class="ym">
@@ -99,7 +100,7 @@ function render(){
         <button class="hb pi-btn" data-act="open-board" aria-label="월 포스트잇"><span class="pi-ic"></span>${todoN?`<span class="bdg pur">${todoN>9?'9+':todoN}</span>`:''}${S.link&&S.fam2&&S.fam2.boardDot?'<i class="pi-dot" aria-label="가족이 포스트잇을 고쳤어요"></i>':''}</button>
       </div>
       ${mid}
-      <div class="hr">${(()=>{const c=famInCounts(),n=c.ask+c.hold;return n?`<button class="rqmail" data-act="feed-req" aria-label="처리할 요청 ${n}개">📩<i class="${c.ask?'':'hold'}">${n}</i></button>`:'';})()}${todayBtn}</div>`;
+      <div class="hr">${(()=>{const c=famInCounts(),n=c.ask+c.hold;return n?`<button class="rqmail" data-act="feed-req" aria-label="처리할 요청 ${n}개">${npi('mail',24)}<i class="${c.ask?'':'hold'}">${n}</i></button>`:'';})()}${todayBtn}</div>`;rowPlay(top.querySelector('.hr'),'button',tdr0);
     if(calKeep&&$('#track')){calKeep=false;}   // v0.136 달 넘김: 판은 옮기기만 (calShiftFast) · 위 머리줄 · 오늘 빛만 새로
     else{calKeep=false;
     const nm0=hnSnap(v);v.innerHTML=renderCal();calCenter();if(innerWidth>0&&!document.hidden){fitW=innerWidth;fitKey=tuneAppKey();fitLate=false;}else fitLate=true;
@@ -110,12 +111,12 @@ function render(){
     }
     glowCheck();if(tab==='cal')calFillLater();
   }else if(tab==='colleague'){
-    top.innerHTML=`<div class="hl"><button class="hb" data-act="back-set" aria-label="뒤로" style="font-size:28px">‹</button></div>${mid}<div class="hr">${todayBtn}</div>`;
+    top.innerHTML=`<div class="hl"><button class="hb" data-act="back-set" aria-label="뒤로" style="font-size:28px">‹</button></div>${mid}<div class="hr">${todayBtn}</div>`;rowPlay(top.querySelector('.hr'),'button',tdr0);
     v.innerHTML=renderColleague();
     requestAnimationFrame(()=>{const r=$('.crow.today');if(r)r.scrollIntoView({block:'center'});});
   }else if(tab==='alarm'){
-    top.innerHTML=`<h1>알람</h1><button class="ib plus apl" data-act="aadd" aria-label="알람 추가">${npi('plus',22)}</button>`;
-    {const ok=!!v.querySelector('.alw'),m=ok?hmSnap(v,'.alw>*'):null;v.innerHTML=renderAlarm();if(m)hmPlay(v,'.alw>*',m);}   // v0.213 알람을 끄고 켜서 '다음 알람' 칸이 생기고 없어질 때 툭 말고 스르르
+    const al0=rowSnap(v.querySelector('.alw .list-header'),'button');top.innerHTML=`<h1>알람</h1><button class="ib plus apl" data-act="aadd" aria-label="알람 추가">${npi('plus',22)}</button>`;
+    {const ok=!!v.querySelector('.alw'),m=ok?hmSnap(v,'.alw>*'):null;v.innerHTML=renderAlarm();if(m)hmPlay(v,'.alw>*',m);rowPlay(v.querySelector('.alw .list-header'),'button',al0);}   // v0.213 알람을 끄고 켜서 '다음 알람' 칸이 생기고 없어질 때 툭 말고 스르르
   }else if(tab==='fam'){
     const un2=unseenCount();
     top.innerHTML=`<h1>우리 가족</h1>${S.link?'<button class="hb" data-act="fam-refresh" id="famRef" aria-label="새로고침">↻</button>':''}<button class="hb" data-act="feed-sheet" aria-label="가족 소식">${ICON.bell}${un2?`<span class="bdg">${un2>9?'9+':un2}</span>`:''}</button><button class="hb" data-act="fam-set" aria-label="가족 설정">${ICON.gear}</button>`;
@@ -337,12 +338,21 @@ function renderCal(){
     ${paint?paintBar():''}`;
 }
 /* 칠하기: 근무타입을 고르고 날짜를 쭉 누르면 한 번에 바뀜 */
+/* v0.255 근무를 바꾸면 보이는 달력 칸도 톡 (시안 design/unify/2-cell-motion.mp4 1번): 옛 글자는 작아지며 사라지고 새 글자가 톡. cellSnap(날짜) → 다시 그림 → cellPop */
+const cellVis=k=>[...document.querySelectorAll(`.cell[data-k="${k}"]`)].find(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.left>=-2&&r.left<innerWidth-4&&r.bottom>0&&r.top<innerHeight;});
+function cellSnap(k){if(RMq()||!okDate(k))return null;const c=cellVis(k);if(!c)return null;const b=c.querySelector('.bwrap .badge'),cs=getComputedStyle(c),o={k,h:b?b.outerHTML:'',bg:cs.backgroundColor};
+  if(b){const n=b.cloneNode(true),r=b.getBoundingClientRect(),q=c.getBoundingClientRect(),s=getComputedStyle(b);['width','height','fontSize','fontWeight','color','background','borderRadius','opacity','display','alignItems','justifyItems','justifyContent','letterSpacing'].forEach(p=>{n.style[p]=s[p];});
+    Object.assign(n.style,{position:'absolute',margin:'0',scale:'1',translate:'none',width:r.width+'px',height:r.height+'px',fontSize:parseFloat(s.fontSize)*(b.offsetWidth?r.width/b.offsetWidth:1)+'px',left:r.left-q.left-c.clientLeft+'px',top:r.top-q.top-c.clientTop+'px',zIndex:2,pointerEvents:'none'});n.className='celgh';n.setAttribute('aria-hidden','true');o.n=n;}return o;}
+function cellPop(o){try{if(!o)return;const c=cellVis(o.k);if(!c)return;const b=c.querySelector('.bwrap .badge');if((b?b.outerHTML:'')===o.h)return;
+  const bg=getComputedStyle(c).backgroundColor;if(bg!==o.bg)c.animate([{backgroundColor:o.bg},{backgroundColor:bg}],{duration:300,easing:'ease'});
+  if(o.n){c.appendChild(o.n);const a=o.n.animate([{transform:'none'},{transform:'scale(.55)',opacity:0}],{duration:130,easing:'ease-in',fill:'forwards'});a.onfinish=a.oncancel=()=>o.n.remove();}
+  if(b){const op=getComputedStyle(b).opacity;b.animate([{transform:'scale(.5)',opacity:0},{transform:'scale(1.16)',opacity:op,offset:.55},{transform:'none',opacity:op}],{duration:330,delay:110,easing:'ease-out',fill:'backwards'});}}catch(e){}}
 let paint=null;
 /* 이미지 공유 중: 🔒 나만 보는 메모 · 요청은 빼고 그림 */
 let sharing=false,shareStk=false;   // 이미지 공유 중: 메모 · 스티커는 켠 것만 (매번 꺼짐으로 시작)
 function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app');a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});render();}
 function shareEnd(){sharing=false;shareStk=false;const a=$('#app');a.classList.remove('share-mode','share-memo');render();}
-function paintBar(){return `<div class="paintbar"><span class="pb-ic">🖌<small>쭉 그어요</small></span><div class="pb-t">${S.types.map(x=>`<button class="${paint.k===x.k?'on':''}" data-act="paint-k" data-s="${esc(x.k)}">${badge(x.k,'sm')}</button>`).join('')}</div><button class="btn sm ghost" data-act="paint-cancel">취소</button><button class="btn sm" data-act="paint-done">결정<span id="pbN">${paintChanged()?' '+paintChanged()+'일':''}</span></button></div>`;}
+function paintBar(){return `<div class="paintbar"><span class="pb-ic">${npi('paintbrush',20)}<small>쭉 그어요</small></span><div class="pb-t">${S.types.map(x=>`<button class="${paint.k===x.k?'on':''}" data-act="paint-k" data-s="${esc(x.k)}">${badge(x.k,'sm')}</button>`).join('')}</div><button class="btn sm ghost" data-act="paint-cancel">취소</button><button class="btn sm" data-act="paint-done">결정<span id="pbN">${paintChanged()?' '+paintChanged()+'일':''}</span></button></div>`;}
 // 칠하기를 시작한 뒤 바뀐 날 수 (시작할 때의 모습과 비교)
 function paintChanged(){
   if(!paint||!paint.snap)return 0;

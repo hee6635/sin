@@ -5,7 +5,8 @@ function feedEvents(){
   return S.events.filter(e=>e.to===r&&!(e.kind==='memo'&&S.syncSettings.receiveFamilyMemo===false));
 }
 function unseenCount(){return feedEvents().filter(e=>!e.seen).length;}
-const EV_IC={req:'📩',cc:'📣',sch:'🔁',reply:'💬',apply:'✅',memo:'♥',board:'📝',hol:'📢',dday:'D',join:'👪',cheer:'💌'};
+const EV_IC={req:'mail',cc:'bell',sch:'repeat',reply:'message',apply:'check',memo:'heart',board:'sticky-note',hol:'calendar',dday:'flag',join:'user-plus',cheer:'heart'},EV_FAM={memo:1,board:1,cheer:1};   // v0.255 선 아이콘으로 통일
+const evTxt=s=>String(s||'').replace(/^(?:[\p{Extended_Pictographic}♥☑\uFE0F\u200D]+\s*)+/u,'');   // 줄 앞 그림은 왼쪽 동그라미에 이미 있음
 function feedBody(){
   const isHost=role()==='host';
   const all=feedEvents();
@@ -25,8 +26,8 @@ function feedBody(){
         <div class="btns"><button data-act="rqreply" data-id="${r.id}" data-s="pending">보류</button><button class="ok" data-act="rqreply" data-id="${r.id}" data-s="accepted">수락</button><button class="no" data-act="rqreply" data-id="${r.id}" data-s="rejected">거절</button></div>`;
     }
     rows+=`<div class="ev ${e.seen?'':'new'}" data-act="feed-open" data-id="${e.id}">
-      <div class="ic" style="${e.kind==='memo'?'background:var(--fam-bg);color:var(--fam)':''}">${EV_IC[e.kind]||'•'}</div>
-      <div class="tx">${esc(e.text)}${extra}<small>${rel(e.t)}</small></div>
+      <div class="ic${e.kind==='memo'?' hf':''}" style="${EV_FAM[e.kind]?'background:var(--fam-bg);color:var(--fam)':''}">${npi(EV_IC[e.kind]||'bell',18)}</div>
+      <div class="tx">${esc(evTxt(e.text))}${extra}<small>${rel(e.t)}</small></div>
       ${e.seen?'':'<div class="nd"></div>'}
     </div>`;
   });
@@ -45,7 +46,7 @@ function chLogBody(){
   const L=(S.chLog||[]).slice().sort((a,b)=>b.t-a.t);if(!L.length)return '<div class="mempty" style="padding:30px 0;text-align:center">최근 3개월 동안 바뀐 근무가 없어요</div>';
   const nm=x=>x||'미정',tm=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${t12(`${pad(d.getHours())}:${pad(d.getMinutes())}`,false)}`;};
   const AL={req:'근무 요청을 보냈어요',pending:'요청을 보류했어요',held:'요청을 보류했어요',accepted:'요청을 수락했어요',rejected:'요청을 거절했어요',applied:'요청이 달력에 반영됐어요'};
-  return `<div class="chlog">${L.map(x=>`<div class="ev" data-act="feed-go" data-k="${x.k}"><div class="ic">${x.a==='chg'?'🔁':x.a==='accepted'||x.a==='applied'?'✅':x.a==='rejected'?'✖':x.a==='held'?'⏸':'📩'}</div>
+  return `<div class="chlog">${L.map(x=>`<div class="ev" data-act="feed-go" data-k="${x.k}"><div class="ic">${npi(x.a==='chg'?'repeat':x.a==='accepted'||x.a==='applied'?'check':x.a==='rejected'?'x':x.a==='held'||x.a==='pending'?'pause':'mail',18)}</div>
     <div class="tx"><b>${esc(x.w)}</b> · ${mdw(x.k)} ${x.a==='chg'?`근무 ${esc(nm(x.f))} → <b>${esc(nm(x.to))}</b>`:`${x.want?esc(nm(x.want))+' ':''}${AL[x.a]||''}`}
       <small>${tm(x.t)} ${x.a==='chg'?'바꿈':''}${x.rcv&&x.rcv-x.t>600000?` · 내 폰에 ${tm(x.rcv)} 도착`:''}</small></div></div>`).join('')}</div>
 `;
@@ -280,7 +281,7 @@ function renderFamily(){
   // 요청
   const pend=S.requests.filter(r=>r.st==='pending').sort((a,b)=>a.date.localeCompare(b.date));
   const myReq=S.requests.filter(r=>r.st==='pending'||r.st==='accepted'||r.st==='rejected').sort((a,b)=>b.t-a.t).slice(0,3);
-  const reqSum=(()=>{const c=famInCounts();return (c.ask||c.hold)?`<div class="fsec">근무 요청</div><button class="frqsum" data-act="feed-req">📩 답할 요청 ${c.ask}${c.hold?` · 보류 ${c.hold}`:''} <span>›</span></button>`:'';})();
+  const reqSum=(()=>{const c=famInCounts();return (c.ask||c.hold)?`<div class="fsec">근무 요청</div><button class="frqsum" data-act="feed-req"><span class="fri">${npi('mail',18)}</span><b>답할 요청</b><em class="${c.ask?'':'z'}">${c.ask}</em>${c.hold?`<small>보류 ${c.hold}</small>`:''}<span class="cv">${npi('chevron-right',18)}</span></button>`:'';})();
   const reqHtml=S.link?reqSum:isHost?(pend.length?`<div class="fsec">답장할 요청 ${pend.length}</div>${pend.map(r=>`<div class="frq" data-act="req-go" data-k="${r.date}"><b>${esc(whoName(r.by||'guest'))} · ${mdw(r.date)} ${esc(shiftLabel(shiftOf(parse(r.date))))} → ${esc(shiftLabel(r.want))} 요청</b>${r.msg?`<small>"${esc(r.msg)}" · ${rel(r.t)}</small>`:`<small>${rel(r.t)}</small>`}<div class="bt"><button data-act="rqreply" data-id="${r.id}" data-s="pending">보류</button><button class="y" data-act="rqreply" data-id="${r.id}" data-s="accepted">수락</button><button data-act="rqreply" data-id="${r.id}" data-s="rejected">거절</button></div></div>`).join('')}`:'')
     :(myReq.length?`<div class="fsec">내 요청</div>${myReq.map(r=>`<div class="frq g" data-act="req-go" data-k="${r.date}"><b>${mdw(r.date)} ${esc(shiftLabel(r.want))} 요청 · ${REQ_ST[r.st].ic} ${r.st==='pending'?'답장 기다리는 중':REQ_ST[r.st].name}</b>${r.msg?`<small>"${esc(r.msg)}"</small>`:''}</div>`).join('')}`:'');
   return `<div class="famv">${famSyncHtml()}
@@ -294,7 +295,7 @@ function renderFamily(){
       <div class="fgw"><div class="fgn">${namesHtml}</div><div class="fgs" id="fgs" data-m="${wkMode}"><div class="fgin" style="--n:${nShow}">${head}${rowsHtml}</div></div></div>
       
       ${fam.length&&ad('together')?`<div class="flg"><span><b style="background:#ffd966"></b>${soloView()?'쉬는 날':'다 같이 쉼'}</span>${S.famDayToo!==false&&!famView()?'<span><b style="background:#fff0bf"></b>낮엔 같이 (야간 전)</span>':''}</div>`
-        :fam.length?'':`${!S.link||S.link.role==='host'?`<button class="paint-btn finv" data-act="link-invite">${npi('user-plus',18)}<b>가족 초대하기</b><i>›</i></button>`:''}<button class="fempty" data-act="fam-add">${!S.link||S.link.role==='host'?'내 폰에만 적어 두기':'👪 가족 추가하기'} ›</button>`}
+        :fam.length?'':`${!S.link||S.link.role==='host'?`<button class="paint-btn finv" data-act="link-invite">${npi('user-plus',18)}<b>가족 초대하기</b><i>›</i></button>`:''}<button class="fempty" data-act="fam-add">${!S.link||S.link.role==='host'?'내 폰에만 적어 두기':'가족 추가하기'} ›</button>`}
     </div>
     ${fam.length&&ad('together')?`<div class="tgbox" id="tgbox">${tgSecHtml()}</div>`:''}
     ${reqHtml}
@@ -441,9 +442,10 @@ function manBar(m){const ch=manChoices(m);return `<div class="vsbar"><div class=
 function manApply(k){const m=manMember();if(!m||!manPaint)return;manSetOv(m,k,manPaint.v);save();const e=document.getElementById('vcsl');if(e){e.innerHTML=manGrid(m);fitDn(e);}}
 function renderManCalPage(){
   const m=manMember();if(!m){closePage();return;}
+  const tdr0=pageMode==='mancal'?rowSnap($('#page .vcn-r'),'button'):null;
   openPage(`${vcNavHtml(m.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
     <div class="vcbox">${vcTrack(()=>manGrid(m),`vcsl ${manPaint?'sel':''}`)}</div>
-    ${manPaint?manBar(m):''}</div>`,'mancal');
+    ${manPaint?manBar(m):''}</div>`,'mancal');rowPlay($('#page .vcn-r'),'button',tdr0);
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
 // v0.246 하루 메모 여러 개 (예전엔 글 하나 → 첫 카드로)

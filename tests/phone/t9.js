@@ -21,7 +21,7 @@ await p.goto('file:///home/user/sin/app/src/main/assets/index.html');await p.wai
 const SH=__dirname+'/v21/';
 // ---- 📩 배지 하나
 const badge=await p.$eval('#top .hr',e=>e.innerText.replace(/\s+/g,' ').trim());
-T_('달력 위: 📩 배지 하나(묶음 1 + 보류 1 = 2)',badge.includes('📩')&&badge.includes('2')&&!badge.includes('답할'),badge);
+T_('달력 위: 📩 배지 하나(묶음 1 + 보류 1 = 2)',badge.includes('2')&&!badge.includes('답할'),badge);
 T_('답할이 있어 주황 배지',!(await p.$eval('#top .rqmail i',e=>e.classList.contains('hold'))));
 await p.screenshot({path:SH+'n1_cal.png',clip:{x:0,y:0,width:390,height:300}});
 // ---- 묶음 한 줄 + 세 버튼 + 눌러서 달력

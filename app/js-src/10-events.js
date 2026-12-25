@@ -122,11 +122,11 @@ document.addEventListener('click',e=>{
       if(t.dataset.v==='1'&&S.link&&!n.shared){if(famRemain()<=0){famLimitSheet();break;}n.cnt=1;}   // v0.121 가족 포스트잇: 새로 붙일 때 1건
       n.shared=t.dataset.v==='1';if(!n.shared)delete n.cnt;if(!piEd.isNew){save();if(n.shared&&!S.link)pushEvent(other(),'board',boardKey(),`🗒 ${cur.m+1}월 포스트잇: "${piLabel(n).slice(0,24)}"`);if(n.shared&&S.link)famSyncBoardSoon();}renderPiEd();break;}
     case 'pi-color':{const n=piTarget();if(!n)break;piPull();n.color=t.dataset.v;if(!piEd.isNew)save();renderPiEd();break;}
-    case 'pi-repeat':{const n=piTarget();if(!n)break;piPull();n.repeat=!n.repeat;if(!piEd.isNew)piSave(n);renderPiEd();toast(n.repeat?'🔁 다음 달부터 매달 자동으로 붙어요':'매달 반복을 껐어요');break;}
+    case 'pi-repeat':{const n=piTarget();if(!n)break;piPull();n.repeat=!n.repeat;if(!piEd.isNew)piSave(n);renderPiEd();toast(n.repeat?'다음 달부터 매달 자동으로 붙어요':'매달 반복을 껐어요');break;}
     case 'pi-react':{const n=piTarget();if(!n)break;piPull();n.reacts=n.reacts||{};const r=role();n.reacts[r]=n.reacts[r]===t.dataset.v?'':t.dataset.v;piSave(n);renderPiEd();break;}
     case 'pi-tear':{const n=piTarget();if(!n)break;piCommit();piTear(n);piEd=null;piClose(false);break;}
     case 'pi-del':{const n=piTarget();if(!n||!confirm('이 포스트잇을 지울까요?'))break;if(n.srv)piSrvDelete(n);else{const mk=boardKey();S.board[mk]=(S.board[mk]||[]).filter(x=>x.id!==n.id);}save();piEd=null;piClose(false);break;}
-    case 'pi-save':afterCompose('#piText,#piTitle,#piLine',()=>{if(piCommit()){const isNew=piEd&&piEd.isNew;piEd=null;piClose(false);if(isNew)toast('📌 붙였어요');}});break;
+    case 'pi-save':afterCompose('#piText,#piTitle,#piLine',()=>{if(piCommit()){const isNew=piEd&&piEd.isNew;piEd=null;piClose(false);if(isNew)toast('붙였어요');}});break;
     case 'pi-past':openPiPast();break;
     case 'pi-restore':{const n=piFind(t.dataset.id);if(n){n.torn=false;piSave(n);}closePop();openBoard();break;}
     case 'pi-purge':{if(!confirm('완전히 지울까요?'))break;const n=piFind(t.dataset.id);if(n&&n.srv)piSrvDelete(n);else{const mk=boardKey();S.board[mk]=(S.board[mk]||[]).filter(x=>x.id!==t.dataset.id);}save();openPiPast();break;}
@@ -177,7 +177,7 @@ document.addEventListener('click',e=>{
     case 'fam-day':{const k=t.dataset.k,d=parse(k);tab='cal';setCur(d.getFullYear(),d.getMonth());render();openDay(k);break;}
     case 'fam-add':{const n=(S.family||[]).length;famDraft={id:uid(),name:'',color:FAM_COL[n%6],kind:'office',days:[1,2,3,4,5],start:'09:00',end:'18:00',holOff:true,vac:[],team:S.myTeam};pageBack=pageMode==='famset'?openFamSetPage:null;openFamEdit();break;}
     case 'fam-mancal':{manId=t.dataset.id;const n=new Date();vcY=n.getFullYear();vcM=n.getMonth();renderManCalPage();break;}
-    case 'man-ov':{const m=manMember();if(!m)break;const k=t.dataset.k,v=t.dataset.v;if(v)manSetOv(m,k,v);else if(m.ov){delete m.ov[k];if(!Object.keys(m.ov).length)delete m.ov;}save();renderManCalPage();openManDay(k);break;}
+    case 'man-ov':{const m=manMember();if(!m)break;const k=t.dataset.k,v=t.dataset.v;if(v)manSetOv(m,k,v);else if(m.ov){delete m.ov[k];if(!Object.keys(m.ov).length)delete m.ov;}const c0=cellSnap(k);save();renderManCalPage();openManDay(k);cellPop(c0);break;}
     case 'man-fold':{manFold=!manFoldOpen();const sec=secOf(t);if(sec){const o=manFold;shMorph(sec,o,()=>sec.classList.toggle('open',o));}else if(manDayK)openManDay(manDayK);break;}   // v0.198 내 날짜 창처럼 알약이 카드로 커짐
     case 'man-wx':{const m=manMember();if(m)famWxPop(m,t.dataset.k);break;}
     case 'man-paint':{const m=manMember();if(!m)break;manPaint={v:m.kind==='shift'?restKey():famRestType(famEra(m,manDayK?parse(manDayK):new Date())).k};closeSheet();renderManCalPage();break;}
@@ -304,7 +304,9 @@ document.addEventListener('click',e=>{
     case 'feed-tab':feedTab=t.dataset.v;openFeed();break;
     case 'coach-again':S.hints=S.hints||{};['tcal','twx','tfam'].forEach(x=>delete S.hints[x]);save();pageBack=null;closePage();tab='cal';render();coachSoon();break;
     case 'feed-go':{const k=t.dataset.k;if(!okDate(k))break;const d=parse(k);tab='cal';setCur(d.getFullYear(),d.getMonth());render();openDay(k);break;}
-    case 'feed-allread':markSeen(()=>true);render();openFeed();break;
+    case 'feed-allread':{const sh=$('#sheet'),q=x=>sh.querySelector(x),a0=rowSnap(q('.sh-head'),'.rdall'),b0=rowSnap(q('.fdt'),'button'),nw=RMq()?[]:[...sh.querySelectorAll('.ev.new')].map(x=>x.dataset.id);markSeen(()=>true);render();openFeed();
+      rowPlay(q('.sh-head'),'.rdall',a0);rowPlay(q('.fdt'),'button',b0);
+      sh.querySelectorAll('.ev').forEach(x=>{if(!nw.includes(x.dataset.id))return;const g=document.createElement('i');g.className='evgh';const d=document.createElement('i');d.className='nd ndgh';x.append(g,d);g.animate([{opacity:1},{opacity:0}],{duration:360,easing:'ease',fill:'forwards'}).onfinish=()=>g.remove();d.animate([{transform:'none'},{transform:'scale(0)'}],{duration:260,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}).onfinish=()=>d.remove();});break;}
     case 'feed-open':{
       if(e.target.closest('button'))break;
       const ev=S.events.find(x=>x.id===t.dataset.id);if(!ev)break;
@@ -327,7 +329,7 @@ document.addEventListener('click',e=>{
       secs.forEach(e=>{if(e!==me)e.classList.toggle('open',shiftOpen);});
       if(me)shMorph(me,shiftOpen,()=>me.classList.toggle('open',shiftOpen));
       break;}
-    case 'resetshift':delete S.overrides[sheetKey];save();openDay(sheetKey);render();break;
+    case 'resetshift':{const c0=cellSnap(sheetKey);delete S.overrides[sheetKey];save();openDay(sheetKey);render();cellPop(c0);break;}
 
     /* 날짜 메모 */
     case 'memo-tab':memoTab=t.dataset.v;openDay(sheetKey);break;
@@ -485,7 +487,7 @@ document.addEventListener('click',e=>{
       });
       pushEvent('guest','apply',r0.date,`↩️ ${many?dateRangeText(its.map(x=>x.date)):md(r0.date)} 근무 변경이 취소됐어요`);
       save();render();reopen();toast('적용을 취소했어요 · 다시 답해 주세요');break;}
-    case 'view-requests':openRequests();break;
+    case 'view-requests':sheetSwap(1,openRequests);break;
 
     /* 월 메모 */
     /* D-day */
@@ -510,10 +512,10 @@ document.addEventListener('click',e=>{
     case 'day-go':goDay(t.dataset.k);break;
     case 'type-preset':{
       const k=t.dataset.k;
-      if(!S.types.some(x=>x.k===k))S.types.push({k,name:t.dataset.name,color:t.dataset.rest==='1'?'':nextPastel(),rest:t.dataset.rest==='1'});
+      if(!S.types.some(x=>x.k===k))S.types.push({k,name:t.dataset.name,color:t.dataset.rest==='1'?'':t.dataset.c||nextPastel(),rest:t.dataset.rest==='1'});
       if(typeReturn==='day'&&sheetKey)applyShift(k);else{save();afterType();}
       break;}
-    case 'type-new':typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};openTypeEdit();break;
+    case 'type-new':typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};sheetSwap(1,openTypeEdit);break;
     case 'type-new-page':typeReturn='page';typeDraft={isNew:true,k:'',name:'',color:nextPastel(),rest:false};openTypeEdit();break;
     case 'type-edit-page':{typeReturn='page';const x=typeOf(t.dataset.s);typeDraft=typeDraftOf(x);openTypeEdit();break;}
     case 'type-color':if(typeDraft){typeDraft.color=t.dataset.c;openTypeEdit();}break;
@@ -567,7 +569,7 @@ document.addEventListener('click',e=>{
       if(n&&item.once){const dk=fmt(n.at);let hit=null;
         S.alarms.forEach(o=>{if(hit||o.id===item.id||!o.on||o.once)return;const f=buildSchedule(60,[Object.assign({},o,{skipAt:0})]).find(x=>fmt(x.at)===dk);if(f&&f.at.getTime()!==o.skipAt)hit={o,at:f.at.getTime()};});
         if(hit)setTimeout(()=>openPop(`<div class="mh">${n.at.getMonth()+1}/${n.at.getDate()} 알람<b>그날 ${esc(t12(hit.o.time))} ${esc(hit.o.label||'알람')}도 울려요.<br>그날만 건너뛸까요?</b></div>
-          <button class="mi" data-act="askip-day" data-id="${hit.o.id}" data-at="${hit.at}" style="justify-content:center;font-weight:800">⏭ 그날만 건너뛰기</button>
+          <button class="mi" data-act="askip-day" data-id="${hit.o.id}" data-at="${hit.at}" style="justify-content:center;font-weight:800">그날만 건너뛰기</button>
           <button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">둘 다 울리기</button>`),250);}
       break;}
     case 'askip-day':{const f=S.alarms.find(x=>x.id===t.dataset.id);closePop();if(!f)break;f.skipAt=+t.dataset.at||0;save();render();toast('그날만 건너뛰어요 · 다음부턴 그대로 울려요');break;}
@@ -1056,7 +1058,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='vcmsg'){vcSel.msg=t.value;}
   else if(t.id==='rpm'&&replyDraft){replyDraft.text=t.value;}
   else if(t.id==='al'&&draft){draft.label=t.value;}
-  else if(t.id==='mdText'){const sv=$('#page .pg-h .ok');if(sv){const off=!t.value.trim();if(sv.classList.contains('off')&&!off&&sv.animate)sv.animate([{transform:'scale(.9)'},{transform:'scale(1.08)',offset:.6},{transform:'none'}],{duration:380,easing:'cubic-bezier(.3,.7,.4,1)'});sv.classList.toggle('off',off);}const r=$('#mdLinks');if(r)r.innerHTML=hasLink(t.value)?linkParts(t.value).filter(x=>x.u).map(x=>`<a class="lnk" data-act="lnk" data-u="${esc(linkUrl(x.u))}">🔗 링크</a>`).join(' '):'';}
+  else if(t.id==='mdText'){const sv=$('#page .pg-h .ok');if(sv){const off=!t.value.trim();if(sv.classList.contains('off')&&!off&&sv.animate)sv.animate([{transform:'scale(.9)'},{transform:'scale(1.08)',offset:.6},{transform:'none'}],{duration:380,easing:'cubic-bezier(.3,.7,.4,1)'});sv.classList.toggle('off',off);}const r=$('#mdLinks');if(r)r.innerHTML=hasLink(t.value)?linkParts(t.value).filter(x=>x.u).map(x=>`<a class="lnk" data-act="lnk" data-u="${esc(linkUrl(x.u))}">링크</a>`).join(' '):'';}
   else if(t.id==='aVol'&&draft){draft.vol=Number(t.value);const s=t.parentElement.querySelector('small');if(s)s.textContent=`알람 볼륨 기준 ${draft.vol}%`;}
   else if(t.id==='chName'){chDraft.name=t.value;}
   else if(t.id==='crpZoom'&&crp){crp.z=+t.value;cropDraw();}

@@ -452,6 +452,11 @@ function openColleaguePage(){
 }
 const teamRefresh=()=>{if(pageMode==='colleague')openColleaguePage();else openPatternPage();};
 function openPatternPage(){
+  const pb0=document.querySelector('#page .patbar:not(.out)');patPageDraw();
+  try{const pb1=document.querySelector('#page .patbar:not(.out)');   // v0.255 "언제부터 바꿀까요?" 판: 다시 그릴 때는 그대로 있고 · 닫히면 아래로 스르르
+    if(pb0&&pb1)pb1.style.animation='none';else if(pb0&&!RMq()&&pageMode==='pattern'){pb0.classList.add('out');pb0.inert=true;pb0.querySelectorAll('[data-act]').forEach(e=>e.removeAttribute('data-act'));document.querySelector('#page').appendChild(pb0);const x=pb0.animate([{transform:'none'},{transform:'translateY(100%)'}],{duration:280,easing:'cubic-bezier(.4,0,.8,.4)',fill:'forwards'});x.onfinish=x.oncancel=()=>pb0.remove();}}catch(e){}
+}
+function patPageDraw(){
   // v0.145 새 모양: 위 칸(근무 이름 · 반복 · 오늘 칸 · 패턴 칸) · 근무 종류 · 패턴 설정 · 조별 근무 · 기타 · 설명 줄 없음
   const resetRow=npRow('eraser','직접 바꾼 날 되돌리기',npVal(''),{tap:1,act:'pat-reset'});
   const persRow=npRow('user','개인 캘린더로 쓰기',npVal(''),{tap:1,act:'personal-on'});
@@ -616,10 +621,8 @@ function openCompPage(){
       <div class="pg-sec" style="padding:14px 16px">
         <div class="npseg"><button class="${memo?'':'on'}" data-act="ch-kind" data-v="off">휴무로 표시</button><button class="${memo?'on':''}" data-act="ch-kind" data-v="memo">메모만</button></div>
         <div class="row" style="margin-top:10px"><button class="chi" data-act="ch-ico" aria-label="아이콘">${ico(d.emoji||(memo?'🎂':'🏢'))}</button><input type="text" id="chName" placeholder="${memo?'이름 (예: 결혼기념일)':'이름 (예: 창립기념일)'}" value="${esc(d.name)}" maxlength="20" style="flex:1"></div>
-        <div class="prow" style="padding:10px 0 0;min-height:0;border:0"><div class="pl2">날짜</div>${tpick('chDate',d.date,'','date')}</div>
-        <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="chYearly" ${d.yearly?'checked':''}> 매년 반복</label>
-        <div class="prow" style="padding:8px 0 0;min-height:0;border:0"><div class="pl2">알림</div><button class="tbtn" data-act="rem-open" data-id="__draft"><span>${d.rem.length?`${remShort(d)} · ${remAtLabel(d.remAt)}`:'안 받음'}</span></button></div>
-        <button class="btn" style="width:100%;margin-top:12px" data-act="comp-add">추가</button>
+        <div class="chrows">${npRow('calendar','날짜',tpick('chDate',d.date,'','date'))}${npRow('repeat','매년 반복',`<label class="sw"><input type="checkbox" id="chYearly" ${d.yearly?'checked':''}><i></i></label>`)}${npRow('bell','알림',`<button class="tbtn" data-act="rem-open" data-id="__draft"><span>${d.rem.length?`${remShort(d)} · ${remAtLabel(d.remAt)}`:'안 받음'}</span></button>`)}</div>
+        <button class="btn" style="width:100%;margin-top:6px" data-act="comp-add">추가</button>
       </div>`:`<div class="npbtn"${list.length?'':' style="padding-top:0"'}><button class="btn" data-act="comp-open">휴무일 · 기념일 추가</button></div>`}
       <div class="pg-sec"${chOpen?' style="margin-top:12px"':''}>
         ${npRow('building','휴무일 출근은 휴일 근무로',`<label class="sw"><input type="checkbox" id="compHolAsHoliday" ${S.compHolAsHoliday?'checked':''}><i></i></label>`)}

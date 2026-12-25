@@ -40,7 +40,7 @@ const pat=async p=>(await st(p)).pattern.join('');
   T('미리보기는 7칸',await p.$$eval('#pgrid .pc',e=>e.length)===7);
   await act(p,'pat-reset');T('정하기 전엔 다른 줄 막음',!await p.$('#pop.open'));
   await act(p,'page-close');T('나가면 버릴지 물음',/버릴까요/.test(await p.textContent('#pop')));await act(p,'pop-close');
-  await act(p,'padd');await p.waitForTimeout(100);T('다시 더하면(휴) 원래와 같아져 줄이 사라짐',!await p.$('.patbar'));
+  await act(p,'padd');await p.waitForTimeout(450);T('다시 더하면(휴) 원래와 같아져 줄이 사라짐',!await p.$('.patbar'));
   await act(p,'pdel');await p.waitForTimeout(300);await act(p,'pd-drop');T('취소하면 8칸',await p.$$eval('#pgrid .pc',e=>e.length)===8&&await pat(p)===old);
   await act(p,'pcell','[data-i="0"]');await act(p,'pset','[data-s="야"]');T('칸 근무 바꾸기도 미리보기',await pat(p)===old&&!!await p.$('.patbar'));
   await act(p,'pd-today');let z=await st(p);

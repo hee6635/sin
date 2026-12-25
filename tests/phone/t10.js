@@ -18,7 +18,7 @@ T_('v0.97 근무 띠 없앰: 예전 데이터도 띠 숨김',await p.evaluate(()
 // ===== 화면 모드
 await p.click('#nav [data-tab="set"]');await p.waitForTimeout(300);await p.click('[data-act="more-look"]');await p.waitForTimeout(300);
 const chips=await p.$$eval('[data-act="thememode"]',a=>a.map(x=>x.textContent+(x.classList.contains('on')?'*':'')));
-T_('설정 › 앱: 화면 모드 라이트/다크/시스템(시스템 선택됨)',chips.join('|')==='라이트|다크|시스템*',chips.join('|'));
+T_('설정 › 앱: 화면 모드 밝게/어둡게/폰 설정(폰 설정 선택됨)',chips.join('|')==='밝게|어둡게|폰 설정*',chips.join('|'));
 await p.click('[data-act="thememode"][data-v="dark"]');await p.waitForTimeout(300);
 T_('다크: html[data-theme=dark] · 앱 브릿지에 알림',(await p.evaluate(()=>document.documentElement.getAttribute('data-theme')))==='dark'&&(await p.evaluate(()=>window.__theme))==='dark');
 const bg=await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
