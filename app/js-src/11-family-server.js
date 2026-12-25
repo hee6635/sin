@@ -622,15 +622,18 @@ async function admLoad(){
 function admFind(){
   const q=String(adm.q||'').trim();if(!q||!adm.codes)return [];
   const qc=q.toUpperCase().replace(/[^0-9A-Z]/g,'');
-  return adm.codes.filter(c=>(qc.length>=3&&c.code.replace('-','').includes(qc))||String(c.name||'').includes(q)).slice(0,30);
+  return adm.codes.filter(c=>(qc.length>=3&&c.code.replace('-','').includes(qc))||String(c.name||'').includes(q)||admNk(c.uid).includes(q)).slice(0,30);
 }
 function admRowHtml(c){
   const fam=adm.codes.filter(x=>x.hid&&x.hid===c.hid&&x.uid!==c.uid).map(x=>x.name||'?');
-  return `<div class="prow tap" data-act="adm-pick" data-c="${esc(c.code)}"><div class="pl2">${esc(c.name||'?')} · ${esc(c.code)}<small class="keep">${[fam.length?esc(fam.join(' · ')):'가족 없음',admDay(c.at)].filter(Boolean).join(' · ')}</small></div></div>`;
+  return `<div class="prow tap" data-act="adm-pick" data-c="${esc(c.code)}"><div class="pl2">${admNm(c)} · ${esc(c.code)}<small class="keep">${[fam.length?esc(fam.join(' · ')):'가족 없음',admDay(c.at)].filter(Boolean).join(' · ')}</small></div></div>`;
 }
 // v0.229 관리자: 준 사람 목록(무료 건수 · 무제한 · 광고 없음) · 눌러서 주기/빼기 · 스위치
 const admTags=g=>[g.n?`+${g.n}건`:'',g.vip?'무제한':'',g.noAds?'광고 없음':''].filter(Boolean).join(' · ');
 const admCur=()=>adm.sel&&(adm.given||[]).find(g=>g.uid===adm.sel.uid)||{n:0,vip:false,noAds:false};
+// v0.257 받는 사람 별명: 관리자가 직접 적음 · 이 폰에만 저장 (그 사람에게도 서버에도 안 감)
+const admNk=u=>(S.admNick&&S.admNick[u])||'',admNm=x=>{const n=admNk(x.uid||x.to);return n?`${esc(n)} <span class="admrn">${esc(x.name||'?')}</span>`:esc(x.name||'?');};
+function admNickSet(u,v){v=cutTxt(String(v||'').trim(),12);S.admNick=S.admNick||{};if(v)S.admNick[u]=v;else delete S.admNick[u];}
 function openAdmPage(){
   if(!adm)adm={q:'',sel:null,codes:null,log:null,given:null,busy:false};
   pageBack=openInfoPage;
@@ -639,16 +642,17 @@ function openAdmPage(){
   const sw=(id,on)=>`<label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''}><i></i></label>`;
   openPage(`${pageHead('관리자')}<div class="pg-b np">
     ${adm.sel?`<div class="pg-cap">고른 사람</div>
-    <div class="pg-sec"><div class="prow"><div class="pl2">${all?'모두에게':`${esc(adm.sel.name||'?')} · ${esc(adm.sel.code||'')}`}<small class="keep">${admTags(cur)||'받은 것 없음'}</small></div><button class="xbtn" data-act="adm-clear" aria-label="다시 고르기">✕</button></div>
+    <div class="pg-sec"><div class="prow"><div class="pl2">${all?'모두에게':`${esc(adm.sel.name||'?')} · ${esc(adm.sel.code||'')}`}<small class="keep">${admTags(cur)||'받은 것 없음'}</small></div><button class="xbtn" data-act="adm-clear" aria-label="다시 고르기">${npi('x',18)}</button></div>
+      ${all?'':`<div class="prow"><div class="pl2">별명</div><input type="text" id="admNick" class="inl" maxlength="12" placeholder="나만 보여요" value="${esc(admNk(adm.sel.uid))}" autocomplete="off" enterkeyhint="done"></div>`}
       <div class="prow"><input type="number" id="admN" class="inl" inputmode="numeric" min="1" max="10000" placeholder="건수" style="flex:1;text-align:left"><button class="tbtn" data-act="adm-sub" style="margin-left:8px">빼기</button><button class="btn" data-act="adm-give" style="margin-left:8px">주기</button></div>
       ${all?'':`<div class="prow"><div class="pl2">무제한</div>${sw('admVip',cur.vip)}</div><div class="prow"><div class="pl2">광고 없음</div>${sw('admNoAds',cur.noAds||cur.vip)}</div>`}
     </div>`:`<div class="pg-cap">받는 사람 찾기</div>
     <div class="pg-sec"><div class="prow"><input type="text" id="admQ" class="inl" style="flex:1;text-align:left" placeholder="번호 또는 이름" value="${esc(adm.q)}" enterkeyhint="search"><button class="tbtn" data-act="adm-find">찾기</button></div>${adm.codes===null?'':res.map(admRowHtml).join('')||(adm.q?'<div class="prow"><div class="pl2">찾은 게 없어요</div></div>':'')}
       <div class="prow tap" data-act="adm-all"><div class="pl2">모두에게${allG&&allG.n?`<small class="keep">+${allG.n}건</small>`:''}</div><span class="muted">›</span></div></div>
     <div class="pg-cap">준 사람 <span class="cnt2">${given.length}</span></div>
-    <div class="pg-sec">${adm.given===null?'<div class="prow"><div class="pl2">불러오는 중…</div></div>':given.length?given.map(g=>`<div class="prow tap" data-act="adm-who" data-u="${esc(g.uid)}"><div class="pl2">${esc(g.name||'?')}${g.code?` · ${esc(g.code)}`:''}<small class="keep">${admTags(g)}</small></div><span class="muted">›</span></div>`).join(''):'<div class="prow"><div class="pl2">아직 없어요</div></div>'}</div>`}
+    <div class="pg-sec">${adm.given===null?'<div class="prow"><div class="pl2">불러오는 중…</div></div>':given.length?given.map(g=>`<div class="prow tap" data-act="adm-who" data-u="${esc(g.uid)}"><div class="pl2">${admNm(g)}${g.code?` · ${esc(g.code)}`:''}<small class="keep">${admTags(g)}</small></div><span class="muted">›</span></div>`).join(''):'<div class="prow"><div class="pl2">아직 없어요</div></div>'}</div>`}
     <div class="pg-cap">최근 기록</div>
-    <div class="pg-sec">${adm.log===null?'<div class="prow"><div class="pl2">불러오는 중…</div></div>':adm.log.length?adm.log.map(l=>`<div class="prow"><div class="pl2">${l.what?esc(l.what):`${+l.n>0?'+':''}${+l.n||0}건`} · ${l.to==='_all'?'모두':`${esc(l.name||'?')} · ${esc(l.code||'')}`}</div><div class="pv npv">${admDay(l.at)}</div></div>`).join(''):'<div class="prow"><div class="pl2">아직 기록이 없어요</div></div>'}</div>
+    <div class="pg-sec">${adm.log===null?'<div class="prow"><div class="pl2">불러오는 중…</div></div>':adm.log.length?adm.log.map(l=>`<div class="prow"><div class="pl2">${l.what?esc(l.what):`${+l.n>0?'+':''}${+l.n||0}건`} · ${l.to==='_all'?'모두':`${admNk(l.to)?esc(admNk(l.to)):esc(l.name||'?')} · ${esc(l.code||'')}`}</div><div class="pv npv">${admDay(l.at)}</div></div>`).join(''):'<div class="prow"><div class="pl2">아직 기록이 없어요</div></div>'}</div>
   </div>`,'adm');
   if(adm.codes===null&&!adm.busy){adm.busy=true;admLoad().then(()=>{adm.busy=false;if(pageMode==='adm')openAdmPage();}).catch(e=>{adm.busy=false;adm.log=[];adm.given=[];toast(famErr(e));if(pageMode==='adm')openAdmPage();});}
 }
@@ -864,7 +868,7 @@ function vsSet(k,on){
 function vcSelBar(p){
   if(!vcSel.on)return '';
   const types=(p.sch.types||[]).slice(0,5),n=vcSel.dates.size;
-  return `<div class="vsbar">
+  return `<div class="vsbar vsrq">
     <div class="seg">${types.map(x=>`<button class="${vcSel.want===x.k?'on':''}" data-act="vc-ms-want" data-s="${esc(x.k)}">${schBadge(p.sch,x.k,'sm')}${esc(x.name)}</button>`).join('')}</div>
     <input id="vcmsg" maxlength="60" placeholder="메시지 (선택)" value="${esc(vcSel.msg||'')}">
     <div class="vs-mvrow"><button class="vs-mv" data-act="vc-prev">‹ ${(vcM+11)%12+1}월</button><span class="vs-n" id="vsN">${vsText()}</span><button class="vs-mv" data-act="vc-next">${(vcM+1)%12+1}월 ›</button></div>
@@ -886,7 +890,7 @@ function renderFamCalPage(){   // 가족 탭에서 이름을 누르면 (내 달�
   const p=vcEnsure();if(!p){closePage();return;}
   const tdr0=pageMode==='famcal'?rowSnap($('#page .vcn-r'),'button'):null;
   openPage(`${vcNavHtml(p.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
-    ${vcTools()}<div class="vcbox">${vcTrack(()=>vcGrid(p),`vcsl ${vcSel.on?'sel':''}`)}</div>${vcSelBar(p)}</div>`,'famcal');rowPlay($('#page .vcn-r'),'button',tdr0);
+    ${vcTools()}<div class="vcbox${vcSel.on?' sl':''}">${vcTrack(()=>vcGrid(p),`vcsl ${vcSel.on?'sel':''}`)}</div>${vcSelBar(p)}</div>`,'famcal');rowPlay($('#page .vcn-r'),'button',tdr0);
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
 var rqD={k:'',u:'',want:''};

@@ -15,7 +15,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
   await p.evaluate(()=>{__wx.admTest([{code:'ABC-DEF',uid:'u1',name:'아내',hid:'h9'},{code:'GHJ-KLM',uid:'u2',name:'남편',hid:'h9'},{code:'NPQ-RST',uid:'u3',name:'남편',hid:'h7'}],[{to:'u1',name:'아내',code:'ABC-DEF',n:5},{to:'_all',n:3}]);__wx.openAdmPage();});
   await p.waitForTimeout(300);
   let t=await p.evaluate(()=>document.querySelector('#page').innerText);
-  T('관리자 화면: 받는 사람 · 모두에게 · 건수 · 최근 기록',/받는 사람/.test(t)&&/모두에게/.test(t)&&/건수/.test(t)&&/\+5 · 아내 · ABC-DEF/.test(t)&&/\+3 · 모두/.test(t),t);
+  T('관리자 화면: 받는 사람 · 모두에게 · 건수 · 최근 기록',/받는 사람/.test(t)&&/모두에게/.test(t)&&/\+5건 · 아내 · ABC-DEF/.test(t)&&/\+3건 · 모두/.test(t),t);
   await p.fill('#admQ','남편');await p.click('[data-act="adm-find"]');await p.waitForTimeout(200);
   const rows=await p.evaluate(()=>[...document.querySelectorAll('[data-act="adm-pick"]')].map(x=>x.innerText.replace(/\n/g,' / ')));
   T('이름으로 찾기: 남편 2명 · 같은 가족방 사람 보임',rows.length===2&&rows.some(r=>/아내/.test(r)),JSON.stringify(rows));

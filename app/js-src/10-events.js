@@ -1056,6 +1056,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='tdK'&&typeDraft){typeDraft.k=kCut(t.value);if(t.value.trim()!==typeDraft.k)t.value=typeDraft.k;if(typeSp())typePicSync();else typePrevSync(false);const w0=document.querySelector('.pal .sw0');if(w0)w0.textContent=typeDraft.k||'휴';}   // 흰 바탕(색 없음) 칸에도 내가 쓴 글자
   else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;if(typeSp())typePicSync();}   // 이름과 맞는 그림이 바로 바뀜
   else if(t.dataset&&t.dataset.obn&&ob){const v=kCut(t.value);if(t.dataset.obn==='r')ob.rk=v;else ob.wk[+t.dataset.obn.slice(1)]=v;}
+  else if(t.id==='admNick'){if(adm&&adm.sel){admNickSet(adm.sel.uid,t.value);save();}}
   else if(t.id==='typeSearch'){filterTypePick(t.value);}
   else if(t.id==='rqm'){reqDraft.msg=t.value;}
   else if(t.id==='vcmsg'){vcSel.msg=t.value;}
@@ -1078,7 +1079,8 @@ document.addEventListener('keydown',e=>{
   else if(e.target.id==='piLine'){e.preventDefault();piAddLine();}
   else if(e.target.id==='wlRen'){e.preventDefault();wlCommitInputs();if(wlEd)renderWl(false);}
   else if(e.target.id==='wlNm'){e.preventDefault();const b=document.querySelector('[data-act="wl-nmok"]');if(b)b.click();}
-  else if(e.target.id==='wlsName'){e.preventDefault();e.target.blur();}
+  else if(e.target.id==='wlsName'||e.target.id==='admNick'){e.preventDefault();e.target.blur();}
+  else if(e.target.id==='admQ'){e.preventDefault();const b=document.querySelector('[data-act="adm-find"]');if(b)b.click();}
   else if(e.target.id==='srchQ'){e.preventDefault();e.target.blur();if(srchRun(srch.q,srch.kind).length)srchRecentAdd(srch.q);}
 });
 /* 입력칸을 누르면 키보드 위로 보이게 (시트·페이지 안에서만 스크롤, 화면 전체는 움직이지 않음) */

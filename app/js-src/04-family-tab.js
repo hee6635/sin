@@ -408,7 +408,7 @@ function manBadge(m,d,dot,cls){
   return ftBadge(famTypeAt(m,d),cls,dot);
 }
 function manCellBg(m,d){
-  if(m.kind==='shift'){const sh=famShift(m,d),c=tColors(typeOf(sh));return c&&!isRest(sh)?c.bg:'';}
+  if(m.kind==='shift'){const sh=famShift(m,d),c=tColors(typeOf(sh));return c?c.bg:'';}   /* v0.257 쉬는 근무도 색을 정했으면 칸 채우기 (내 달력과 같게) */
   const t=famTypeAt(m,d);return t.rest?'':(okHex(t.color)?t.color:'#a3d4b5');
 }
 // 가족 달력 스티커판 (v0.113): 달력마다 따로 · 개수 제한 없음. 예전에 내 스티커를 빌려 붙인 건 normalize 가 옮겨 둠
@@ -444,7 +444,7 @@ function renderManCalPage(){
   const m=manMember();if(!m){closePage();return;}
   const tdr0=pageMode==='mancal'?rowSnap($('#page .vcn-r'),'button'):null;
   openPage(`${vcNavHtml(m.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
-    <div class="vcbox">${vcTrack(()=>manGrid(m),`vcsl ${manPaint?'sel':''}`)}</div>
+    <div class="vcbox${manPaint?' sl':''}">${vcTrack(()=>manGrid(m),`vcsl ${manPaint?'sel':''}`)}</div>
     ${manPaint?manBar(m):''}</div>`,'mancal');rowPlay($('#page .vcn-r'),'button',tdr0);
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
@@ -479,15 +479,15 @@ const dayHead=(k,act,sub,pill)=>{const d=parse(k),hol=holName(k)||(act==='day-go
   return `<div class="fhd"><button class="fgr" data-act="close" aria-label="달력 펼치기"></button><div class="dft"${dsTgo(k,act)}><div><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b>${dsTdy(k)}</div>${s?`<small>${s}</small>`:''}</div>${pill||''}</div>`;};
 function manDayHtml(k){
   const m=manMember();if(!m)return '';
-  const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=manNotes(m,k),cur=(m.ov&&m.ov[k])||manBase(m,d),defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
+  const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=manNotes(m,k),base=manBase(m,d),cur=(m.ov&&m.ov[k])||base,ov=cur!==base,defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
   const pill=`<button class="sh-pill" data-act="man-fold" aria-label="${m.kind==='shift'?'근무':'일정'} 접기 · 펼치기">${manChipIco(m,cur,d,'sm')}${esc((manChoices(m,d).find(c=>c[0]===cur)||[,,manLabel(m,d)])[2])}${SHC}</button>`;
   return `${dayHead(k,'man-go',[],pill)}
     <div class="dsbody">
-    <div class="sec shsec ${manFoldOpen()?'open':''}"><div class="sh-body"><div class="sh-card"><div class="tchips ${tgc(manChoices(m,d).length)}">${manChoices(m,d).map(c=>`<button class="tchip ${cur===c[0]?'on':''}" data-act="man-ov" data-k="${k}" data-v="${esc(c[0])}"${famUsesTypes(m)?` data-hold="mtype" data-hk="${esc(c[0])}" data-hd="${k}"`:''}>${manChipIco(m,c[0],d)}<small>${esc(c[2])}</small></button>`).join('')}</div>
-        <button class="paint-btn" data-act="man-paint">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>${famUsesTypes(m)?`<button class="paint-btn" data-act="man-pat" style="margin-top:8px">${npi('settings',18)}<b>일정 패턴</b><i>›</i></button>`:''}</div></div></div>
+    <div class="sec shsec ${manFoldOpen()?'open':''}"><div class="sh-body"><div class="sh-card"><div class="tchips ${tgc(manChoices(m,d).length)}">${manChoices(m,d).map(c=>`<button class="tchip ${cur===c[0]?'on':''}" data-act="man-ov" data-k="${k}" data-v="${esc(c[0])}"${famUsesTypes(m)?` data-hold="mtype" data-hk="${esc(c[0])}" data-hd="${k}"`:''}>${manChipIco(m,c[0],d)}<small>${esc(c[2])}</small>${ov&&c[0]===base?'<i class="orig">원래</i>':''}</button>`).join('')}</div>
+        <div class="ubrow${ov?' on':''}"><button class="paint-btn" data-act="man-paint">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>${ov?`<button class="paint-btn ub" data-act="man-ov" data-k="${k}" data-v="" aria-label="원래대로 되돌리기">${npi('rotate-ccw',17)}<b>되돌리기</b></button>`:''}</div>${famUsesTypes(m)?`<button class="paint-btn" data-act="man-pat" style="margin-top:8px">${npi('settings',18)}<b>일정 패턴</b><i>›</i></button>`:''}</div></div></div>
     ${famDayWxHtml(m,k)}
     <div class="sec mansec"><div class="sec-t">스티커<button class="mdet2" data-act="mstk-page">설정</button></div>
-    <div class="sgrid sg5 mstk">${defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).map(x=>{const n=on.filter(y=>y===x.id).length,N=Math.max(1,x.times||1),pl=manPlanned(m,x,k),cls=n>=N?'on':n>0?'on half':'todo';return `<button class="${cls}" data-act="man-stk" data-k="${k}" data-id="${esc(x.id)}" data-hold="mstk" data-hid="${esc(x.id)}"><span class="si">${ico(x.emoji)}${N>1&&(n||pl)?`<em class="cnt">${n}/${N}</em>`:''}</span><small>${x.act&&(pl||n)?esc(t12(x.act.s,true)):esc(x.name||'')}</small></button>`;}).join('')}<button class="emp" data-act="man-stk-pick" data-k="${k}"><span class="si">＋</span><small>붙이기</small></button></div>
+    <div class="sgrid sg5 mstk">${defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).map(x=>{const n=on.filter(y=>y===x.id).length,N=Math.max(1,x.times||1),pl=manPlanned(m,x,k),cls=n>=N?'on':n>0?'on half':'todo';return `<button class="${cls}" data-act="man-stk" data-k="${k}" data-id="${esc(x.id)}" data-hold="mstk" data-hid="${esc(x.id)}"><span class="si">${ico(x.emoji)}${N>1&&(n||pl)?`<em class="cnt">${n}/${N}</em>`:''}</span><small>${x.act&&(pl||n)?esc(t12(x.act.s,true)):esc(x.name||'')}</small></button>`;}).join('')}<button class="emp" data-act="man-stk-pick" data-k="${k}"><span class="si">${npi('plus',20)}</span><small>붙이기</small></button></div>
     </div>
     <div class="sec memsec"><div class="sec-t">메모</div>${note.map((x,i)=>i===manNoteI?`<div class="mcard my medit"><div class="medbox"><div class="merow"><input type="text" id="manNoteE" class="my medin" maxlength="60" value="${esc(x)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="mn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="mn-del">지우기</a><a data-act="mn-no">취소</a></div></div></div>`:`<div class="mcard my" data-act="mn-tap" data-i="${i}"><div class="mt2"><span class="tx">${esc(x)}</span></div></div>`).join('')}<div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="60" value="" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
     </div>`;

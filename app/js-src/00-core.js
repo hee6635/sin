@@ -422,7 +422,7 @@ function normalize(o){
 
   if(!Array.isArray(s.types))s.types=[];
   s.types=s.types.filter(t=>isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6).map(t=>Object.assign({},t,{k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,20),color:safeColor(t.color,''),rest:!!t.rest}));
-  s.types.forEach(t=>{if(t.pic!==undefined&&!PIC_N[t.pic]&&t.pic!=='-')delete t.pic;if(t.pcol!==undefined&&!okPcol(t.pcol))delete t.pcol;});s.shiftPic=!!(o&&o.shiftPic===true);
+  s.types.forEach(t=>{if(t.pic!==undefined&&!PIC_N[t.pic]&&t.pic!=='-')delete t.pic;if(t.pcol!==undefined&&!okPcol(t.pcol))delete t.pcol;});s.shiftPic=!!(o&&o.shiftPic===true);{const n=o&&isObj(o.admNick)?o.admNick:{};s.admNick={};Object.keys(n).slice(0,300).forEach(k=>{if(typeof n[k]==='string'&&n[k].trim()&&k!=='__proto__')s.admNick[k]=cutTxt(n[k].trim(),12);});}
   if(!s.types.length)s.types=DEFAULT_TYPES();
   BUILTIN.forEach((k,i)=>{if(!s.types.some(t=>t.k===k))s.types.splice(i,0,DEFAULT_TYPES()[i]);});
   if(!Array.isArray(s.teamOffsets)||!s.teamOffsets.length||s.teamOffsets.length>8)s.teamOffsets=[6,4,0,2];

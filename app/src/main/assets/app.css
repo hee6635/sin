@@ -2291,3 +2291,8 @@ html[data-theme="dark"] .bpi{filter:brightness(1.18)}
 .pcrow{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:5px 16px;scrollbar-width:none}.pcrow::-webkit-scrollbar{display:none}
 .pcrow button{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface);transition:box-shadow .2s}.pcrow .bpi{width:22px;height:22px}
 .pcrow button.on{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px var(--fg)}
+.admrn{color:var(--muted);font-weight:500}#admNick{flex:1;text-align:right;min-width:0}
+/* v0.257 가족 달력에서 여러 날 고를 때: 아래 "요청 보내기"가 작은 폰에서 잘리지 않게 · 기간 띠가 반쪽으로 눌리지 않게 (아주 낮은 칸은 띠만) */
+.vcbox.sl{min-height:300px}.vcsl.sel .pill-wrap>*{flex:0 0 auto !important;height:var(--plmax,14px)}
+@container (max-height:74px) or ((min-width:80px) and (max-height:90px)){.vcsl.sel .pvl{color:transparent !important}.vcsl.sel .pvl *{visibility:hidden}}
+@media (min-width:600px){.vsbar.vsrq{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:center}.vsbar.vsrq .seg{margin:0}}   /* 폴드 펼친 화면: 두 줄로 → 달력 칸이 덜 눌림 */

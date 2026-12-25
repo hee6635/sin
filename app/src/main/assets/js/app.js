@@ -422,7 +422,7 @@ function normalize(o){
 
   if(!Array.isArray(s.types))s.types=[];
   s.types=s.types.filter(t=>isObj(t)&&typeof t.k==='string'&&t.k&&t.k.length<=6).map(t=>Object.assign({},t,{k:cutTxt(t.k,6),name:cutTxt(t.name||t.k,20),color:safeColor(t.color,''),rest:!!t.rest}));
-  s.types.forEach(t=>{if(t.pic!==undefined&&!PIC_N[t.pic]&&t.pic!=='-')delete t.pic;if(t.pcol!==undefined&&!okPcol(t.pcol))delete t.pcol;});s.shiftPic=!!(o&&o.shiftPic===true);
+  s.types.forEach(t=>{if(t.pic!==undefined&&!PIC_N[t.pic]&&t.pic!=='-')delete t.pic;if(t.pcol!==undefined&&!okPcol(t.pcol))delete t.pcol;});s.shiftPic=!!(o&&o.shiftPic===true);{const n=o&&isObj(o.admNick)?o.admNick:{};s.admNick={};Object.keys(n).slice(0,300).forEach(k=>{if(typeof n[k]==='string'&&n[k].trim()&&k!=='__proto__')s.admNick[k]=cutTxt(n[k].trim(),12);});}
   if(!s.types.length)s.types=DEFAULT_TYPES();
   BUILTIN.forEach((k,i)=>{if(!s.types.some(t=>t.k===k))s.types.splice(i,0,DEFAULT_TYPES()[i]);});
   if(!Array.isArray(s.teamOffsets)||!s.teamOffsets.length||s.teamOffsets.length>8)s.teamOffsets=[6,4,0,2];
@@ -3688,7 +3688,7 @@ function manBadge(m,d,dot,cls){
   return ftBadge(famTypeAt(m,d),cls,dot);
 }
 function manCellBg(m,d){
-  if(m.kind==='shift'){const sh=famShift(m,d),c=tColors(typeOf(sh));return c&&!isRest(sh)?c.bg:'';}
+  if(m.kind==='shift'){const sh=famShift(m,d),c=tColors(typeOf(sh));return c?c.bg:'';}   /* v0.257 쉬는 근무도 색을 정했으면 칸 채우기 (내 달력과 같게) */
   const t=famTypeAt(m,d);return t.rest?'':(okHex(t.color)?t.color:'#a3d4b5');
 }
 // 가족 달력 스티커판 (v0.113): 달력마다 따로 · 개수 제한 없음. 예전에 내 스티커를 빌려 붙인 건 normalize 가 옮겨 둠
@@ -3724,7 +3724,7 @@ function renderManCalPage(){
   const m=manMember();if(!m){closePage();return;}
   const tdr0=pageMode==='mancal'?rowSnap($('#page .vcn-r'),'button'):null;
   openPage(`${vcNavHtml(m.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
-    <div class="vcbox">${vcTrack(()=>manGrid(m),`vcsl ${manPaint?'sel':''}`)}</div>
+    <div class="vcbox${manPaint?' sl':''}">${vcTrack(()=>manGrid(m),`vcsl ${manPaint?'sel':''}`)}</div>
     ${manPaint?manBar(m):''}</div>`,'mancal');rowPlay($('#page .vcn-r'),'button',tdr0);
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
@@ -3759,15 +3759,15 @@ const dayHead=(k,act,sub,pill)=>{const d=parse(k),hol=holName(k)||(act==='day-go
   return `<div class="fhd"><button class="fgr" data-act="close" aria-label="달력 펼치기"></button><div class="dft"${dsTgo(k,act)}><div><b class="${hol?'hl':''}">${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})</b>${dsTdy(k)}</div>${s?`<small>${s}</small>`:''}</div>${pill||''}</div>`;};
 function manDayHtml(k){
   const m=manMember();if(!m)return '';
-  const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=manNotes(m,k),cur=(m.ov&&m.ov[k])||manBase(m,d),defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
+  const d=parse(k),hol=holName(k),on=(m.stk&&m.stk[k])||[],note=manNotes(m,k),base=manBase(m,d),cur=(m.ov&&m.ov[k])||base,ov=cur!==base,defs=manSdefs(m).filter(x=>!x.retired||on.includes(x.id));
   const pill=`<button class="sh-pill" data-act="man-fold" aria-label="${m.kind==='shift'?'근무':'일정'} 접기 · 펼치기">${manChipIco(m,cur,d,'sm')}${esc((manChoices(m,d).find(c=>c[0]===cur)||[,,manLabel(m,d)])[2])}${SHC}</button>`;
   return `${dayHead(k,'man-go',[],pill)}
     <div class="dsbody">
-    <div class="sec shsec ${manFoldOpen()?'open':''}"><div class="sh-body"><div class="sh-card"><div class="tchips ${tgc(manChoices(m,d).length)}">${manChoices(m,d).map(c=>`<button class="tchip ${cur===c[0]?'on':''}" data-act="man-ov" data-k="${k}" data-v="${esc(c[0])}"${famUsesTypes(m)?` data-hold="mtype" data-hk="${esc(c[0])}" data-hd="${k}"`:''}>${manChipIco(m,c[0],d)}<small>${esc(c[2])}</small></button>`).join('')}</div>
-        <button class="paint-btn" data-act="man-paint">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>${famUsesTypes(m)?`<button class="paint-btn" data-act="man-pat" style="margin-top:8px">${npi('settings',18)}<b>일정 패턴</b><i>›</i></button>`:''}</div></div></div>
+    <div class="sec shsec ${manFoldOpen()?'open':''}"><div class="sh-body"><div class="sh-card"><div class="tchips ${tgc(manChoices(m,d).length)}">${manChoices(m,d).map(c=>`<button class="tchip ${cur===c[0]?'on':''}" data-act="man-ov" data-k="${k}" data-v="${esc(c[0])}"${famUsesTypes(m)?` data-hold="mtype" data-hk="${esc(c[0])}" data-hd="${k}"`:''}>${manChipIco(m,c[0],d)}<small>${esc(c[2])}</small>${ov&&c[0]===base?'<i class="orig">원래</i>':''}</button>`).join('')}</div>
+        <div class="ubrow${ov?' on':''}"><button class="paint-btn" data-act="man-paint">${npi('paintbrush',18)}<b>여러 날 칠하기</b><i>›</i></button>${ov?`<button class="paint-btn ub" data-act="man-ov" data-k="${k}" data-v="" aria-label="원래대로 되돌리기">${npi('rotate-ccw',17)}<b>되돌리기</b></button>`:''}</div>${famUsesTypes(m)?`<button class="paint-btn" data-act="man-pat" style="margin-top:8px">${npi('settings',18)}<b>일정 패턴</b><i>›</i></button>`:''}</div></div></div>
     ${famDayWxHtml(m,k)}
     <div class="sec mansec"><div class="sec-t">스티커<button class="mdet2" data-act="mstk-page">설정</button></div>
-    <div class="sgrid sg5 mstk">${defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).map(x=>{const n=on.filter(y=>y===x.id).length,N=Math.max(1,x.times||1),pl=manPlanned(m,x,k),cls=n>=N?'on':n>0?'on half':'todo';return `<button class="${cls}" data-act="man-stk" data-k="${k}" data-id="${esc(x.id)}" data-hold="mstk" data-hid="${esc(x.id)}"><span class="si">${ico(x.emoji)}${N>1&&(n||pl)?`<em class="cnt">${n}/${N}</em>`:''}</span><small>${x.act&&(pl||n)?esc(t12(x.act.s,true)):esc(x.name||'')}</small></button>`;}).join('')}<button class="emp" data-act="man-stk-pick" data-k="${k}"><span class="si">＋</span><small>붙이기</small></button></div>
+    <div class="sgrid sg5 mstk">${defs.filter(x=>on.includes(x.id)||manPlanned(m,x,k)).map(x=>{const n=on.filter(y=>y===x.id).length,N=Math.max(1,x.times||1),pl=manPlanned(m,x,k),cls=n>=N?'on':n>0?'on half':'todo';return `<button class="${cls}" data-act="man-stk" data-k="${k}" data-id="${esc(x.id)}" data-hold="mstk" data-hid="${esc(x.id)}"><span class="si">${ico(x.emoji)}${N>1&&(n||pl)?`<em class="cnt">${n}/${N}</em>`:''}</span><small>${x.act&&(pl||n)?esc(t12(x.act.s,true)):esc(x.name||'')}</small></button>`;}).join('')}<button class="emp" data-act="man-stk-pick" data-k="${k}"><span class="si">${npi('plus',20)}</span><small>붙이기</small></button></div>
     </div>
     <div class="sec memsec"><div class="sec-t">메모</div>${note.map((x,i)=>i===manNoteI?`<div class="mcard my medit"><div class="medbox"><div class="merow"><input type="text" id="manNoteE" class="my medin" maxlength="60" value="${esc(x)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="mn-save" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="mn-del">지우기</a><a data-act="mn-no">취소</a></div></div></div>`:`<div class="mcard my" data-act="mn-tap" data-i="${i}"><div class="mt2"><span class="tx">${esc(x)}</span></div></div>`).join('')}<div class="ibar"><div class="irow"><input type="text" id="manNote" maxlength="60" value="" placeholder="메모" enterkeyhint="done"><button class="send" data-act="man-note" data-k="${k}" aria-label="저장">${ICON.send}</button></div></div></div>
     </div>`;
@@ -6238,7 +6238,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
 window.__wx={toast,toastUndo,manPlanned,visibleMemos,famLbl,famTypeAt,famWx,shiftOf,wxMyWin,openStampReg,actAuto,stampPlanned,myActs,manPlanned,famActNow,wxMine,get S(){return S;},get page(){return {pageMode,pageBack};},openDay,closeSheet,closePop,closePage,openAddonPage,render,save,pushAlarmsToNative,pushRemindersToNative,famCleanSched,famPayload,
   newAlarm:o=>{draft=Object.assign(newAlarm(),o||{});alSnd=false;openAlarmPage();},wxOn,wxRaw,wxFam,wxMemWin,wxMemWork,wxMemKey,wxOpenFam,wxOpenDay,wxChipIcon,
   openPatternPage,openStatsPage,openSlipPage:ym=>{slipYM=ym;openSlipPage();},statsCalc,payRates,dayHours,famTimesPayload,memberStatus,otOpen,get stYM(){return stYM;},set stYM(v){stYM=v;}};
-Object.defineProperty(window.__wx,'stDraft',{get:()=>stDraft});Object.assign(window.__wx,{fitDnT:r=>fitDn(r),wxHistPop:(...a)=>wxHistPop(...a),admTest:(codes,log)=>{admOk=true;adm={q:'',sel:null,codes,log,busy:false};},openAdmPage:()=>openAdmPage(),myCode:u=>myCode(u),famRemainT:()=>famRemain(),setBx:(a,b)=>{famBx={me:a,all:b};},stampRegSave:()=>stampRegSave(),dsTgo:(k,a)=>dsTgo(k,a),dsTdy:k=>dsTdy(k),patResetOpen:q=>patResetOpen(q),famWxOpen,stampsOn,openFeed,coachCheck,pushWidgetNow:()=>{try{window.AndroidBridge.setWidgetData(widgetJson());}catch(e){}},wxHist,wxHistSave,widgetSync,famNameOf:u=>famNameOf(u),famPeers,applyBackup,backupData,alarmMsg});   // v0.127 시험용
+Object.defineProperty(window.__wx,'stDraft',{get:()=>stDraft});Object.assign(window.__wx,{fitDnT:r=>fitDn(r),wxHistPop:(...a)=>wxHistPop(...a),admTest:(codes,log,given)=>{admOk=true;adm={q:'',sel:null,codes,log,given,busy:false};},openAdmPage:()=>openAdmPage(),myCode:u=>myCode(u),famRemainT:()=>famRemain(),setBx:(a,b)=>{famBx={me:a,all:b};},stampRegSave:()=>stampRegSave(),dsTgo:(k,a)=>dsTgo(k,a),dsTdy:k=>dsTdy(k),patResetOpen:q=>patResetOpen(q),famWxOpen,stampsOn,openFeed,coachCheck,pushWidgetNow:()=>{try{window.AndroidBridge.setWidgetData(widgetJson());}catch(e){}},wxHist,wxHistSave,widgetSync,famNameOf:u=>famNameOf(u),famPeers,applyBackup,backupData,alarmMsg});   // v0.127 시험용
 
 /* ================= 부가 기능 (설정 › 부가 기능) =================
  * 기본은 모두 꺼짐. 꺼도 저장된 내용은 그대로이고, 켜면 그 자리에 바로 생겨요. */
@@ -6955,7 +6955,7 @@ function exportBad(){
   if(hasBridge('shareFile')){try{window.AndroidBridge.shareFile(name,raw);return;}catch(e){}}
   toast('앱에서만 보낼 수 있어요');
 }
-const BACKUP_KEYS=['shiftPic','stzMode','ovDot','chLog','famAlias','onboarded','myset','noPat','addons','pattern','anchor','patOld','overrides','memos','alarms','tune','calLook','todayLook','todayColor','requests','board','syncSettings','pay','myTeam','teamOffsets','teamStyle','teamNames','holRest','shareMemo','patternName','types','ddays','companyHols','compHolAsHoliday','memoColors','fontScale','theme','bg','showBand','personal','pers','widget','weekStart','memoLines','quickN','patWeek','myEmo','famWk','seenVer','lastMemoColor','shiftTimes','status','family','famCheer','togOff','famDayToo','stamps','icons','wx','ot','salary'];
+const BACKUP_KEYS=['admNick','shiftPic','stzMode','ovDot','chLog','famAlias','onboarded','myset','noPat','addons','pattern','anchor','patOld','overrides','memos','alarms','tune','calLook','todayLook','todayColor','requests','board','syncSettings','pay','myTeam','teamOffsets','teamStyle','teamNames','holRest','shareMemo','patternName','types','ddays','companyHols','compHolAsHoliday','memoColors','fontScale','theme','bg','showBand','personal','pers','widget','weekStart','memoLines','quickN','patWeek','myEmo','famWk','seenVer','lastMemoColor','shiftTimes','status','family','famCheer','togOff','famDayToo','stamps','icons','wx','ot','salary'];
 function backupData(){const data={app:'eonjeswieo',ver:4,at:new Date().toISOString()};BACKUP_KEYS.forEach(k=>{data[k]=S[k];});if(S.wlog&&S.wlog.backup)data.wlog=S.wlog;try{const h=wxHist();if(Object.keys(h).length)data.wxh=h;}catch(e){}return data;}   // v0.127 지난 날 날씨 기록도   // 업무 일지는 "백업에 넣기"를 켠 사람만
 function backupMeta(){
   let mc=0;Object.values(S.memos).forEach(l=>mc+=l.length);
@@ -8485,6 +8485,7 @@ document.addEventListener('input',e=>{
   else if(t.id==='tdK'&&typeDraft){typeDraft.k=kCut(t.value);if(t.value.trim()!==typeDraft.k)t.value=typeDraft.k;if(typeSp())typePicSync();else typePrevSync(false);const w0=document.querySelector('.pal .sw0');if(w0)w0.textContent=typeDraft.k||'휴';}   // 흰 바탕(색 없음) 칸에도 내가 쓴 글자
   else if(t.id==='tdName'&&typeDraft){typeDraft.name=t.value;if(typeSp())typePicSync();}   // 이름과 맞는 그림이 바로 바뀜
   else if(t.dataset&&t.dataset.obn&&ob){const v=kCut(t.value);if(t.dataset.obn==='r')ob.rk=v;else ob.wk[+t.dataset.obn.slice(1)]=v;}
+  else if(t.id==='admNick'){if(adm&&adm.sel){admNickSet(adm.sel.uid,t.value);save();}}
   else if(t.id==='typeSearch'){filterTypePick(t.value);}
   else if(t.id==='rqm'){reqDraft.msg=t.value;}
   else if(t.id==='vcmsg'){vcSel.msg=t.value;}
@@ -8507,7 +8508,8 @@ document.addEventListener('keydown',e=>{
   else if(e.target.id==='piLine'){e.preventDefault();piAddLine();}
   else if(e.target.id==='wlRen'){e.preventDefault();wlCommitInputs();if(wlEd)renderWl(false);}
   else if(e.target.id==='wlNm'){e.preventDefault();const b=document.querySelector('[data-act="wl-nmok"]');if(b)b.click();}
-  else if(e.target.id==='wlsName'){e.preventDefault();e.target.blur();}
+  else if(e.target.id==='wlsName'||e.target.id==='admNick'){e.preventDefault();e.target.blur();}
+  else if(e.target.id==='admQ'){e.preventDefault();const b=document.querySelector('[data-act="adm-find"]');if(b)b.click();}
   else if(e.target.id==='srchQ'){e.preventDefault();e.target.blur();if(srchRun(srch.q,srch.kind).length)srchRecentAdd(srch.q);}
 });
 /* 입력칸을 누르면 키보드 위로 보이게 (시트·페이지 안에서만 스크롤, 화면 전체는 움직이지 않음) */
@@ -9210,15 +9212,18 @@ async function admLoad(){
 function admFind(){
   const q=String(adm.q||'').trim();if(!q||!adm.codes)return [];
   const qc=q.toUpperCase().replace(/[^0-9A-Z]/g,'');
-  return adm.codes.filter(c=>(qc.length>=3&&c.code.replace('-','').includes(qc))||String(c.name||'').includes(q)).slice(0,30);
+  return adm.codes.filter(c=>(qc.length>=3&&c.code.replace('-','').includes(qc))||String(c.name||'').includes(q)||admNk(c.uid).includes(q)).slice(0,30);
 }
 function admRowHtml(c){
   const fam=adm.codes.filter(x=>x.hid&&x.hid===c.hid&&x.uid!==c.uid).map(x=>x.name||'?');
-  return `<div class="prow tap" data-act="adm-pick" data-c="${esc(c.code)}"><div class="pl2">${esc(c.name||'?')} · ${esc(c.code)}<small class="keep">${[fam.length?esc(fam.join(' · ')):'가족 없음',admDay(c.at)].filter(Boolean).join(' · ')}</small></div></div>`;
+  return `<div class="prow tap" data-act="adm-pick" data-c="${esc(c.code)}"><div class="pl2">${admNm(c)} · ${esc(c.code)}<small class="keep">${[fam.length?esc(fam.join(' · ')):'가족 없음',admDay(c.at)].filter(Boolean).join(' · ')}</small></div></div>`;
 }
 // v0.229 관리자: 준 사람 목록(무료 건수 · 무제한 · 광고 없음) · 눌러서 주기/빼기 · 스위치
 const admTags=g=>[g.n?`+${g.n}건`:'',g.vip?'무제한':'',g.noAds?'광고 없음':''].filter(Boolean).join(' · ');
 const admCur=()=>adm.sel&&(adm.given||[]).find(g=>g.uid===adm.sel.uid)||{n:0,vip:false,noAds:false};
+// v0.257 받는 사람 별명: 관리자가 직접 적음 · 이 폰에만 저장 (그 사람에게도 서버에도 안 감)
+const admNk=u=>(S.admNick&&S.admNick[u])||'',admNm=x=>{const n=admNk(x.uid||x.to);return n?`${esc(n)} <span class="admrn">${esc(x.name||'?')}</span>`:esc(x.name||'?');};
+function admNickSet(u,v){v=cutTxt(String(v||'').trim(),12);S.admNick=S.admNick||{};if(v)S.admNick[u]=v;else delete S.admNick[u];}
 function openAdmPage(){
   if(!adm)adm={q:'',sel:null,codes:null,log:null,given:null,busy:false};
   pageBack=openInfoPage;
@@ -9227,16 +9232,17 @@ function openAdmPage(){
   const sw=(id,on)=>`<label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''}><i></i></label>`;
   openPage(`${pageHead('관리자')}<div class="pg-b np">
     ${adm.sel?`<div class="pg-cap">고른 사람</div>
-    <div class="pg-sec"><div class="prow"><div class="pl2">${all?'모두에게':`${esc(adm.sel.name||'?')} · ${esc(adm.sel.code||'')}`}<small class="keep">${admTags(cur)||'받은 것 없음'}</small></div><button class="xbtn" data-act="adm-clear" aria-label="다시 고르기">✕</button></div>
+    <div class="pg-sec"><div class="prow"><div class="pl2">${all?'모두에게':`${esc(adm.sel.name||'?')} · ${esc(adm.sel.code||'')}`}<small class="keep">${admTags(cur)||'받은 것 없음'}</small></div><button class="xbtn" data-act="adm-clear" aria-label="다시 고르기">${npi('x',18)}</button></div>
+      ${all?'':`<div class="prow"><div class="pl2">별명</div><input type="text" id="admNick" class="inl" maxlength="12" placeholder="나만 보여요" value="${esc(admNk(adm.sel.uid))}" autocomplete="off" enterkeyhint="done"></div>`}
       <div class="prow"><input type="number" id="admN" class="inl" inputmode="numeric" min="1" max="10000" placeholder="건수" style="flex:1;text-align:left"><button class="tbtn" data-act="adm-sub" style="margin-left:8px">빼기</button><button class="btn" data-act="adm-give" style="margin-left:8px">주기</button></div>
       ${all?'':`<div class="prow"><div class="pl2">무제한</div>${sw('admVip',cur.vip)}</div><div class="prow"><div class="pl2">광고 없음</div>${sw('admNoAds',cur.noAds||cur.vip)}</div>`}
     </div>`:`<div class="pg-cap">받는 사람 찾기</div>
     <div class="pg-sec"><div class="prow"><input type="text" id="admQ" class="inl" style="flex:1;text-align:left" placeholder="번호 또는 이름" value="${esc(adm.q)}" enterkeyhint="search"><button class="tbtn" data-act="adm-find">찾기</button></div>${adm.codes===null?'':res.map(admRowHtml).join('')||(adm.q?'<div class="prow"><div class="pl2">찾은 게 없어요</div></div>':'')}
       <div class="prow tap" data-act="adm-all"><div class="pl2">모두에게${allG&&allG.n?`<small class="keep">+${allG.n}건</small>`:''}</div><span class="muted">›</span></div></div>
     <div class="pg-cap">준 사람 <span class="cnt2">${given.length}</span></div>
-    <div class="pg-sec">${adm.given===null?'<div class="prow"><div class="pl2">불러오는 중…</div></div>':given.length?given.map(g=>`<div class="prow tap" data-act="adm-who" data-u="${esc(g.uid)}"><div class="pl2">${esc(g.name||'?')}${g.code?` · ${esc(g.code)}`:''}<small class="keep">${admTags(g)}</small></div><span class="muted">›</span></div>`).join(''):'<div class="prow"><div class="pl2">아직 없어요</div></div>'}</div>`}
+    <div class="pg-sec">${adm.given===null?'<div class="prow"><div class="pl2">불러오는 중…</div></div>':given.length?given.map(g=>`<div class="prow tap" data-act="adm-who" data-u="${esc(g.uid)}"><div class="pl2">${admNm(g)}${g.code?` · ${esc(g.code)}`:''}<small class="keep">${admTags(g)}</small></div><span class="muted">›</span></div>`).join(''):'<div class="prow"><div class="pl2">아직 없어요</div></div>'}</div>`}
     <div class="pg-cap">최근 기록</div>
-    <div class="pg-sec">${adm.log===null?'<div class="prow"><div class="pl2">불러오는 중…</div></div>':adm.log.length?adm.log.map(l=>`<div class="prow"><div class="pl2">${l.what?esc(l.what):`${+l.n>0?'+':''}${+l.n||0}건`} · ${l.to==='_all'?'모두':`${esc(l.name||'?')} · ${esc(l.code||'')}`}</div><div class="pv npv">${admDay(l.at)}</div></div>`).join(''):'<div class="prow"><div class="pl2">아직 기록이 없어요</div></div>'}</div>
+    <div class="pg-sec">${adm.log===null?'<div class="prow"><div class="pl2">불러오는 중…</div></div>':adm.log.length?adm.log.map(l=>`<div class="prow"><div class="pl2">${l.what?esc(l.what):`${+l.n>0?'+':''}${+l.n||0}건`} · ${l.to==='_all'?'모두':`${admNk(l.to)?esc(admNk(l.to)):esc(l.name||'?')} · ${esc(l.code||'')}`}</div><div class="pv npv">${admDay(l.at)}</div></div>`).join(''):'<div class="prow"><div class="pl2">아직 기록이 없어요</div></div>'}</div>
   </div>`,'adm');
   if(adm.codes===null&&!adm.busy){adm.busy=true;admLoad().then(()=>{adm.busy=false;if(pageMode==='adm')openAdmPage();}).catch(e=>{adm.busy=false;adm.log=[];adm.given=[];toast(famErr(e));if(pageMode==='adm')openAdmPage();});}
 }
@@ -9452,7 +9458,7 @@ function vsSet(k,on){
 function vcSelBar(p){
   if(!vcSel.on)return '';
   const types=(p.sch.types||[]).slice(0,5),n=vcSel.dates.size;
-  return `<div class="vsbar">
+  return `<div class="vsbar vsrq">
     <div class="seg">${types.map(x=>`<button class="${vcSel.want===x.k?'on':''}" data-act="vc-ms-want" data-s="${esc(x.k)}">${schBadge(p.sch,x.k,'sm')}${esc(x.name)}</button>`).join('')}</div>
     <input id="vcmsg" maxlength="60" placeholder="메시지 (선택)" value="${esc(vcSel.msg||'')}">
     <div class="vs-mvrow"><button class="vs-mv" data-act="vc-prev">‹ ${(vcM+11)%12+1}월</button><span class="vs-n" id="vsN">${vsText()}</span><button class="vs-mv" data-act="vc-next">${(vcM+1)%12+1}월 ›</button></div>
@@ -9474,7 +9480,7 @@ function renderFamCalPage(){   // 가족 탭에서 이름을 누르면 (내 달�
   const p=vcEnsure();if(!p){closePage();return;}
   const tdr0=pageMode==='famcal'?rowSnap($('#page .vcn-r'),'button'):null;
   openPage(`${vcNavHtml(p.name)}<div class="pg-b" style="display:flex;flex-direction:column;padding:0">
-    ${vcTools()}<div class="vcbox">${vcTrack(()=>vcGrid(p),`vcsl ${vcSel.on?'sel':''}`)}</div>${vcSelBar(p)}</div>`,'famcal');rowPlay($('#page .vcn-r'),'button',tdr0);
+    ${vcTools()}<div class="vcbox${vcSel.on?' sl':''}">${vcTrack(()=>vcGrid(p),`vcsl ${vcSel.on?'sel':''}`)}</div>${vcSelBar(p)}</div>`,'famcal');rowPlay($('#page .vcn-r'),'button',tdr0);
   applyTdc();fitDn($('#page'));memoShift($('#page'));vcCenter();glowCheck();
 }
 var rqD={k:'',u:'',want:''};
