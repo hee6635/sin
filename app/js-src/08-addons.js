@@ -713,7 +713,7 @@ function exportBad(){
   if(hasBridge('shareFile')){try{window.AndroidBridge.shareFile(name,raw);return;}catch(e){}}
   toast('앱에서만 보낼 수 있어요');
 }
-const BACKUP_KEYS=['admNick','shiftPic','stzMode','ovDot','chLog','famAlias','onboarded','myset','noPat','addons','pattern','anchor','patOld','overrides','memos','alarms','tune','calLook','todayLook','todayColor','requests','board','syncSettings','pay','myTeam','teamOffsets','teamStyle','teamNames','holRest','shareMemo','patternName','types','ddays','companyHols','compHolAsHoliday','memoColors','fontScale','theme','bg','showBand','personal','pers','widget','weekStart','memoLines','quickN','patWeek','myEmo','famWk','seenVer','lastMemoColor','shiftTimes','status','family','famCheer','togOff','famDayToo','stamps','icons','wx','ot','salary'];
+const BACKUP_KEYS=['admNick','shiftPic','stzMode','ovDot','chLog','famAlias','onboarded','myset','noPat','addons','pattern','anchor','patOld','overrides','memos','alarms','tune','calLook','todayLook','todayColor','requests','board','syncSettings','pay','myTeam','teamOffsets','teamStyle','teamNames','holRest','shareMemo','patternName','types','ddays','companyHols','compHolAsHoliday','memoColors','fontScale','theme','bg','showBand','personal','pers','widget','weekStart','memoLines','quickN','patWeek','myEmo','famWk','seenVer','lastMemoColor','shiftTimes','status','family','famCheer','togOff','famDayToo','stamps','icons','wx','ot','salary','rmemos','alarmMsg','piOrder','mineOrd','pushOn','pushQuiet','pushBoard'];   // S 에 새 값을 만들면 여기에도 (이 폰에만 둘 값이면 tests/phone/s139.js 의 예외 목록에)
 function backupData(){const data={app:'eonjeswieo',ver:4,at:new Date().toISOString()};BACKUP_KEYS.forEach(k=>{data[k]=S[k];});if(S.wlog&&S.wlog.backup)data.wlog=S.wlog;try{const h=wxHist();if(Object.keys(h).length)data.wxh=h;}catch(e){}return data;}   // v0.127 지난 날 날씨 기록도   // 업무 일지는 "백업에 넣기"를 켠 사람만
 function backupMeta(){
   let mc=0;Object.values(S.memos).forEach(l=>mc+=l.length);
@@ -756,7 +756,7 @@ window.__onDrive=res=>{
   if(res.ok){
     if(res.email)S.drive.email=res.email;
     if(res.files)driveFiles=res.files;
-    if(res.op==='backup'){S.drive.last=Date.now();S.drive.dirty=false;persist();if(!autoSilent)toast('☁️ 구글 드라이브에 백업했어요');}
+    if(res.op==='backup'){S.drive.last=Date.now();S.drive.dirty=false;delete S.drive.re;persist();if(!autoSilent)toast('☁️ 구글 드라이브에 백업했어요');}
     if(res.op==='restore'){
       let d;try{d=JSON.parse(res.data);}catch(e){toast('백업을 읽지 못했어요');return;}
       if(applyBackup(d)){S.drive.last=Date.now();S.drive.dirty=false;persist();closePage();toast('백업을 불러왔어요');}
@@ -774,7 +774,7 @@ window.__onDrive=res=>{
 };
 function autoBackup(){
   if(!hasBridge('driveLinked')||!S.drive.auto||!S.drive.dirty||!S.drive.last)return;
-  if(Date.now()-S.drive.last<20*3600e3)return;
+  if(!S.drive.re&&Date.now()-S.drive.last<20*3600e3)return;
   try{if(!window.AndroidBridge.driveLinked())return;}catch(e){return;}
   autoSilent=true;driveBackupNow(true);
 }

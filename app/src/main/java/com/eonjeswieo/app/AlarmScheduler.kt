@@ -307,24 +307,27 @@ object AlarmScheduler {
     }
 
 
-    /** 지금 울릴 알람(같은 시각 ±1분 묶음)을 목록은 그대로 둔 채 확인만 (서비스를 띄운 뒤에 consumeDue 로 지움) */
-    fun peekDue(ctx: Context, at: Long): List<Ring> {
-        val isDue = { r: Ring -> r.at >= at - 60_000 && r.at <= at + 60_000 }
+    /** v0.266 어디까지 한 번에 울릴지: 1분 안의 것만 (6:00 · 6:01 은 따로 울림) · 늦게 깨어났으면 그사이 지난 것까지 (안 울리고 사라지지 않게) */
+    fun dueUntil(at: Long, now: Long = System.currentTimeMillis()): Long = maxOf(at + 59_999, now + 1500)
+
+    /** 지금 울릴 알람(같은 분 묶음)을 목록은 그대로 둔 채 확인만 (서비스를 띄운 뒤에 consumeDue 로 지움) */
+    fun peekDue(ctx: Context, at: Long, until: Long = dueUntil(at)): List<Ring> {
+        val isDue = { r: Ring -> r.at > at - 60_000 && r.at <= until }
         return (readKey(ctx, KEY) + readKey(ctx, KEY_SNOOZE)).filter(isDue).sortedBy { it.at }
     }
 
     /**
-     * 알람이 울릴 때 호출: 지금 울릴 알람(같은 시각 ±1분 묶음)을 꺼내고,
+     * 알람이 울릴 때 호출: 지금 울릴 알람(peekDue 와 같은 until 을 넘김)을 꺼내고,
      * 그보다 지난 알람은 목록에서 정리한 뒤 다음 알람을 예약한다.
      */
-    fun consumeDue(ctx: Context, at: Long): List<Ring> {
-        val isDue = { r: Ring -> r.at >= at - 60_000 && r.at <= at + 60_000 }
+    fun consumeDue(ctx: Context, at: Long, until: Long = dueUntil(at)): List<Ring> {
+        val isDue = { r: Ring -> r.at > at - 60_000 && r.at <= until }
         val main = readKey(ctx, KEY)
         val snoozed = readKey(ctx, KEY_SNOOZE)
         val due = (main + snoozed).filter(isDue).sortedBy { it.at }
-        (main + snoozed).filter { it.at < at - 60_000 }.sortedBy { it.at }.forEach { AlarmLog.missed(ctx, it) }   // 이보다 앞선 알람이 남아 있음 = 안 울린 것
-        writeKey(ctx, KEY, main.filter { it.at > at + 60_000 })
-        writeKey(ctx, KEY_SNOOZE, snoozed.filter { it.at > at + 60_000 })
+        (main + snoozed).filter { it.at <= at - 60_000 }.sortedBy { it.at }.forEach { AlarmLog.missed(ctx, it) }   // 이보다 앞선 알람이 남아 있음 = 안 울린 것
+        writeKey(ctx, KEY, main.filter { it.at > until })
+        writeKey(ctx, KEY_SNOOZE, snoozed.filter { it.at > until })
         scheduleNext(ctx)
         return due
     }

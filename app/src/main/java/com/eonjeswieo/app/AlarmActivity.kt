@@ -86,6 +86,38 @@ class AlarmActivity : Activity() {
                     WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             )
         }
+        build()
+
+        val filter = IntentFilter(AlarmService.ACTION_STOPPED)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(stopped, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(stopped, filter)
+        }
+        if (savedInstanceState?.getBoolean("card") == true) {   // 날씨 카드를 보던 중에 폰을 돌림 → 다시 카드로 (알람은 이미 꺼짐)
+            showingCard = true
+            showCard()
+        }
+    }
+
+    /** v0.266 이 화면이 떠 있는데(울리는 중 · 날씨 카드) 다음 알람이 옴 → 새 알람으로 다시 그림 (전엔 앞 화면이 남아 끄기가 안 보였음) */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handler.removeCallbacks(closeCard)
+        try { breathe?.cancel() } catch (e: Exception) { }
+        try { gauge?.cancel() } catch (e: Exception) { }
+        showingCard = false
+        cardFromFallback = false
+        autoOff = false
+        fresh = null
+        closeBtn = null
+        stopAutoFn = null
+        build()
+    }
+
+    /** 울리는 화면 그리기 (intent 에 담긴 알람으로) */
+    private fun build() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val title = intent.getStringExtra(EXTRA_TITLE) ?: "알람"
@@ -108,11 +140,14 @@ class AlarmActivity : Activity() {
         wxp = intent.getStringExtra(EXTRA_WXP) ?: ""
         if (wxq.isNotBlank()) {
             // 울리는 동안 새 예보를 미리 받아 둠 (끄기를 누를 때쯤이면 보통 도착)
+            val src = intent   // 받는 동안 다음 알람으로 바뀌었으면 버림
             Thread {
-                val w = Weather.fetch(wxq, 8000)
-                if (w != null) {
-                    fresh = w
-                    runOnUiThread { if (showingCard && cardFromFallback && !isFinishing && pickCard() === w) showCard() }
+                val w = Weather.fetch(src.getStringExtra(EXTRA_WXQ) ?: "", 8000)
+                if (w != null) runOnUiThread {
+                    if (src === intent) {
+                        fresh = w
+                        if (showingCard && cardFromFallback && !isFinishing && pickCard() === w) showCard()
+                    }
                 }
             }.start()
         }
@@ -394,17 +429,6 @@ class AlarmActivity : Activity() {
         root.addView(bottom, LinearLayout.LayoutParams(1, 0, 0.5f))
 
         setContentView(frame)
-
-        val filter = IntentFilter(AlarmService.ACTION_STOPPED)
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(stopped, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(stopped, filter)
-        }
-        if (savedInstanceState?.getBoolean("card") == true) {   // 날씨 카드를 보던 중에 폰을 돌림 → 다시 카드로 (알람은 이미 꺼짐)
-            showingCard = true
-            showCard()
-        }
     }
 
     private fun sendToService(action: String) {
@@ -462,6 +486,7 @@ class AlarmActivity : Activity() {
         val w = pickCard()
         if (w == null) { finish(); return }
         cardFromFallback = w !== fresh
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)   // 알람은 꺼졌음 → 카드를 켜 둔 채 놔둬도 폰이 저절로 꺼지게
         try { breathe?.cancel() } catch (e: Exception) { }
         handler.removeCallbacks(closeCard)
         try { gauge?.cancel() } catch (e: Exception) { }

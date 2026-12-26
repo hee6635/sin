@@ -10,9 +10,10 @@ class AlarmReceiver : BroadcastReceiver() {
         val at = intent.getLongExtra(AlarmScheduler.EXTRA_AT, 0L)
         if (at == 0L) return
 
-        val due = AlarmScheduler.peekDue(context, at)
+        val until = AlarmScheduler.dueUntil(at)
+        val due = AlarmScheduler.peekDue(context, at, until)
         if (due.isEmpty()) {
-            AlarmScheduler.consumeDue(context, at)   // 이미 처리된 알람: 목록을 정리하고 다음 알람만 예약
+            AlarmScheduler.consumeDue(context, at, until)   // 이미 처리된 알람: 목록을 정리하고 다음 알람만 예약
             return
         }
 
@@ -35,7 +36,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         // 울렸으니 목록에서 지우고 다음 알람 예약. (서비스를 띄운 뒤에 해서, 띄우다 실패해도 알람이 말없이 사라지지 않게)
-        AlarmScheduler.consumeDue(context, at)
+        AlarmScheduler.consumeDue(context, at, until)
         try {
             WidgetRefresher.refreshAll(context)   // 위젯의 "다음 알람" 글자도 바로 갱신 (잠금을 풀기 전이면 건너뜀)
         } catch (e: Exception) {

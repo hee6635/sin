@@ -249,7 +249,7 @@ class AlarmService : Service() {
                 handler.post(rampStep)
             }
         }
-        if (r.vib) try {
+        if (r.vib || (r.sound && r.vol > 0 && player == null)) try {   // 알람음을 못 틀면 진동을 꺼 둔 알람도 진동으로 알림
             val v = getSystemService(Vibrator::class.java)
             // 알람 진동이라고 알려 줘야 절전 · 방해 금지에서도 울림
             val va = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()

@@ -1088,3 +1088,11 @@
 - 날짜 창에서 메모를 고치다 ⊕ 를 누르면 고치던 글이 자세히로 따라감 (전엔 원래 글이 나옴).
 - `MainActivity` configChanges 에 화면 크기 쪽(`smallestScreenSize · density · keyboard · navigation`)을 더함 — 폴드 접고 펴기. `uiMode · fontScale` 은 일부러 안 넣음: 넣으면 WebView 의 어두운 색(`prefers-color-scheme`) · 글자 크기가 안 따라올 수 있음. **폰에서 확인 필요.**
 - 새 시험 s138: 저장소를 지키며 다시 켜는 시험은 폰과 같은 주소(`appassets…` 를 파일로 대신 내줌)로. `file://` 는 크롬이 다시 켤 때 가끔 localStorage 를 통째로 비움(이전 버전도 같음 · 앱과 무관).
+
+## v0.266 (덧붙임)
+- **백업에 빠진 값**: `BACKUP_KEYS` 에 반복 메모(`rmemos`) · `alarmMsg · piOrder · mineOrd · pushOn · pushQuiet · pushBoard` 를 더함. 반복 메모가 있고 드라이브 백업을 쓰던 폰은 자동 백업을 한 번 바로 다시(`S.drive.re` · 성공하면 지움). 옛 백업을 불러오면 지금 폰의 반복 메모는 그대로.
+  - `S` 에 새 값을 만들면 백업 목록이나 s139 의 `LOCAL`(이 폰에만 둘 값) 중 한 곳에 꼭 넣기 — 안 넣으면 s139 가 잡음.
+- **알람 화면**(`AlarmActivity`): 그리기를 `build()` 로 나누고 `onNewIntent` 에서 새 알람으로 다시 그림(singleInstance 라 떠 있으면 onCreate 가 안 불림). 날씨 카드로 바뀌면 화면 켜 둠을 뺌.
+- **알람 묶기**: `dueUntil()` = 1분 안의 것만 한 번에(6:00 · 6:01 은 따로), 늦게 깨어났으면 그사이 지난 것까지 같이. peek 와 consume 에 같은 값을 넘겨야 안 울리고 지워지는 알람이 없음.
+- 알람음을 못 틀면 진동을 꺼 둔 알람도 진동.
+- 새 시험 s139. 알람 예약 코드는 가짜 AlarmManager 로 컴퓨터에서 진짜 코드를 돌려 봄(무작위 3000번: 울림 · 남음 · 기록 중 정확히 하나).
