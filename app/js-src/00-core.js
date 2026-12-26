@@ -995,7 +995,7 @@ function alNth(d,k){
   return n;
 }
 const nthDay=n=>n<=5?['첫째','둘째','셋째','넷째','다섯째'][n-1]+' 날':n+'일째';
-function alDaysTxt(a){const v=alDays(a);if(!v)return '';return v.map((n,i)=>i<v.length-1?nthDay(n).replace(' 날',''):nthDay(n)).join(' · ');}
+function alDaysTxt(a){const v=alDays(a);if(!v)return '';if(v.length>2)return (v[v.length-1]-v[0]===v.length-1?`${v[0]}~${v[v.length-1]}`:v.join(' · '))+'일째';return v.map((n,i)=>i<v.length-1?nthDay(n).replace(' 날',''):nthDay(n)).join(' · ');}
 function alNext(a){try{const x=buildSchedule(60,[{...a,on:true,until:0}])[0];return x?`${x.at.getMonth()+1}/${x.at.getDate()} (${DOW[x.at.getDay()]})`:'';}catch(e){return '';}}
 function onceDay(a){try{const x=buildSchedule(60,[{...a,on:true,until:0}])[0];return x?`${x.at.getMonth()+1}/${x.at.getDate()}`:'';}catch(e){return '';}}   // v0.148 한 번만 알람이 울릴 날
 function buildSchedule(days,only){

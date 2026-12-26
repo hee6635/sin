@@ -995,7 +995,7 @@ function alNth(d,k){
   return n;
 }
 const nthDay=n=>n<=5?['첫째','둘째','셋째','넷째','다섯째'][n-1]+' 날':n+'일째';
-function alDaysTxt(a){const v=alDays(a);if(!v)return '';return v.map((n,i)=>i<v.length-1?nthDay(n).replace(' 날',''):nthDay(n)).join(' · ');}
+function alDaysTxt(a){const v=alDays(a);if(!v)return '';if(v.length>2)return (v[v.length-1]-v[0]===v.length-1?`${v[0]}~${v[v.length-1]}`:v.join(' · '))+'일째';return v.map((n,i)=>i<v.length-1?nthDay(n).replace(' 날',''):nthDay(n)).join(' · ');}
 function alNext(a){try{const x=buildSchedule(60,[{...a,on:true,until:0}])[0];return x?`${x.at.getMonth()+1}/${x.at.getDate()} (${DOW[x.at.getDay()]})`:'';}catch(e){return '';}}
 function onceDay(a){try{const x=buildSchedule(60,[{...a,on:true,until:0}])[0];return x?`${x.at.getMonth()+1}/${x.at.getDate()}`:'';}catch(e){return '';}}   // v0.148 한 번만 알람이 울릴 날
 function buildSchedule(days,only){
@@ -2717,6 +2717,8 @@ function openStampPage(){
 
 /* ================= 알람 목록 ================= */
 const OFF_NAME={'-1':'전날','0':'','1':'다음날'};
+// v0.271 목록 카드: 이어지는 날 중 울리는 날을 작은 점으로 (●=울림) + "둘째 날" · 전부 울리는 알람엔 없음 · 4일 넘게 이어지면 글자만(이름 자리)
+function alDaysTag(a){const v=alDays(a),n=v?alRun(a.shift):0;if(!v)return '';return `<span class="anth">${n<4?`<span class="nd" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i${v.includes(i+1)?' class="on"':''}></i>`).join('')}</span>`:''}<em>${alDaysTxt(a)}</em></span>`;}
 function renderAlarm(){
   const sched=buildSchedule(60),n=sched.find(x=>!x.a.wxOnly);
   const nextFire={};
@@ -2748,7 +2750,7 @@ function renderAlarm(){
     return `
     <div class="acard ac2 ${a.on?'':'off'}" data-act="aedit" data-id="${a.id}"${col?` style="--ac:${col}"`:''}>
       <div class="acard-left">
-        <div class="acard-n">${a.shift==='*'?'<span class="badge sm r evd">매일</span>':alBadge(a.shift,'sm')}<b>${esc(a.label||(a.shift==='*'?'매일 알람':alType(a.shift).name+' 알람'))}</b>${alDaysTxt(a)?`<span class="anth">${alDaysTxt(a)}</span>`:''}</div>
+        <div class="acard-n">${a.shift==='*'?'<span class="badge sm r evd">매일</span>':alBadge(a.shift,'sm')}<b>${esc(a.label||(a.shift==='*'?'매일 알람':alType(a.shift).name+' 알람'))}</b>${alDaysTag(a)}</div>
         <div class="acard-top"><span class="ap">${t.ap}</span><span class="tm">${t.tm.replace(/^0(?=\d:)/,'')}</span></div>
         ${ex||skip?`<div class="icon-row"><span class="anx">${ex}</span>${skip}</div>`:''}
         ${why?`<div class="aleft">${why}</div>`:''}

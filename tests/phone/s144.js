@@ -14,14 +14,14 @@ const {chromium,mkT}=require('./lib.js');const {boot,rich}=require('./x_common.j
   const err=(n,p)=>T(n+' 오류 없음',!p.errs.filter(e=>/PAGEERR/.test(e)).length,p.errs);
   // 오늘 10/12(월) 오전 10시 = 1번째 칸 주 → 주 10/12·13 · 20·21 / 야 16·17 / 휴 14·15 · 18·19
   await Promise.all([
-    (async()=>{const p=await mk(st());T('예전 알람 그대로: 주간마다 전부',await days(p)==='10/13 10/20 10/21 10/28 10/29 11/5',await days(p));
+    (async()=>{const p=await mk(st());T('전부 울리는 알람 카드엔 표시 없음',await p.evaluate(()=>{document.querySelector('#nav [data-tab="alarm"]').click();return !document.querySelector('.acard .anth');}));T('예전 알람 그대로: 주간마다 전부',await days(p)==='10/13 10/20 10/21 10/28 10/29 11/5',await days(p));
       await edit(p);let r=await row(p);T('동그라미 2개 · 전부 ✓ · 다음 날짜',J(r)===J({b:[['첫째 날',true],['둘째 날',true]],x:'다음 10/13 (화)'}),J(r));
       if(SH)await p.screenshot({path:SH+'/a.png'});
       const al=await p.evaluate(()=>{const f=s=>document.querySelector(s).getBoundingClientRect().left;const n=[...document.querySelectorAll('#page .pg-sec')][0].querySelectorAll('.pl2');return [...n].map(e=>Math.round(e.getBoundingClientRect().left));});T('줄 이름 왼쪽 맞춤',new Set(al).size===1,J(al));
       await tap(p,2);r=await row(p);T('둘째 날을 끄면 다음 = 첫째 날(10/20)',!r.b[1][1]&&r.x==='다음 10/20 (화)',J(r));
       await tap(p,1);r=await row(p);T('하나는 꼭 남음',r.b[0][1]&&!r.b[1][1],J(r));
       await tap(p,2);await tap(p,1);if(SH)await p.screenshot({path:SH+'/b.png'});await save(p);T('둘째 날만 울림',await days(p)==='10/13 10/21 10/29 11/6 11/14 11/22',await days(p));
-      const c=await p.evaluate(()=>document.querySelector('.acard[data-id="a1"] .acard-n').textContent);T('목록에 둘째 날',/둘째 날$/.test(c),c);if(SH)await p.screenshot({path:SH+'/c.png'});
+      const c=await p.evaluate(()=>document.querySelector('.acard[data-id="a1"] .acard-n').textContent);T('목록에 둘째 날',/둘째 날$/.test(c),c);T('목록 점: 둘째만 채움',await p.evaluate(()=>[...document.querySelectorAll('.acard[data-id="a1"] .nd i')].map(e=>+e.classList.contains('on')).join(''))==='01');if(SH)await p.screenshot({path:SH+'/c.png'});
       await edit(p);r=await row(p);T('다시 열면 고른 그대로',J(r.b.map(x=>x[1]))==='[false,true]');
       await p.click('#page [data-act="doff"][data-v="-1"]');await p.waitForTimeout(400);r=await row(p);T('전날 = 둘째 날의 전날',r.x==='다음 10/20 (화)'&&!r.b[0][1],J(r));
       await p.click('#page [data-act="drep"][data-v="1"]');await p.waitForTimeout(400);T('한 번만: 날짜가 두 번 안 나옴',(await row(p)).x===''&&/10\/20 한 번 울려요/.test(await p.$eval('#page',e=>e.innerText)));
@@ -49,5 +49,8 @@ const {chromium,mkT}=require('./lib.js');const {boot,rich}=require('./x_common.j
       p=await mk(st({alarms:[{id:'a1',shift:'주',time:'05:30',days:['x',0,99,null]},{id:'a2',shift:'주',time:'05:30',days:'2'}]}));T('깨진 값은 전부로',await days(p,'a1',2)==='10/13 10/20'&&await days(p,'a2',2)==='10/13 10/20');await p.close();
       p=await mk(st({noPat:true,overrides:{'2026-10-13':'주','2026-10-14':'주','2026-10-15':'주','2026-10-20':'주'},alarms:[{id:'a1',shift:'주',time:'05:30',days:[3]}]}));T('불규칙 근무: 적어 둔 날로 셈',await days(p)==='10/15',await days(p));await edit(p);T('불규칙 근무: 동그라미 3개',(await row(p)).b.length===3);err('불규칙',p);})(),
   ]);
+  await Promise.all([344,412,717].map(async w=>{const n='아주 긴 알람 이름 적은 경우 스무 글자';const p=await mk(st({pattern:['주','주','주','주','주','주','주','휴','휴'],alarms:[{id:'a1',shift:'주',time:'05:30',label:n,days:[1,3,7]},{id:'a2',shift:'주',time:'05:30',label:n,days:[1,2,3,4,5,6]},{id:'a3',shift:'휴',time:'21:00',label:'출근 준비',days:[2]}]}),{w});await p.click('#nav [data-tab="alarm"]');await p.waitForTimeout(400);
+    const g=await p.evaluate(()=>[...document.querySelectorAll('.acard')].map(c=>{const r=e=>c.querySelector(e).getBoundingClientRect(),q=c.getBoundingClientRect(),s=r('.sw'),a=r('.anth'),e=c.querySelector('.anth em');return [q.right-s.right>8&&r('.acard-n b').width>=48,a.right<=s.left+1,e.scrollWidth<=e.clientWidth+1,e.textContent];}));
+    T(w+' 긴 이름 · 여러 날: 스위치 제자리 · 날 글자 안 잘림',g.length===3&&g.every(x=>x[0]&&x[1]&&x[2]),J(g));await p.close();}));
   await b.close();T.sum();
 })();
