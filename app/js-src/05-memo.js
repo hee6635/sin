@@ -261,7 +261,7 @@ function piClose(commit){
 function piTear(n){n.torn=true;n.tornAt=Date.now();piSave(n);toast('떼어서 "지난 메모"에 보관했어요');}
 function openPiPast(){
   const r=role(),torn=boardList(boardKey()).filter(x=>x.torn&&(x.shared||x.by===r)).sort((a,b)=>b.tornAt-a.tornAt);
-  openPop(`<div class="mh">${cur.m+1}월 · 뗀 포스트잇<b>되돌리면 다시 벽에 붙어요</b></div>
+  openPop(`<div class="mh">${cur.m+1}월<b>뗀 포스트잇</b></div>
     ${torn.map(n=>`<div class="mi"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.shared?'♥':npi('lock',13)} ${esc(piLabel(n))}</span><button class="btn sm ghost" data-act="pi-restore" data-id="${n.id}">되돌리기</button>${n.by===r||(r==='host'&&!n.srv)?`<button class="xbtn" data-act="pi-purge" data-id="${n.id}" aria-label="지우기">✕</button>`:''}</div>`).join('')||'<div class="mi" style="color:var(--muted)">없어요</div>'}
     <button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);
 }

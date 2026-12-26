@@ -1,4 +1,4 @@
-// v0.239: 가족 탭 빈 화면 = 가족 초대하기(앞) · 내 폰에만 적어 두기(아래) · 튜토리얼과 "일부 기능이 옮겨졌어요" 안 겹침 · 스티커 공유 질문은 스티커를 쓴 사람에게만 · 알람 빈 화면 회색 줄 없음
+// v0.239: 가족 탭 빈 화면 = 가족 초대하기(앞) · 내 폰에만 추가(아래) · 튜토리얼과 "일부 기능이 옮겨졌어요" 안 겹침 · 스티커 공유 질문은 스티커를 쓴 사람에게만 · 알람 빈 화면 회색 줄 없음
 const {chromium,boot,mkT,base}=require('./lib.js');
 const members=[{uid:'dad',role:'host',name:'아빠',mode:'own'},{uid:'mom',role:'guest',name:'엄마',mode:'own'}];
 const link={hid:'dad',role:'host',name:'아빠',perm:'write',mode:'own',uid:'dad',hash:''};
@@ -7,7 +7,7 @@ const fam2=()=>({members,scheds:{},memos:{},reqIn:{},reqOut:{},me:{sent:0,bonus:
   // 1. 가족 탭 빈 화면
   {const p=await boot(b,{...base});await p.click('#nav [data-tab="fam"]');await p.waitForTimeout(500);
    const r=await p.evaluate(()=>{const a=document.querySelector('.ftt .paint-btn.finv'),e=document.querySelector('.ftt .fempty');return {inv:a&&a.dataset.act,invT:a&&a.innerText.trim(),man:e&&e.dataset.act,manT:e&&e.innerText.trim(),order:!!(a&&e&&a.compareDocumentPosition(e)&4)};});
-   T('가족 초대하기가 앞 · 내 폰에만 적어 두기는 아래',r.inv==='link-invite'&&/가족 초대하기/.test(r.invT)&&r.man==='fam-add'&&/내 폰에만 적어 두기/.test(r.manT)&&r.order,JSON.stringify(r));
+   T('가족 초대하기가 앞 · 내 폰에만 추가는 아래',r.inv==='link-invite'&&/가족 초대하기/.test(r.invT)&&r.man==='fam-add'&&/내 폰에만 추가/.test(r.manT)&&r.order,JSON.stringify(r));
    await p.click('.ftt .paint-btn.finv');await p.waitForTimeout(400);
    T('누르면 초대 코드 만들기 창',await p.evaluate(()=>/초대 코드/.test(document.querySelector('#pop').innerText)));
    T('v0.240 화면에 코드 주석 글자가 안 나옴',!/\/\/ ?v0\./.test(await p.evaluate(()=>document.body.innerText)));

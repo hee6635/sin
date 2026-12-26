@@ -285,6 +285,12 @@ function renderFamily(){
   const reqSum=(()=>{const c=famInCounts();return (c.ask||c.hold)?`<div class="fsec">근무 요청</div><button class="frqsum" data-act="feed-req"><span class="fri">${npi('mail',18)}</span><b>답할 요청</b><em class="${c.ask?'':'z'}">${c.ask}</em>${c.hold?`<small>보류 ${c.hold}</small>`:''}<span class="cv">${npi('chevron-right',18)}</span></button>`:'';})();
   const reqHtml=S.link?reqSum:isHost?(pend.length?`<div class="fsec">답장할 요청 ${pend.length}</div>${pend.map(r=>`<div class="frq" data-act="req-go" data-k="${r.date}"><b>${esc(whoName(r.by||'guest'))} · ${mdw(r.date)} ${esc(shiftLabel(shiftOf(parse(r.date))))} → ${esc(shiftLabel(r.want))} 요청</b>${r.msg?`<small>"${esc(r.msg)}" · ${rel(r.t)}</small>`:`<small>${rel(r.t)}</small>`}<div class="bt"><button data-act="rqreply" data-id="${r.id}" data-s="pending">보류</button><button class="y" data-act="rqreply" data-id="${r.id}" data-s="accepted">수락</button><button data-act="rqreply" data-id="${r.id}" data-s="rejected">거절</button></div></div>`).join('')}`:'')
     :(myReq.length?`<div class="fsec">내 요청</div>${myReq.map(r=>`<div class="frq g" data-act="req-go" data-k="${r.date}"><b>${mdw(r.date)} ${esc(shiftLabel(r.want))} 요청 · ${REQ_ST[r.st].ic} ${r.st==='pending'?'답장 기다리는 중':REQ_ST[r.st].name}</b>${r.msg?`<small>"${esc(r.msg)}"</small>`:''}</div>`).join('')}`:'');
+  // v0.263 근무표도 가족도 없으면 "– –" 카드와 "없음"뿐인 시간표 대신 두 줄만 (날씨를 켰으면 날씨 카드는 그대로)
+  if(isHost&&!fam.length&&noSched()){const inv=!S.link||S.link.role==='host',go=npi('chevron-right',18);
+    return `<div class="famv">${famSyncHtml()}
+      ${myWx?`<div class="fsec">지금</div><div class="now one"><div class="nc w me2">${wxCardHtml(myWxC,wxCls(myWx),'data-act="wx-fam" data-u="me"')}</div></div>`:''}
+      <div class="np fam0"><div class="pg-sec">${inv?npRow('user-plus','가족 초대하기',go,{tap:1,act:'link-invite'}):''}${npRow('plus',inv?'내 폰에만 추가':'가족 추가하기',go,{tap:1,act:'fam-add'})}</div></div>
+      ${reqHtml}</div>`;}
   return `<div class="famv">${famSyncHtml()}
     <div class="fsec">지금</div>
     ${isHost&&fam.length?`<div class="nowwrap"><div class="now fams">${famView()?'':meCard2}${memCards}</div></div>`:`<div class="now one">${famView()?'':meCard}${isHost?memCards:''}</div>`}
@@ -296,7 +302,7 @@ function renderFamily(){
       <div class="fgw"><div class="fgn">${namesHtml}</div><div class="fgs" id="fgs" data-m="${wkMode}"><div class="fgin" style="--n:${nShow}">${head}${rowsHtml}</div></div></div>
       
       ${fam.length&&ad('together')?`<div class="flg"><span><b style="background:#ffd966"></b>${soloView()?'쉬는 날':'다 같이 쉼'}</span>${S.famDayToo!==false&&!famView()?'<span><b style="background:#fff0bf"></b>낮엔 같이 (야간 전)</span>':''}</div>`
-        :fam.length?'':`${!S.link||S.link.role==='host'?`<button class="paint-btn finv" data-act="link-invite">${npi('user-plus',18)}<b>가족 초대하기</b><i>›</i></button>`:''}<button class="fempty" data-act="fam-add">${!S.link||S.link.role==='host'?'내 폰에만 적어 두기':'가족 추가하기'} ›</button>`}
+        :fam.length?'':`${!S.link||S.link.role==='host'?`<button class="paint-btn finv" data-act="link-invite">${npi('user-plus',18)}<b>가족 초대하기</b><i>›</i></button>`:''}<button class="fempty" data-act="fam-add">${!S.link||S.link.role==='host'?'내 폰에만 추가':'가족 추가하기'} ›</button>`}
     </div>
     ${fam.length&&ad('together')?`<div class="tgbox" id="tgbox">${tgSecHtml()}</div>`:''}
     ${reqHtml}

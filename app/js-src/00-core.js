@@ -966,6 +966,8 @@ function expireOnceAlarms(){
 /* 한 번만 울리는 알람: 저장할 때 다음 한 번의 시각을 정해 둔다 */
 // v0.245 "가족 것만 볼래요" 폰의 근무 알람은 이 폰에 남은 옛 패턴이 아니라 보고 있는 가족의 근무로 (여럿이면 고른 사람 · 처음엔 첫 사람)
 function alPeer(){if(!famView())return null;const ps=famPeers();return ps.find(p=>p.uid===S.link.al)||ps[0]||null;}
+// v0.263 내 근무가 없는 폰(개인 캘린더 · 근무표를 아직 안 만듦): 근무로 울리는 알람은 울릴 날이 없음 → 알람은 매일만
+const noSched=()=>!famView()&&(!!S.personal||(!S.myset&&!Object.keys(S.overrides||{}).length));
 const alTypes=()=>{const p=alPeer();return p?(p.sch.types||[]):S.types;};
 const alType=k=>{const p=alPeer();return p?schType(p.sch,k):typeOf(k);};
 const alBadge=(k,c)=>{const p=alPeer();return p?schBadge(p.sch,k,c,''):badge(k,c,'');};

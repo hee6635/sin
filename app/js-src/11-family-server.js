@@ -419,7 +419,7 @@ function famRefreshUiNow(){
   if(tab==='fam'||tab==='cal'){render();if(sheetMode==='day'&&sheetKey)markSel(sheetKey);}
 }
 // ---- 동기화 표시 · 근무 변경 알림 · 서버에서 직접 확인
-const famSyncTxt=()=>{if(!S.link)return '';const t=S.fam2&&S.fam2.syncAt;if(!t)return '동기화 전';const m=Math.floor((Date.now()-t)/60000);return m<30?'':`${m}분 전 동기화`;};   // v0.157 평소엔 안 보임 (30분 넘게 못 받았을 때만)
+const famSyncTxt=()=>{if(!S.link)return '';const t=S.fam2&&S.fam2.syncAt;if(!t)return '동기화 전';return Date.now()-t<30*60000?'':`${rel(t)} 동기화`;};   // v0.157 평소엔 안 보임 (30분 넘게 못 받았을 때만)
 const famSyncHtml=()=>S.link?`<div class="syncl" id="syncl">${famSyncTxt()}</div>`:'';
 function famMarkSync(){if(!S.link||!S.fam2)return;S.fam2.syncAt=Date.now();const e=document.getElementById('syncl');if(e)e.textContent=famSyncTxt();}
 setInterval(()=>{const e=document.getElementById('syncl');if(e)e.textContent=famSyncTxt();},30000);

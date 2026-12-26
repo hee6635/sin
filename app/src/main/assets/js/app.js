@@ -966,6 +966,8 @@ function expireOnceAlarms(){
 /* 한 번만 울리는 알람: 저장할 때 다음 한 번의 시각을 정해 둔다 */
 // v0.245 "가족 것만 볼래요" 폰의 근무 알람은 이 폰에 남은 옛 패턴이 아니라 보고 있는 가족의 근무로 (여럿이면 고른 사람 · 처음엔 첫 사람)
 function alPeer(){if(!famView())return null;const ps=famPeers();return ps.find(p=>p.uid===S.link.al)||ps[0]||null;}
+// v0.263 내 근무가 없는 폰(개인 캘린더 · 근무표를 아직 안 만듦): 근무로 울리는 알람은 울릴 날이 없음 → 알람은 매일만
+const noSched=()=>!famView()&&(!!S.personal||(!S.myset&&!Object.keys(S.overrides||{}).length));
 const alTypes=()=>{const p=alPeer();return p?(p.sch.types||[]):S.types;};
 const alType=k=>{const p=alPeer();return p?schType(p.sch,k):typeOf(k);};
 const alBadge=(k,c)=>{const p=alPeer();return p?schBadge(p.sch,k,c,''):badge(k,c,'');};
@@ -3571,6 +3573,12 @@ function renderFamily(){
   const reqSum=(()=>{const c=famInCounts();return (c.ask||c.hold)?`<div class="fsec">근무 요청</div><button class="frqsum" data-act="feed-req"><span class="fri">${npi('mail',18)}</span><b>답할 요청</b><em class="${c.ask?'':'z'}">${c.ask}</em>${c.hold?`<small>보류 ${c.hold}</small>`:''}<span class="cv">${npi('chevron-right',18)}</span></button>`:'';})();
   const reqHtml=S.link?reqSum:isHost?(pend.length?`<div class="fsec">답장할 요청 ${pend.length}</div>${pend.map(r=>`<div class="frq" data-act="req-go" data-k="${r.date}"><b>${esc(whoName(r.by||'guest'))} · ${mdw(r.date)} ${esc(shiftLabel(shiftOf(parse(r.date))))} → ${esc(shiftLabel(r.want))} 요청</b>${r.msg?`<small>"${esc(r.msg)}" · ${rel(r.t)}</small>`:`<small>${rel(r.t)}</small>`}<div class="bt"><button data-act="rqreply" data-id="${r.id}" data-s="pending">보류</button><button class="y" data-act="rqreply" data-id="${r.id}" data-s="accepted">수락</button><button data-act="rqreply" data-id="${r.id}" data-s="rejected">거절</button></div></div>`).join('')}`:'')
     :(myReq.length?`<div class="fsec">내 요청</div>${myReq.map(r=>`<div class="frq g" data-act="req-go" data-k="${r.date}"><b>${mdw(r.date)} ${esc(shiftLabel(r.want))} 요청 · ${REQ_ST[r.st].ic} ${r.st==='pending'?'답장 기다리는 중':REQ_ST[r.st].name}</b>${r.msg?`<small>"${esc(r.msg)}"</small>`:''}</div>`).join('')}`:'');
+  // v0.263 근무표도 가족도 없으면 "– –" 카드와 "없음"뿐인 시간표 대신 두 줄만 (날씨를 켰으면 날씨 카드는 그대로)
+  if(isHost&&!fam.length&&noSched()){const inv=!S.link||S.link.role==='host',go=npi('chevron-right',18);
+    return `<div class="famv">${famSyncHtml()}
+      ${myWx?`<div class="fsec">지금</div><div class="now one"><div class="nc w me2">${wxCardHtml(myWxC,wxCls(myWx),'data-act="wx-fam" data-u="me"')}</div></div>`:''}
+      <div class="np fam0"><div class="pg-sec">${inv?npRow('user-plus','가족 초대하기',go,{tap:1,act:'link-invite'}):''}${npRow('plus',inv?'내 폰에만 추가':'가족 추가하기',go,{tap:1,act:'fam-add'})}</div></div>
+      ${reqHtml}</div>`;}
   return `<div class="famv">${famSyncHtml()}
     <div class="fsec">지금</div>
     ${isHost&&fam.length?`<div class="nowwrap"><div class="now fams">${famView()?'':meCard2}${memCards}</div></div>`:`<div class="now one">${famView()?'':meCard}${isHost?memCards:''}</div>`}
@@ -3582,7 +3590,7 @@ function renderFamily(){
       <div class="fgw"><div class="fgn">${namesHtml}</div><div class="fgs" id="fgs" data-m="${wkMode}"><div class="fgin" style="--n:${nShow}">${head}${rowsHtml}</div></div></div>
       
       ${fam.length&&ad('together')?`<div class="flg"><span><b style="background:#ffd966"></b>${soloView()?'쉬는 날':'다 같이 쉼'}</span>${S.famDayToo!==false&&!famView()?'<span><b style="background:#fff0bf"></b>낮엔 같이 (야간 전)</span>':''}</div>`
-        :fam.length?'':`${!S.link||S.link.role==='host'?`<button class="paint-btn finv" data-act="link-invite">${npi('user-plus',18)}<b>가족 초대하기</b><i>›</i></button>`:''}<button class="fempty" data-act="fam-add">${!S.link||S.link.role==='host'?'내 폰에만 적어 두기':'가족 추가하기'} ›</button>`}
+        :fam.length?'':`${!S.link||S.link.role==='host'?`<button class="paint-btn finv" data-act="link-invite">${npi('user-plus',18)}<b>가족 초대하기</b><i>›</i></button>`:''}<button class="fempty" data-act="fam-add">${!S.link||S.link.role==='host'?'내 폰에만 추가':'가족 추가하기'} ›</button>`}
     </div>
     ${fam.length&&ad('together')?`<div class="tgbox" id="tgbox">${tgSecHtml()}</div>`:''}
     ${reqHtml}
@@ -4246,7 +4254,7 @@ function piClose(commit){
 function piTear(n){n.torn=true;n.tornAt=Date.now();piSave(n);toast('떼어서 "지난 메모"에 보관했어요');}
 function openPiPast(){
   const r=role(),torn=boardList(boardKey()).filter(x=>x.torn&&(x.shared||x.by===r)).sort((a,b)=>b.tornAt-a.tornAt);
-  openPop(`<div class="mh">${cur.m+1}월 · 뗀 포스트잇<b>되돌리면 다시 벽에 붙어요</b></div>
+  openPop(`<div class="mh">${cur.m+1}월<b>뗀 포스트잇</b></div>
     ${torn.map(n=>`<div class="mi"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.shared?'♥':npi('lock',13)} ${esc(piLabel(n))}</span><button class="btn sm ghost" data-act="pi-restore" data-id="${n.id}">되돌리기</button>${n.by===r||(r==='host'&&!n.srv)?`<button class="xbtn" data-act="pi-purge" data-id="${n.id}" aria-label="지우기">✕</button>`:''}</div>`).join('')||'<div class="mi" style="color:var(--muted)">없어요</div>'}
     <button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);
 }
@@ -5214,7 +5222,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-hold]'))e.preventDefault();});
 
 /* ================= 알람 설정 (전체 화면) ================= */
-function newAlarm(){const ts=alTypes();return {isNew:true,id:uid(),label:'',time:'06:00',shift:ts[0]?ts[0].k:'주',offset:0,on:true,sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0,wx:true,wxOnly:false};}
+function newAlarm(){const ts=alTypes();return {isNew:true,id:uid(),label:'',time:'06:00',shift:noSched()?'*':ts[0]?ts[0].k:'주',offset:0,on:true,sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0,wx:true,wxOnly:false};}
 let alSnd='';   // 알람 설정에서 펼친 줄: 'snd' 소리와 진동 · 'snz' 다시 울림
 function openAlarmPage(){
   // v0.145 새 모양: 위 칸(근무 색 · 큰 시간 · 근무 · 전날/당일/다음날) · 반복 / 울릴 때 / 함께 묶음 · 설명 줄 없음
@@ -5226,7 +5234,8 @@ function openAlarmPage(){
   const snzV=a.snMax===0?'끔':a.snMax===-1?`${a.snMin}분 · 계속`:`${a.snMin}분 · ${a.snMax}번`;
   const st=alType(a.shift),sc=a.shift==='*'||!st?'var(--accent)':(tColors(st)?tColors(st).bg:'var(--restx)');
   // v0.245 근무 고르기 = 날짜 창과 같은 동그라미 (한 줄 6개) · 매일은 맨 끝
-  const pills=[...alTypes().filter(x=>x.k!==NONE_K).map(x=>[x.k,x.name,alBadge(x.k,'tc')]),['*','매일',`<span class="badge tc evb">${npi('calendar',20)}</span>`]].map(([v,l,b])=>`<button class="tchip ${String(a.shift)===String(v)?'on':''}" data-act="dshift" data-v="${esc(v)}">${b}<small>${esc(l)}</small></button>`).join('');
+  const dayOnly=noSched()&&a.shift==='*';   // v0.263 근무표가 없으면 매일만 (전에 만들어 둔 근무 알람은 그대로 보여서 매일로 바꿀 수 있음)
+  const pills=[...(dayOnly?[]:alTypes()).filter(x=>x.k!==NONE_K).map(x=>[x.k,x.name,alBadge(x.k,'tc')]),['*','매일',`<span class="badge tc evb">${npi('calendar',20)}</span>`]].map(([v,l,b])=>`<button class="tchip ${String(a.shift)===String(v)?'on':''}" data-act="dshift" data-v="${esc(v)}">${b}<small>${esc(l)}</small></button>`).join('');
   const ps=famView()?famPeers():[],pu=ps.length>1?alPeer().uid:'';   // 보기만 폰에서 근무표를 올린 가족이 여럿이면 누구 근무로 울릴지
   const tg=(id,on,dis)=>`<label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''} ${dis?'disabled':''}><i></i></label>`;
   const sub1=alSnd==='snd'&&!wxo?`<div class="npsub">
@@ -5247,7 +5256,7 @@ function openAlarmPage(){
         <button type="button" class="timebox" data-act="tpk" data-id="at" data-type="time"><em>${t.ap}</em>${t.tm.replace(/^0(?=\d:)/,'')}</button><input type="hidden" id="at" value="${a.time}">
         ${ps.length>1?`<div class="npseg alwho">${ps.map(p=>`<button class="${p.uid===pu?'on':''}" data-act="dwho" data-v="${esc(p.uid)}">${esc(p.name)}</button>`).join('')}</div>`:''}
         <div class="alsh">${pills}</div>
-        <div class="npseg">${ch([[-1,'전날'],[0,'당일'],[1,'다음날']],a.offset||0,'doff')}</div>
+        ${dayOnly?'':`<div class="npseg">${ch([[-1,'전날'],[0,'당일'],[1,'다음날']],a.offset||0,'doff')}</div>`}
       </section>
       <div class="pg-cap">반복</div>
       <div class="pg-sec">
@@ -5306,7 +5315,7 @@ function renderMore(){
   // v0.245 묶음: 내 달력 · 보이기 · 앱 + 아래 두 줄 (이럴 땐 이렇게 · 도움 · 정보)
   const pOn=!!(window.AndroidBridge&&pushBridge()),nOff=[pOn&&S.link&&S.pushOn===false,pOn&&S.link&&S.pushOn!==false&&S.pushBoard===false,typeof (window.AndroidBridge||{}).notifEnabled==='function'&&!window.AndroidBridge.notifEnabled()];
   const g1=[
-    !guest&&!persAll()?tile('🔁','근무 패턴',S.noPat?(S.myset?'불규칙':'아직 안 만듦'):`${esc(S.patternName||'')} ${esc(myTeamLabel())}`,'more-pattern'):'',
+    !guest&&!S.personal?tile('🔁','근무 패턴',S.noPat?(S.myset?'불규칙':'아직 안 만듦'):`${esc(S.patternName||'')} ${esc(myTeamLabel())}`,'more-pattern'):'',
     S.personal?tile('🔁','근무표 쓰기','개인 캘린더 끄기','personal-off'):'',
     tile('💊','스티커',`${slotDefs().filter(x=>!x.empty).length}개`,'stk-board'),
     linkOk?tile('👪','가족',S.link?`${famN}명 연결`:'초대하기','link-open',!!(S.link&&S.fam2&&S.fam2.boardDot)):tile('👪','가족',`${(S.family||[]).length}명`,'fam-set')].filter(Boolean);
@@ -8027,7 +8036,7 @@ document.addEventListener('click',e=>{
     case 'aedit':{if(e.target.closest('.sw'))break;const f=S.alarms.find(x=>x.id===t.dataset.id);if(f){draft=Object.assign({isNew:false},f);alSnd='';openAlarmPage();}break;}
     case 'dsnd-open':if(!draft)break;alSnd=alSnd===t.dataset.v?'':t.dataset.v;openAlarmPage();break;
     case 'dwho':if(!S.link)break;S.link.al=t.dataset.v;save();if(draft&&!alTypes().some(x=>x.k===draft.shift)&&draft.shift!=='*')draft.shift=(alTypes()[0]||{k:'*'}).k;openAlarmPage();break;
-    case 'dshift':if(!draft)break;draft.shift=t.dataset.v;openAlarmPage();break;
+    case 'dshift':if(!draft)break;draft.shift=t.dataset.v;if(draft.shift==='*'&&noSched())draft.offset=0;openAlarmPage();break;
     case 'doff':if(!draft)break;draft.offset=Number(t.dataset.v);openAlarmPage();break;
     case 'dsound':if(!draft)break;draft.sound=!draft.sound;openAlarmPage();break;
     case 'dvib':if(!draft)break;draft.vib=!draft.vib;openAlarmPage();break;
@@ -9072,7 +9081,7 @@ function famRefreshUiNow(){
   if(tab==='fam'||tab==='cal'){render();if(sheetMode==='day'&&sheetKey)markSel(sheetKey);}
 }
 // ---- 동기화 표시 · 근무 변경 알림 · 서버에서 직접 확인
-const famSyncTxt=()=>{if(!S.link)return '';const t=S.fam2&&S.fam2.syncAt;if(!t)return '동기화 전';const m=Math.floor((Date.now()-t)/60000);return m<30?'':`${m}분 전 동기화`;};   // v0.157 평소엔 안 보임 (30분 넘게 못 받았을 때만)
+const famSyncTxt=()=>{if(!S.link)return '';const t=S.fam2&&S.fam2.syncAt;if(!t)return '동기화 전';return Date.now()-t<30*60000?'':`${rel(t)} 동기화`;};   // v0.157 평소엔 안 보임 (30분 넘게 못 받았을 때만)
 const famSyncHtml=()=>S.link?`<div class="syncl" id="syncl">${famSyncTxt()}</div>`:'';
 function famMarkSync(){if(!S.link||!S.fam2)return;S.fam2.syncAt=Date.now();const e=document.getElementById('syncl');if(e)e.textContent=famSyncTxt();}
 setInterval(()=>{const e=document.getElementById('syncl');if(e)e.textContent=famSyncTxt();},30000);

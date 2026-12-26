@@ -1,5 +1,5 @@
 /* ================= 알람 설정 (전체 화면) ================= */
-function newAlarm(){const ts=alTypes();return {isNew:true,id:uid(),label:'',time:'06:00',shift:ts[0]?ts[0].k:'주',offset:0,on:true,sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0,wx:true,wxOnly:false};}
+function newAlarm(){const ts=alTypes();return {isNew:true,id:uid(),label:'',time:'06:00',shift:noSched()?'*':ts[0]?ts[0].k:'주',offset:0,on:true,sound:true,vib:true,vol:100,ramp:false,tone:'',toneName:'기본 알람음',snMin:5,snMax:3,once:false,until:0,wx:true,wxOnly:false};}
 let alSnd='';   // 알람 설정에서 펼친 줄: 'snd' 소리와 진동 · 'snz' 다시 울림
 function openAlarmPage(){
   // v0.145 새 모양: 위 칸(근무 색 · 큰 시간 · 근무 · 전날/당일/다음날) · 반복 / 울릴 때 / 함께 묶음 · 설명 줄 없음
@@ -11,7 +11,8 @@ function openAlarmPage(){
   const snzV=a.snMax===0?'끔':a.snMax===-1?`${a.snMin}분 · 계속`:`${a.snMin}분 · ${a.snMax}번`;
   const st=alType(a.shift),sc=a.shift==='*'||!st?'var(--accent)':(tColors(st)?tColors(st).bg:'var(--restx)');
   // v0.245 근무 고르기 = 날짜 창과 같은 동그라미 (한 줄 6개) · 매일은 맨 끝
-  const pills=[...alTypes().filter(x=>x.k!==NONE_K).map(x=>[x.k,x.name,alBadge(x.k,'tc')]),['*','매일',`<span class="badge tc evb">${npi('calendar',20)}</span>`]].map(([v,l,b])=>`<button class="tchip ${String(a.shift)===String(v)?'on':''}" data-act="dshift" data-v="${esc(v)}">${b}<small>${esc(l)}</small></button>`).join('');
+  const dayOnly=noSched()&&a.shift==='*';   // v0.263 근무표가 없으면 매일만 (전에 만들어 둔 근무 알람은 그대로 보여서 매일로 바꿀 수 있음)
+  const pills=[...(dayOnly?[]:alTypes()).filter(x=>x.k!==NONE_K).map(x=>[x.k,x.name,alBadge(x.k,'tc')]),['*','매일',`<span class="badge tc evb">${npi('calendar',20)}</span>`]].map(([v,l,b])=>`<button class="tchip ${String(a.shift)===String(v)?'on':''}" data-act="dshift" data-v="${esc(v)}">${b}<small>${esc(l)}</small></button>`).join('');
   const ps=famView()?famPeers():[],pu=ps.length>1?alPeer().uid:'';   // 보기만 폰에서 근무표를 올린 가족이 여럿이면 누구 근무로 울릴지
   const tg=(id,on,dis)=>`<label class="sw"><input type="checkbox" id="${id}" ${on?'checked':''} ${dis?'disabled':''}><i></i></label>`;
   const sub1=alSnd==='snd'&&!wxo?`<div class="npsub">
@@ -32,7 +33,7 @@ function openAlarmPage(){
         <button type="button" class="timebox" data-act="tpk" data-id="at" data-type="time"><em>${t.ap}</em>${t.tm.replace(/^0(?=\d:)/,'')}</button><input type="hidden" id="at" value="${a.time}">
         ${ps.length>1?`<div class="npseg alwho">${ps.map(p=>`<button class="${p.uid===pu?'on':''}" data-act="dwho" data-v="${esc(p.uid)}">${esc(p.name)}</button>`).join('')}</div>`:''}
         <div class="alsh">${pills}</div>
-        <div class="npseg">${ch([[-1,'전날'],[0,'당일'],[1,'다음날']],a.offset||0,'doff')}</div>
+        ${dayOnly?'':`<div class="npseg">${ch([[-1,'전날'],[0,'당일'],[1,'다음날']],a.offset||0,'doff')}</div>`}
       </section>
       <div class="pg-cap">반복</div>
       <div class="pg-sec">
@@ -91,7 +92,7 @@ function renderMore(){
   // v0.245 묶음: 내 달력 · 보이기 · 앱 + 아래 두 줄 (이럴 땐 이렇게 · 도움 · 정보)
   const pOn=!!(window.AndroidBridge&&pushBridge()),nOff=[pOn&&S.link&&S.pushOn===false,pOn&&S.link&&S.pushOn!==false&&S.pushBoard===false,typeof (window.AndroidBridge||{}).notifEnabled==='function'&&!window.AndroidBridge.notifEnabled()];
   const g1=[
-    !guest&&!persAll()?tile('🔁','근무 패턴',S.noPat?(S.myset?'불규칙':'아직 안 만듦'):`${esc(S.patternName||'')} ${esc(myTeamLabel())}`,'more-pattern'):'',
+    !guest&&!S.personal?tile('🔁','근무 패턴',S.noPat?(S.myset?'불규칙':'아직 안 만듦'):`${esc(S.patternName||'')} ${esc(myTeamLabel())}`,'more-pattern'):'',
     S.personal?tile('🔁','근무표 쓰기','개인 캘린더 끄기','personal-off'):'',
     tile('💊','스티커',`${slotDefs().filter(x=>!x.empty).length}개`,'stk-board'),
     linkOk?tile('👪','가족',S.link?`${famN}명 연결`:'초대하기','link-open',!!(S.link&&S.fam2&&S.fam2.boardDot)):tile('👪','가족',`${(S.family||[]).length}명`,'fam-set')].filter(Boolean);

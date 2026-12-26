@@ -2337,3 +2337,7 @@ html:not([data-cal="fill"]) .cell.today{border-radius:12px}
 .prow.wgal .pl2{flex:none}.prow.wgal input{flex:1;min-width:0;margin-left:14px}.prow.wgal>b{flex:none;min-width:44px;text-align:right;font-size:14px;font-weight:600}
 /* 아주 낮은 폰: 공유할 때 줄어든 칸에서 근무 글자가 잘리지 않게 위로 */
 @media (max-height:690px){.share-mode:not(.capturing) .bwrap{margin-top:-4px}}@media (max-height:860px){.share-memo:not(.capturing) .bwrap{margin-top:-4px}.share-memo:not(.capturing) .pill-wrap>.pl{flex:0 0 auto!important;height:var(--plmax,14px)}}
+/* v0.263 가족 카드 긴 이름은 한 줄 + … · 근무표도 가족도 없는 가족 탭 */
+.nc.fc2 .cst small,.nc.me2 .cst small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np.fam0{padding:0;margin-top:8px}.np.fam0>.pg-sec{margin-left:0;margin-right:0}.np.fam0 .prow>.ic,.np.fam0 .prow>svg{color:color-mix(in srgb,var(--fg) 30%,var(--bg));flex:none}
+.nc.me2>.wxcard:first-child{margin-top:0}
