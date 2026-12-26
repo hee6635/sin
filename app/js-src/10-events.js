@@ -336,6 +336,7 @@ document.addEventListener('click',e=>{
     case 'memo-tab':memoTab=t.dataset.v;openDay(sheetKey);break;
     case 'memo-mode':{const i=$('#memoInput');if(i)memoText=i.value;memoMode=t.dataset.v;openDay(sheetKey);const j=$('#memoInput');if(j)j.focus();break;}
     case 'memo-send':if(memoEdit&&document.querySelector('.mcard.medit')){const id=memoEdit;afterCompose('#memoInput',()=>{const el=$('#memoInput');if(!el||!el.value.trim()){memoSubmit();return;}medCloseFx(()=>{memoSubmit();medDoneFx(id);});});break;}afterCompose('#memoInput',memoSubmit);break;
+    case 'med-more':medMore(t);break;
     case 'memo-detail':openMemoDetail(sheetKey,memoEdit);break;
     case 'memo-chk':{const rm=rmemoOf(t.dataset.mid);if(rm){const k=sheetKey,a=rm.done||[];rm.done=a.includes(k)?a.filter(x=>x!==k):[...a,k].slice(-120);if(!rm.done.length)delete rm.done;save();render();openDay(sheetKey);break;}const m=memosOf(sheetKey).find(x=>x.id===t.dataset.mid);if(m){m.done=!m.done;if(!m.done)delete m.done;save();render();openDay(sheetKey);}break;}
     case 'md-back':mdPull();if(mdDraft&&(mdDraft.text||'').trim()&&lvAsk(mdDraft,'md-save',()=>{const x=document.querySelector('#page [data-act="md-back"]');if(x)x.click();}))break;mdDraft=null;closePage();if(mdVc){const k2=mdVc;mdVc='';if(!famView())renderFamCalPage();openVcDay(k2);}break;   // v0.242 가족만 보기(달력 탭 = 가족 달력)면 페이지를 새로 열지 않음
@@ -343,14 +344,14 @@ document.addEventListener('click',e=>{
     case 'md-col':mdPull();mdDraft.cp=1;mdDraft.color=mdDraft.color===t.dataset.v?'':t.dataset.v;renderMemoDetail();break;
     case 'md-share':mdPull();mdDraft.shared=t.dataset.v==='1';if(mdDraft.shared&&!mdDraft.pc&&mdDraft.color&&(mdDraft.id||mdDraft.cp))mdDraft.pc=mdDraft.color;MO.flip($('#page .pg-b'),renderMemoDetail);break;
     case 'md-al':mdPull();mdDraft.al=t.dataset.v;renderMemoDetail();break;
-    case 'md-settill':{mdPull();mdDraft.till=addK(mdDraft.k,2);const pg0=$('#page .pg-b'),st0=pg0?pg0.scrollTop:0;if(mdDraft.shared)MO.flip(pg0,renderMemoDetail);else renderMemoDetail();   // 가족 메모: 띠 색 줄이 나만 메모 색 줄처럼 생김   // v0.232 기간: 처음엔 사흘 (고쳐서 끝 날 고름) · v0.235 시간 줄처럼 ＋가 돌며 ✕ · 날짜 톡 · 띠 색 줄 스르르
+    case 'md-settill':{mdPull();mdDraft.till=addK(mdDraft.k,2);const pg0=mdDraft.inl?null:$('#page .pg-b'),st0=pg0?pg0.scrollTop:0;if(mdDraft.shared)MO.flip(pg0,renderMemoDetail);else renderMemoDetail();   // 가족 메모: 띠 색 줄이 나만 메모 색 줄처럼 생김   // v0.232 기간: 처음엔 사흘 (고쳐서 끝 날 고름) · v0.235 시간 줄처럼 ＋가 돌며 ✕ · 날짜 톡 · 띠 색 줄 스르르
       try{const pg=$('#page .pg-b');if(pg)pg.scrollTop=st0;if(!RMq()){const tb=$('#mdTill'),r=tb&&tb.closest('.mdtrow'),x=r&&r.querySelector('.xbtn'),tp=r&&r.querySelector('.tbtn'),tl=r&&r.querySelector('.mdtill');
         if(x)x.animate([{transform:'rotate(-135deg)',background:'var(--acc-soft)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,1.4,.5,1)'});
         [tl,tp].forEach((e,i)=>{if(e)e.animate([{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'none'}],{duration:300,delay:i*40,easing:'cubic-bezier(.3,1.4,.5,1)',fill:'backwards'});});
 }}catch(e){}
       break;}
     case 'md-notill':{mdPull();mdDraft.till='';const pg=$('#page .pg-b'),st0=pg?pg.scrollTop:0;
-      const go=()=>{if(mdDraft.shared)MO.flip($('#page .pg-b'),renderMemoDetail);else renderMemoDetail();const p2=$('#page .pg-b');if(p2)p2.scrollTop=st0;};
+      const go=()=>{if(!mdDraft)return;if(mdDraft.shared&&!mdDraft.inl)MO.flip($('#page .pg-b'),renderMemoDetail);else renderMemoDetail();const p2=$('#page .pg-b');if(p2)p2.scrollTop=st0;};
       try{const r=t.closest('.mdtrow');if(!RMq()&&r){   // v0.235 ✕가 반대로 돌며 ＋ · 날짜 · 띠 색 줄 접힘 → 다 접힌 뒤 다시 그림
         t.animate([{transform:'none'},{transform:'rotate(135deg)'}],{duration:180,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
         [r.querySelector('.tbtn'),r.querySelector('.mdtill')].forEach(e=>{if(e)e.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.8)'}],{duration:220,fill:'forwards'});});
@@ -360,13 +361,13 @@ document.addEventListener('click',e=>{
     case 'per-open':if(t.dataset.srv)openDay(t.dataset.k);else openMemoDetail(t.dataset.k,t.dataset.id);break;
     case 'md-pc':mdPull();mdDraft.pc=t.dataset.v||'';renderMemoDetail();break;   // v0.233 가족 메모 띠 색
     case 'md-settime':{mdPull();mdDraft.time='09:00';const pb=$('#page');const st0=pb&&pb.querySelector('.pg-b')?pb.querySelector('.pg-b').scrollTop:0;renderMemoDetail();   // v0.209 ＋가 돌며 ✕ · 시간 톡 · 알림 줄 스르르
-      try{const pg=$('#page .pg-b');if(pg)pg.scrollTop=st0;if(!RMq()){const r=$('#page .mdtrow'),x=r&&r.querySelector('.xbtn'),tp=r&&r.querySelector('.tbtn'),al=r&&r.nextElementSibling;
+      try{const pg=$('#page .pg-b');if(pg)pg.scrollTop=st0;if(!RMq()){const bx=mdBox(),r=bx&&bx.querySelector('.mdtrow'),x=r&&r.querySelector('.xbtn'),tp=r&&r.querySelector('.tbtn'),al=r&&r.nextElementSibling;
         if(x)x.animate([{transform:'rotate(-135deg)',background:'var(--acc-soft)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,1.4,.5,1)'});
         if(tp)tp.animate([{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'none'}],{duration:300,easing:'cubic-bezier(.3,1.4,.5,1)'});
         if(al&&al.querySelector('.npseg'))al.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:300,delay:60,easing:'cubic-bezier(.2,.9,.25,1)',fill:'backwards'});}}catch(e){}
       break;}
     case 'md-notime':{mdPull();mdDraft.time='';mdDraft.al='';const pg=$('#page .pg-b'),st0=pg?pg.scrollTop:0;
-      const go=()=>{renderMemoDetail();const p2=$('#page .pg-b');if(p2)p2.scrollTop=st0;};
+      const go=()=>{if(!mdDraft)return;renderMemoDetail();const p2=$('#page .pg-b');if(p2)p2.scrollTop=st0;};
       try{const r=t.closest('.mdtrow'),al=r&&r.nextElementSibling;if(!RMq()&&r){   // v0.209 ✕가 반대로 돌며 ＋ · 알림 줄 스르르 접힘 → 다 접힌 뒤 다시 그림
         t.animate([{transform:'none'},{transform:'rotate(135deg)'}],{duration:180,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
         const tp=r.querySelector('.tbtn');if(tp)tp.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.8)'}],{duration:220,fill:'forwards'});
@@ -658,7 +659,7 @@ document.addEventListener('click',e=>{
       if(S.requests.some(r=>r.srv&&r.dir==='out'&&r.peer===p.uid&&r.date===k&&(r.st==='pending'||r.st==='accepted'))){toast('이미 진행 중인 요청이 있어요');break;}
       if(famRemain()<=0){famLimitSheet();break;}
       openCfm({type:'req',uid:p.uid,name:p.name,sch:p.sch,k,dates:[k],want:rqD.want,msg,cc:false,others:famOthers().filter(m=>m.uid!==p.uid)});break;}
-    case 'cfm-no':{const c=cfm;cfm=null;closePop();if(c&&c.type==='stk'&&pageMode==='link')openLinkPage();break;}
+    case 'cfm-no':{const c=cfm;cfm=null;closePop();if(c&&c.type==='stk'&&pageMode==='link')openLinkPage();if(c&&c.type==='memo-edit'&&!c.pg&&memoEdit&&sheetMode==='day')openDay(sheetKey);break;}   // v0.268 취소하면 접혀 있던 고치는 칸을 다시 펼침
     case 'cfm-nt':if(cfm){cfm.notify=t.dataset.v==='1';renderCfm();}break;
     case 'cfm-cc':if(cfm){cfm.cc=!cfm.cc;renderCfm();}break;
     case 'cfm-to':{const c=cfm;if(!c||!c.to)break;const u=t.dataset.u,i=c.to.indexOf(u);
@@ -1086,14 +1087,18 @@ document.addEventListener('keydown',e=>{
   else if(e.target.id==='srchQ'){e.preventDefault();e.target.blur();if(srchRun(srch.q,srch.kind).length)srchRecentAdd(srch.q);}
 });
 /* 입력칸을 누르면 키보드 위로 보이게 (시트·페이지 안에서만 스크롤, 화면 전체는 움직이지 않음) */
+const shTop=c=>{const h=c.querySelector(':scope>.fhd');return h?h.getBoundingClientRect().bottom:c.getBoundingClientRect().top;};   // 위에 붙은 머리 줄 아래 끝
 function ensureVisible(el){
   if(!el||!el.closest)return;
   if(el.closest('.ibar'))return;          // 아래 입력창은 항상 키보드 바로 위에 붙어 있음
   const c=el.closest('#sheet,.pg-b,.ob-b,.wlp .bd');if(!c)return;   // (.wlp .bd: 업무 일지 팝업)
-  const r=el.getBoundingClientRect(),cr=c.getBoundingClientRect();
-  const bar=c.querySelector('.ibar'),barH=bar?bar.getBoundingClientRect().height:0;
-  if(r.bottom>cr.bottom-barH-8)c.scrollTop+=r.bottom-(cr.bottom-barH)+16;
-  else if(r.top<cr.top+8)c.scrollTop-=cr.top-r.top+16;
+  // v0.268 위에 붙은 날짜 머리 줄 아래 · 아래에 붙은 입력칸 위에 다 보이게 (메모 고치는 칸은 ✓ · [복사][취소]까지, 자리가 모자라면 글 칸이 먼저)
+  const r=el.getBoundingClientRect(),cr=c.getBoundingClientRect(),q=(el.closest('.medit')&&el.closest('.merow').parentElement.querySelector('.meacts')||el).getBoundingClientRect();
+  const bar=c.querySelector('.ibar'),barH=bar&&getComputedStyle(bar).position==='sticky'?bar.getBoundingClientRect().height:0;
+  let ch=el;while(ch.parentElement&&ch.parentElement!==c)ch=ch.parentElement;const mv=new DOMMatrix(getComputedStyle(ch).transform).m42||0;   // 미끄러지는 중(kbSmooth)이면 도착할 자리로 계산
+  const top=shTop(c)+8,bot=cr.bottom-barH-8,rt=r.top-mv,qb=q.bottom-mv;
+  if(rt<top)c.scrollTop-=top-rt;
+  else if(qb>bot)c.scrollTop+=Math.min(qb-bot,rt-top);
 }
 document.addEventListener('focusin',e=>{
   const t=e.target;

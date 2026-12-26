@@ -1,7 +1,7 @@
 /* ================= 화면 공유 · 파일 백업 ================= */
 function shareScreen(copy){   // copy=true: 공유 창을 열지 않고 달력 그림을 클립보드에만 담음 (붙여넣기로 보냄)
   const app=$('#app');
-  const done=()=>setTimeout(()=>{app.classList.remove('capturing');shareEnd();},400);
+  const done=()=>setTimeout(()=>{app.classList.remove('capturing');shareEnd(true);},400);
   const fn=copy?'copyScreen':'shareScreen';
   if(hasBridge(fn)){
     app.classList.add('capturing');render();   // 그림은 원래 크기로 (메모 줄 수도 다시 맞춤)

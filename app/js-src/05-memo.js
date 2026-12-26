@@ -500,6 +500,7 @@ function memoSubmit(){
   const el=$('#memoInput'),text=el?el.value.trim():'';
   if(!text){toast('메모를 적어주세요');return;}
   const fam=memoMode==='fam',isGuest=role()==='guest',srv=!!S.link;   // srv: 가족방에 연결됨 = 가족 메모는 서버로 나감
+  if(memoEdit&&medInl()){mdSave();return;}   // v0.268 ＋ 로 색 · 시간 · 기간도 고친 것
   if(memoEdit){
     const m=memosOf(k).find(x=>x.id===memoEdit);
     if(m){
@@ -568,6 +569,7 @@ function renderCfm(){
 }
 function doCfm(c){
   if(c.pg&&(c.type==='memo'||c.type==='memo-edit')&&pageMode==='memodetail'){mdDraft=null;closePage();}
+  if((c.type==='memo'||c.type==='memo-edit')&&mdDraft&&mdDraft.inl)mdDraft=null;
   if(c.type==='status'){S.status.show=true;save();return;}
   if(c.type==='stk'){S.link.stk=true;save();famPush(true).catch(famPushFail);if(pageMode==='link')openLinkPage();toast('내 스티커를 가족에게 보여줘요');return;}
   if(c.type==='memo'){
@@ -603,7 +605,7 @@ function memoMeta(m){
 }
 function memoCard(m,k){
   const own=m.by===role(),cls=m.shared?'fam':'my';
-  if(memoEdit===m.id)return `<div class="mcard ${cls} medit" data-mid="${m.id}"><div class="medbox"><div class="merow"><input type="text" id="memoInput" class="${cls} medin" value="${esc(memoText)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="memo-send" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><a data-act="memo-copy">복사</a><a data-act="memo-cancel">취소</a></div></div></div>`;   // v0.210 그 자리에서 고치기 (아래 입력칸에 한 번 더 나오지 않음)
+  if(memoEdit===m.id)return `<div class="mcard ${cls} medit" data-mid="${m.id}"><div class="medbox"><div class="merow"><input type="text" id="memoInput" class="${cls} medin" value="${esc(memoText)}" enterkeyhint="done" aria-label="메모 고치기"><button class="medok" data-act="memo-send" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div><div class="meacts"><button class="xbtn medplus${medInl()&&!mdDraft.fold?'':' tplus'}" data-act="med-more" aria-label="색 · 시간 · 기간">${npi('x',16)}</button><a data-act="memo-copy">복사</a><a data-act="memo-cancel">취소</a></div>${medInl()&&!mdDraft.fold?`<div class="medmore np mdpg">${mdRows(mdDraft)}</div>`:''}</div></div>`;   // v0.210 그 자리에서 고치기 (아래 입력칸에 한 번 더 나오지 않음)
   const mc=memCol(m);
   return `<div class="mcard ${cls} ${mc?'cl':''} ${m.todo&&m.done?'done':''} ${memoEdit===m.id?'sel':''}" ${mc?`style="--mc:${esc(mc)}"`:''} data-act="memo-tap" data-mid="${m.id}" data-hold="memo">${m.shared?HRT:''}
     ${m.todo?(m.srv?`<span class="mchk ro ${m.done?'on':''}" aria-label="${m.done?'가족이 완료함':'가족 할 일'}">${m.done?'✓':''}</span>`:`<button class="mchk ${m.done?'on':''}" data-act="memo-chk" data-mid="${m.id}" aria-label="완료">${m.done?'✓':''}</button>`):''}
@@ -619,7 +621,7 @@ function memoSection(k){
   // v0.155 빈 날 안내 글 없음 (입력칸만)
   if(!memoEdit)memoMode=role()==='host'?'my':'fam';   // 입력칸 한 줄 메모는 항상 나만 (가족에게는 "자세히"에서)
   const fm=memoMode==='fam';
-  const bar=`<div class="ibar">
+  const bar=`<div class="ibar${memoEdit?' medn':''}">
 
       ${fm?`<div class="note ${fm?'fam':''}">${fm?'♥ 가족 모두에게 보여요 · 알림이 가요':(wlOn()?'🔒 나만 볼 수 있어요 · 색 · 시간 · 가족 · 일지는 "자세히"에서':'🔒 나만 볼 수 있어요 · 색 · 할 일 · 시간 · 가족에게는 "자세히"에서')}</div>`:''}
       <div class="irow${memoEdit?' medim':''}">
@@ -635,17 +637,55 @@ function memoSection(k){
 const MEMO_COL=['#fff1c4','#ffd9e4','#ffe0c7','#d6f5df','#d2f1ef','#d9ecff','#e8eaee'];   // 연보라는 가족 메모 색과 닮아서 뺌 (이미 칠한 메모는 그대로)
 let mdDraft=null;
 const mdApply=(m,x)=>{['color','todo','done','time','al','till','pc'].forEach(p=>{if(x[p]===undefined)delete m[p];else m[p]=x[p];});};
-function mdPull(){const e=$('#mdText');if(e&&mdDraft)mdDraft.text=e.value;}
+function mdPull(){const e=$(mdDraft&&mdDraft.inl?'#memoInput':'#mdText');if(e&&mdDraft)mdDraft.text=e.value;}
 let mdVc='';   // v0.241 가족 달력(남편/아내 달력)에서 연 메모 자세히: 가족 메모로 고정 · 저장 · 뒤로 하면 그 달력 날짜 창으로
+const mdMake=(k,m,text)=>({k,id:m?m.id:'',text,color:m?(m.color||''):(S.lastMemoColor||''),todo:!!(m&&m.todo),done:!!(m&&m.done),time:(m&&m.time)||'',al:(m&&m.al)||'',till:(m&&m.till)||'',pc:(m&&m.shared&&memCol(m))||'',shared:m?!!m.shared:role()!=='host'});
 function openMemoDetail(k,id){
   const rm=rmemoOf(id);if(rm){mdDraft={k,id:'',rep:rm.id,text:rm.text,color:rm.color||'',todo:!!rm.todo,done:false,time:rm.time||'',al:rm.al||'',shared:false,rr:{md:rm.md,sh:(rm.sh||[]).slice(),miss:rm.miss||'skip'}};wipMd(k,id);renderMemoDetail();return;}
   const m=id?memosOf(k).find(x=>x.id===id):null,i=$('#memoInput');
-  mdDraft={k,id:m?m.id:'',text:m?(memoEdit===m.id&&i&&i.value.trim()?i.value:m.text):(i?i.value:memoText)||'',color:m?(m.color||''):(S.lastMemoColor||''),todo:!!(m&&m.todo),done:!!(m&&m.done),time:(m&&m.time)||'',al:(m&&m.al)||'',till:(m&&m.till)||'',pc:(m&&m.shared&&memCol(m))||'',shared:m?!!m.shared:role()!=='host'};
+  mdDraft=mdMake(k,m,m?(memoEdit===m.id&&i&&i.value.trim()?i.value:m.text):(i?i.value:memoText)||'');
   wipMd(k,id||'');
   renderMemoDetail();
 }
 const mdBg=d=>{const c=d.shared?d.pc:d.color;return c?`--mc:${esc(c)};background:var(--mcb);color:var(--mcf)`:`background:${d.shared?'var(--fam-bg)':'var(--surface)'};color:var(--fg)`;};   // 글 카드 색 (어두운 화면은 섞은 색)
-function renderMemoDetail(){   // v0.158 새 모양 (시안 design/remain): 글 카드(메모 색) · 색 카드 · 줄 카드 · 나만/가족에게 C3
+// 색 · 할 일 · 시간 · 기간 띠 · 반복 줄 (메모 자세히 화면 · 날짜 창에서 쓴 메모를 고칠 때 같이 씀)
+function mdRows(d){
+  const host=role()==='host';
+  return `${d.shared?`<div class="pg-sec pad mdcol"><button class="${d.pc?'':'on'}" style="background:color-mix(in srgb,var(--fam) 38%,#fff)" data-act="md-pc" data-v="" aria-label="가족 색"></button>${MEMO_COL.map(c=>`<button class="${d.pc===c?'on':''}" style="background:${c}" data-act="md-pc" data-v="${c}" aria-label="색"></button>`).join('')}</div>`:`<div class="pg-sec pad mdcol">${MEMO_COL.map(c=>`<button class="${d.color===c?'on':''}" style="background:${c}" data-act="md-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
+    <div class="pg-sec">
+      ${npRow('check','할 일',`<label class="sw"><input type="checkbox" id="mdTodo" ${d.todo?'checked':''}><i></i></label>`)}
+      ${npRow('clock','시간',d.time?`${tpick('mdTime',d.time)}<button class="xbtn" data-act="md-notime" aria-label="시간 없애기">${npi('x',16)}</button>`:`<button class="xbtn tplus" data-act="md-settime" aria-label="시간 정하기">${npi('x',16)}</button>`,d.time?{cls:'mdtrow'}:{tap:1,act:'md-settime',cls:'mdtrow'})}
+      ${d.time?npRow('bell','알림',`<div class="npseg sm">${[['','없음'],['0','정시'],['10','10분 전']].map(([v,l])=>`<button class="${d.al===v?'on':''}" data-act="md-al" data-v="${v}">${l}</button>`).join('')}</div>`):''}
+      ${(host||d.shared)&&!d.rr&&!d.rep?npRow('calendar-days','기간 띠',d.till?`<span class="mdtill">~</span>${tpick('mdTill',d.till,'','date')}<button class="xbtn" data-act="md-notill" aria-label="기간 없애기">${npi('x',16)}</button>`:`<button class="xbtn tplus" data-act="md-settill" aria-label="기간 정하기">${npi('x',16)}</button>`,d.till?{cls:'mdtrow'}:{tap:1,act:'md-settill',cls:'mdtrow'}):''}
+      ${host&&!d.shared&&!d.wl?npRow('repeat','반복',npVal(d.rr?esc(rrText(d.rr)):'안 함'),{tap:1,act:'md-rep'}):''}
+    </div>`;
+}
+// v0.268 쓴 메모를 고치는 칸에서 ＋ 를 누르면 그 자리에 줄들이 펼쳐짐 (값은 mdDraft · inl 표시 · fold = 접어 둠)
+function medInl(){const d=mdDraft;if(!d||!d.inl)return false;if(memoEdit&&d.id===memoEdit&&d.k===sheetKey)return true;mdDraft=null;return false;}
+const mdBox=()=>mdDraft&&mdDraft.inl?document.querySelector('#sheet .medmore'):$('#page .pg-b');   // 줄들이 들어 있는 칸
+function medMore(btn){
+  const c=document.querySelector('#sheet .mcard.medit'),b=c&&c.querySelector('.medbox');if(!b||c.dataset.mv)return;const re=RMq(),i=$('#memoInput');
+  if(i&&document.activeElement===i)i.blur();   // 키보드를 내려 줄들이 보이게
+  if(medInl()&&!mdDraft.fold){mdPull();mdDraft.fold=true;const x=b.querySelector('.medmore');btn.classList.add('tplus');
+    if(re||!x){if(x)x.remove();return;}c.dataset.mv=1;
+    btn.animate([{transform:'none'},{transform:'rotate(-135deg)'}],{duration:260,easing:'cubic-bezier(.4,0,.2,1)'});x.style.overflow='hidden';
+    const h=x.offsetHeight,go=()=>{x.remove();delete c.dataset.mv;};x.animate([{height:h+'px',marginTop:'10px',opacity:1},{height:'0px',marginTop:'0px',opacity:0}],{duration:240,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});setTimeout(go,240);return;}
+  if(!medInl()){const m=memosOf(sheetKey).find(y=>y.id===memoEdit);if(!m)return;
+    if(!pageMode)$('#page').innerHTML='';   // 닫힌 화면에 남은 같은 이름 칸(mdTime 등)과 섞이지 않게
+    const tx=i?i.value:memoText;mdDraft=mdMake(sheetKey,m,tx.trim()?tx:m.text);wipMd(sheetKey,m.id);mdDraft.inl=1;}
+  mdDraft.fold=false;const x=document.createElement('div');x.className='medmore np mdpg';x.innerHTML=mdRows(mdDraft);b.appendChild(x);btn.classList.remove('tplus');
+  const show=()=>{const sh=$('#sheet'),d=c.getBoundingClientRect().bottom-sh.getBoundingClientRect().bottom+12;if(d>0)sh.scrollBy({top:Math.min(d,Math.max(0,b.getBoundingClientRect().top-shTop(sh)-18)),behavior:re?'auto':'smooth'});};
+  if(re){show();return;}c.dataset.mv=1;const h=x.offsetHeight;x.style.overflow='hidden';
+  btn.animate([{transform:'rotate(-135deg)',color:'var(--accent)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,1.4,.5,1)'});
+  x.animate([{height:'0px',marginTop:'0px'},{height:h+'px',marginTop:'10px'}],{duration:340,easing:'cubic-bezier(.2,.9,.25,1)'});
+  [x.querySelector('.mdcol'),...x.querySelectorAll('.prow')].forEach((e,n)=>{if(e)e.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:280,delay:50+n*45,easing:'cubic-bezier(.2,.9,.25,1)',fill:'backwards'});});
+  setTimeout(()=>{x.style.overflow='';delete c.dataset.mv;show();},340);
+}
+function renderMemoDetail(){
+  if(mdDraft&&mdDraft.inl){if(!medInl())return;const x=mdBox();if(x)x.innerHTML=mdRows(mdDraft);return;}
+  renderMdPage();
+}
+function renderMdPage(){   // v0.158 새 모양 (시안 design/remain): 글 카드(메모 색) · 색 카드 · 줄 카드 · 나만/가족에게 C3
   const d=mdDraft,day=parse(d.k),host=role()==='host';
   openPage(`<div class="pg-h"><button class="bk" data-act="md-back" aria-label="뒤로">${BK}</button><b>메모</b><button class="ok${(d.text||'').trim()?'':' off'}" data-act="md-save">저장</button></div>
     <div class="pg-b np mdpg">
@@ -653,14 +693,7 @@ function renderMemoDetail(){   // v0.158 새 모양 (시안 design/remain): 글 
     ${host&&!d.rr&&!mdVc?`<div class="pg-sec pad mdshare"><div class="npseg"><button class="${d.shared?'':'on'}" data-act="md-share" data-v="0">나만</button><button class="${d.shared?'on':''}" data-act="md-share" data-v="1">가족에게${d.shared&&S.link?` <em class="mdleft">${famRemN()}건 남음</em>`:''}</button></div></div>`:''}
     <div class="pg-sec pad"><textarea id="mdText" class="mdtx" placeholder="메모를 입력하세요" style="${mdBg(d)}">${esc(d.text)}</textarea>
     <div class="lnkrow" id="mdLinks">${hasLink(d.text)?linkParts(d.text).filter(x=>x.u).map(x=>`<a class="lnk" data-act="lnk" data-u="${esc(linkUrl(x.u))}">링크</a>`).join(' '):''}</div></div>
-    ${d.shared?`<div class="pg-sec pad mdcol"><button class="${d.pc?'':'on'}" style="background:color-mix(in srgb,var(--fam) 38%,#fff)" data-act="md-pc" data-v="" aria-label="가족 색"></button>${MEMO_COL.map(c=>`<button class="${d.pc===c?'on':''}" style="background:${c}" data-act="md-pc" data-v="${c}" aria-label="색"></button>`).join('')}</div>`:`<div class="pg-sec pad mdcol">${MEMO_COL.map(c=>`<button class="${d.color===c?'on':''}" style="background:${c}" data-act="md-col" data-v="${c}" aria-label="색"></button>`).join('')}</div>`}
-    <div class="pg-sec">
-      ${npRow('check','할 일',`<label class="sw"><input type="checkbox" id="mdTodo" ${d.todo?'checked':''}><i></i></label>`)}
-      ${npRow('clock','시간',d.time?`${tpick('mdTime',d.time)}<button class="xbtn" data-act="md-notime" aria-label="시간 없애기">${npi('x',16)}</button>`:`<button class="xbtn tplus" data-act="md-settime" aria-label="시간 정하기">${npi('x',16)}</button>`,d.time?{cls:'mdtrow'}:{tap:1,act:'md-settime',cls:'mdtrow'})}
-      ${d.time?npRow('bell','알림',`<div class="npseg sm">${[['','없음'],['0','정시'],['10','10분 전']].map(([v,l])=>`<button class="${d.al===v?'on':''}" data-act="md-al" data-v="${v}">${l}</button>`).join('')}</div>`):''}
-      ${(host||d.shared)&&!d.rr&&!d.rep?npRow('calendar-days','기간 띠',d.till?`<span class="mdtill">~</span>${tpick('mdTill',d.till,'','date')}<button class="xbtn" data-act="md-notill" aria-label="기간 없애기">${npi('x',16)}</button>`:`<button class="xbtn tplus" data-act="md-settill" aria-label="기간 정하기">${npi('x',16)}</button>`,d.till?{cls:'mdtrow'}:{tap:1,act:'md-settill',cls:'mdtrow'}):''}
-      ${host&&!d.shared&&!d.wl?npRow('repeat','반복',npVal(d.rr?esc(rrText(d.rr)):'안 함'),{tap:1,act:'md-rep'}):''}
-    </div>
+    ${mdRows(d)}
     ${d.rep?`<div class="pg-sec">${npRow('trash-2','반복 그만하기','',{tap:1,act:'rm-del',cls:'danger-row',attrs:` data-id="${esc(d.rep)}"`})}</div>`:''}
     ${wlOn()&&!d.shared&&!d.id&&!wlHas(d.k)?`<div class="pg-sec">${npRow('clipboard',esc(S.wlog.name?S.wlog.name+' 만들기':'일지 만들기'),npVal(''),{tap:1,act:'wl-new',attrs:` data-k="${d.k}"`})}</div>`:''}
     </div>`,'memodetail');
@@ -672,7 +705,7 @@ function mdSave(){
     S.rmemos=Array.isArray(S.rmemos)?S.rmemos:[];let r=d.rep&&S.rmemos.find(x=>x.id===d.rep);
     if(!r){r={id:uid(),from:d.k.slice(0,8)+'01',t:Date.now()};S.rmemos.push(r);if(d.id){S.memos[d.k]=memosOf(d.k).filter(y=>y.id!==d.id);tidyMemos(d.k);}}
     Object.assign(r,{text,md:d.rr.md,sh:(d.rr.sh||[]).slice(),miss:d.rr.miss==='next'||d.rr.miss==='prev'?d.rr.miss:'skip'});['color','todo','time','al'].forEach(p=>{const v=p==='al'?(d.time&&d.al!==''?d.al:undefined):p==='todo'?(d.todo||undefined):(d[p]||undefined);if(v===undefined)delete r[p];else r[p]=v;});
-    S.lastMemoColor=d.color||'';save();mdDraft=null;memoText='';memoEdit=null;closePage();memoFinish(d.k,`🔁 반복 메모 · ${rrText(r)}`);try{pushRemindersToNative();}catch(e){}return;
+    S.lastMemoColor=d.color||'';save();mdDraft=null;memoText='';memoEdit=null;if(!d.inl)closePage();memoFinish(d.k,`🔁 반복 메모 · ${rrText(r)}`);try{pushRemindersToNative();}catch(e){}return;
   }
   const tl=(!d.rr&&d.till&&d.till>d.k)?d.till:undefined;
   const x={till:tl,pc:(d.shared&&d.pc)||undefined,color:(!d.shared&&d.color)||undefined,todo:d.todo||undefined,done:(d.todo&&d.done)||undefined,time:d.time||undefined,al:(d.time&&d.al!=='')?d.al:undefined};
@@ -680,18 +713,18 @@ function mdSave(){
   const m=d.id?memosOf(k).find(y=>y.id===d.id):null;
   if(m){
     const becameFam=fam&&!m.shared;
-    if(srv&&becameFam){if(famRemain()<=0){famLimitSheet();return;}openCfm({type:'memo',k,text,id:m.id,edit:true,x,pg:true});return;}
-    if(srv&&fam&&m.shared&&text!==m.text){openCfm({type:'memo-edit',k,text,id:m.id,notify:false,x,pg:true});return;}
+    if(srv&&becameFam){if(famRemain()<=0){famLimitSheet();return;}openCfm({type:'memo',k,text,id:m.id,edit:true,x,pg:!d.inl});return;}
+    if(srv&&fam&&m.shared&&text!==m.text){openCfm({type:'memo-edit',k,text,id:m.id,notify:false,x,pg:!d.inl});return;}
     m.text=text;m.shared=fam;m.t=Date.now();mdApply(m,x);
     if(becameFam)pushEvent(other(),'memo',k,`♥ ${md(k)}에 메모를 남겼어요: "${firstLine(text).slice(0,24)}"`);
     memoEdit=null;save();
   }else{
-    if(fam&&srv){if(famRemain()<=0){famLimitSheet();return;}openCfm({type:'memo',k,text,x,pg:true});return;}
+    if(fam&&srv){if(famRemain()<=0){famLimitSheet();return;}openCfm({type:'memo',k,text,x,pg:!d.inl});return;}
     if(fam&&isGuest&&limitInfo().remaining<=0){pendingSend={type:'fam',date:k,text};openLimitSheet('fam');return;}
     addMemo(k,text,fam,fam&&isGuest,x);
   }
   if(!fam)S.lastMemoColor=d.color||'';save();
-  mdDraft=null;memoText='';closePage();memoFinish(k,fam?'♥ 가족 메모를 남겼어요':'🔒 나만 보는 메모를 남겼어요');
+  mdDraft=null;memoText='';if(!d.inl)closePage();memoFinish(k,d.inl&&m?'고쳤어요':fam?'♥ 가족 메모를 남겼어요':'🔒 나만 보는 메모를 남겼어요');
 }
 function openRrPick(){
   const d=mdDraft;if(!d)return;const day=parse(d.k).getDate(),r=d.rrDraft=d.rrDraft||Object.assign({md:day>28?-1:day,sh:[],miss:'skip'},d.rr||{});
@@ -765,7 +798,7 @@ function wipNow(){   // 지금 쓰는 중인 글 (없으면 null)
   if(mdDraft&&pageMode==='memodetail'){const e=$('#mdText'),d={...mdDraft,text:e?e.value:mdDraft.text};return (d.text||'').trim()?{t:'md',k:d.k,vc:mdVc,d}:null;}
   if(!$('#sheet').classList.contains('open'))return null;
   if(sheetMode==='vcday'){const e=$('#vcmemo');return e&&e.value.trim()?{t:'mm',vc:1,k:rqD.k,x:e.value}:null;}
-  if(sheetMode==='day'&&sheetKey){const e=$('#memoInput');return e&&e.value.trim()?{t:'mm',k:sheetKey,mode:memoMode,edit:memoEdit||'',x:e.value}:null;}
+  if(sheetMode==='day'&&sheetKey){const e=$('#memoInput');if(e&&e.value.trim()&&medInl()){const d={...mdDraft,text:e.value};delete d.inl;delete d.fold;return {t:'md',k:d.k,vc:'',d};}return e&&e.value.trim()?{t:'mm',k:sheetKey,mode:memoMode,edit:memoEdit||'',x:e.value}:null;}
   return null;
 }
 function wipTick(){

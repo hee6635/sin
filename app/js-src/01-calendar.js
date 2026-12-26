@@ -350,12 +350,26 @@ function cellPop(o){try{if(!o)return;const c=cellVis(o.k);if(!c)return;const b=c
 let paint=null;
 /* 이미지 공유 중: 🔒 나만 보는 메모 · 요청은 빼고 그림 */
 let sharing=false,shareStk=false;   // 이미지 공유 중: 메모 · 스티커는 켠 것만 (매번 꺼짐으로 시작)
-function shareStart(){paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app'),h0=calH();a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});const sb=$('#share-action-bar');sb.style.transform='';
+function shareStart(){const d0=tab==='cal'||pageMode?0:-1;try{MO.tabOut(d0);}catch(e){}shOutEnd();paint=null;tab='cal';sharing=true;shareStk=false;const a=$('#app');a.classList.add('share-mode');a.classList.remove('share-memo');['shareMemo','shareStk'].forEach(id=>{const c=document.getElementById(id);if(c)c.checked=false;});const sb=$('#share-action-bar');sb.style.transform='';
   a.style.setProperty('--shpb',sb.offsetHeight+18+'px');   // v0.261 공유 창 위로 한 달이 다 보이게 달력을 줄임 (찍을 때는 원래 크기 · .capturing)
-  render();calHGo(h0);MO.pullable(sb,shareEnd);}
-function shareEnd(){const h0=calH();sharing=false;shareStk=false;const a=$('#app');a.classList.remove('share-mode','share-memo');render();calHGo(h0);}
-const calH=()=>{const c=$('#view .calwrap');return c?c.offsetHeight:0;};
-function calHGo(h0){try{const c=$('#view .calwrap'),h1=calH();if(!c||!h0||Math.abs(h1-h0)<4||RMq())return;const f={flex:'none',minHeight:'0'};c.animate([{height:h0+'px',...f},{height:h1+'px',...f}],{duration:300,easing:'cubic-bezier(.2,.9,.25,1)'});}catch(e){}}
+  render();try{MO.tabIn(d0);}catch(e){}MO.pullable(sb,()=>shareEnd());}
+// v0.268 공유 닫기: 창은 아래로 내려가고 · 달력은 스르르 커지고 · 아래 버튼 줄은 올라옴 · 숨겼던 메모 · 버튼은 서서히 (예전엔 창 · 버튼 줄이 툭 바뀌고, 달력 모션은 안 보이는 옆 달에 걸려 있었음)
+let shOutT=0;
+function shOutEnd(){clearTimeout(shOutT);const a=$('#app'),sb=$('#share-action-bar');if(!a.classList.contains('share-out'))return;a.classList.remove('share-out');sb.getAnimations().forEach(x=>x.cancel());sb.style.transform='';}
+function shareEnd(shot){   // shot = 그림을 막 찍은 뒤 (창은 이미 안 보임)
+  const a=$('#app'),sb=$('#share-action-bar'),on=a.classList.contains('share-mode')&&!RMq(),y0=on&&!shot?Math.max(0,new DOMMatrix(getComputedStyle(sb).transform).m42||0):0;
+  const bz=()=>{const v=calBox(),o={};if(v)v.querySelectorAll('.cell[data-k] .bwrap>*').forEach(e=>{const c=e.closest('.cell');o[c.dataset.k]=[e,e.offsetWidth,c,c.getBoundingClientRect().top,c.offsetHeight];});return o;},b0=on&&!shot?bz():null,stk0=shareStk,pl0=a.classList.contains('share-memo');
+  sharing=false;shareStk=false;a.classList.remove('share-mode','share-memo');if(on&&!shot)a.classList.add('share-out');render();
+  if(!on)return;const E='cubic-bezier(.32,.72,0,1)';
+  try{if(!shot){const oa=sb.animate([{transform:`translateY(${y0}px)`},{transform:'translateY(calc(100% + 40px))'}],{duration:340,easing:E,fill:'both'});oa.onfinish=()=>shOutEnd();clearTimeout(shOutT);shOutT=setTimeout(shOutEnd,3000);}
+    $('#nav').animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:340,easing:E});
+    if(b0){const b1=bz();for(const k in b1){const q=b0[k]&&b1[k][1]?b0[k][1]/b1[k][1]:1;if(Math.abs(q-1)>.04)b1[k][0].animate([{transform:`scale(${q})`},{transform:'none'}],{duration:340,easing:E});
+      const y=b0[k]?b0[k][3]-b1[k][3]:0;const c=b1[k][2],cut=b0[k]&&!c.matches('.today,.sel')?Math.max(0,b1[k][4]-b0[k][4]):0,r=getComputedStyle(c).borderBottomLeftRadius;   // 커진 만큼은 아랫줄과 겹치지 않게 잘라 두었다가 풀음
+      if(Math.abs(y)>1||cut)c.animate([{transform:`translateY(${y}px)`,...(cut?{clipPath:`inset(0 0 ${cut}px 0 round ${r})`}:{})},{transform:'none',...(cut?{clipPath:`inset(0 0 0px 0 round ${r})`}:{})}],{duration:340,easing:E});}}   // 주 줄은 좁던 자리에서 제자리로 · 근무 동그라미도 작은 크기에서 이어서 (높이를 매 장면 다시 재면 느린 폰에서 끊김)
+    const v=calBox();[...document.querySelectorAll('#top .ib,#top .gear,#top .today-btn,#top .hb'),...(v&&!pl0?[...v.querySelectorAll('.pill-wrap')].filter(x=>x.childElementCount):[]),...(v&&!stk0?v.querySelectorAll('.stp,.s2'):[])].forEach(x=>x.animate([{opacity:0},{opacity:1}],{duration:260,delay:80,easing:'ease-out',fill:'backwards'}));
+  }catch(e){shOutEnd();}
+}
+const calBox=()=>$('#track .panel:nth-child(2) .calwrap')||$('#view .calwrap');   // 지금 보이는 달 (문서 순서 = 앞 달 · 지금 달 · 다음 달)
 function paintBar(){return `<div class="paintbar"><span class="pb-ic">${npi('paintbrush',20)}<small>쭉 그어요</small></span><div class="pb-t">${S.types.map(x=>`<button class="${paint.k===x.k?'on':''}" data-act="paint-k" data-s="${esc(x.k)}">${badge(x.k,'sm')}</button>`).join('')}</div><button class="btn sm ghost" data-act="paint-cancel">취소</button><button class="btn sm" data-act="paint-done">결정<span id="pbN">${paintChanged()?' '+paintChanged()+'일':''}</span></button></div>`;}
 // 칠하기를 시작한 뒤 바뀐 날 수 (시작할 때의 모습과 비교)
 function paintChanged(){
