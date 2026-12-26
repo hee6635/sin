@@ -4,7 +4,7 @@ const {chromium,boot,mkT,base}=require('./lib.js');
  let p=await boot(b,{...base,family:fam,addons:{...(base.addons||{}),status:true}},{touch:true});
  const S=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('eonjeswieo:v1')));
  await p.click('#nav [data-tab="fam"]');await p.waitForTimeout(500);
- const info=()=>p.evaluate(()=>{const s=document.getElementById('fgs');return {m:s.dataset.m,n:s.querySelectorAll('.fh').length,t:document.getElementById('fwkT').textContent,hid:!document.getElementById('fwkNow'),sl:s.scrollLeft,w:s.clientWidth/7};});
+ const info=()=>p.evaluate(()=>{const s=document.getElementById('fgs');return {m:s.dataset.m,n:s.querySelectorAll('.fh').length,t:document.getElementById('fwkT').textContent,hid:!document.getElementById('fwkNow'),sl:Math.round(s.scrollLeft-(new DOMMatrixReadOnly(getComputedStyle(s.querySelector('.fgin')).transform).m41||0)),w:s.clientWidth/7};});
  let i=await info();console.log(JSON.stringify(i));
  T('가족 시간표: 기본은 오늘 가운데',i.m==='c'&&i.n===61);
  T('제목은 오늘 앞뒤 3일(10/12 기준 9~15)',i.t==='10월 9일 ~ 15일',i.t);
