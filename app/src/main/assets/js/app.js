@@ -3001,7 +3001,7 @@ let segMove=null;   // (칸 줄, 옛 자리{l,w}) — 밀어서 바꿀 때 직�
     if(!i){i=document.createElement('i');i.className='npind';seg.prepend(i);}
     i.style.transform=`translateX(${p.l}px)`;i.style.width=p.w+'px';i.style.top=p.t+'px';i.style.height=p.h+'px';i.style.borderRadius=p.r;seg.classList.add('ni');return i;};
   let ro=null;try{ro=new ResizeObserver(es=>es.forEach(e=>place(e.target)));}catch(e){}
-  const init=root=>{(root||document).querySelectorAll('.npseg').forEach(seg=>{if(!seg.dataset.ni){seg.dataset.ni=1;if(ro)ro.observe(seg);}place(seg);});};
+  const init=root=>{(root||document).querySelectorAll('.npseg,.fmode').forEach(seg=>{if(!seg.dataset.ni){seg.dataset.ni=1;if(ro)ro.observe(seg);}place(seg);});};
   let q=0;try{new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;init();});}).observe(document.body,{childList:true,subtree:true});}catch(e){}
   function move(seg,from){const ind=place(seg),to=pos(seg);if(!ind||!from||!to||Math.abs(from.l-to.l)<1||RM()||!ind.animate)return;
     const L0=from.l,R0=from.l+from.w,L1=to.l,R1=to.l+to.w,right=L1>L0;
@@ -3009,7 +3009,7 @@ let segMove=null;   // (칸 줄, 옛 자리{l,w}) — 밀어서 바꿀 때 직�
     ind.animate([{transform:`translateX(${L0}px)`,width:from.w+'px'},{offset:.45,transform:`translateX(${ml}px)`,width:(mr-ml)+'px'},{offset:.8,transform:`translateX(${L1+ov}px)`,width:Math.max(8,to.w-2)+'px'},{transform:`translateX(${L1}px)`,width:to.w+'px'}],{duration:460,easing:'cubic-bezier(.3,.7,.4,1)'});}
   segMove=move;
   // 누르기 전 자리를 적어 두고, 화면을 새로 그린 뒤(같은 data-act 고르기 줄) 그 자리에서 미끄러지게
-  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.npseg>button');if(!b||b.classList.contains('on'))return;
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.npseg>button,.fmode>button');if(!b||b.classList.contains('on'))return;
     const seg=b.parentElement,o=seg.querySelector(':scope>button.on');if(!o)return;
     const sr=seg.getBoundingClientRect(),or=o.getBoundingClientRect(),act=b.dataset.act||'',top=sr.top;
     setTimeout(()=>{let s2=seg.isConnected?seg:null;
@@ -3369,20 +3369,38 @@ function famInit(){
     const ti=idxOf(todayK),far=mode==='c'?(i+3!==ti):!(ti>=i&&ti<i+7);
     const nb=document.getElementById('fwkNow');if(nb)nb.hidden=!far;
   };
-  upd();
+  upd();sc._upd=upd;
   let tm=null,ready=false;setTimeout(()=>{ready=true;},400);   // 처음 자리 잡을 때 나는 스크롤은 사람이 쓴 게 아님
   sc.addEventListener('scroll',()=>{
     if(ready&&!S.famSwiped){S.famSwiped=true;save();const h=document.getElementById('fgHint');if(h)h.remove();}
     clearTimeout(tm);tm=setTimeout(upd,60);
   },{passive:true});
 }
-function famGoToday(){
-  const sc=document.getElementById('fgs');if(!sc)return;
-  const heads=[...sc.querySelectorAll('.fh')],mode=sc.dataset.m,ti=heads.findIndex(h=>h.dataset.k===fmt(new Date()));
-  if(ti<0)return;
-  const left=mode==='c'?ti-3:Math.max(0,ti-new Date().getDay());
-  sc.scrollTo({left:left*sc.clientWidth/7,behavior:'smooth'});
+// v0.264 [오늘 가운데 · 주 단위] · 오늘로: 표만 바꾸고, 보던 날짜 칸이 새 자리까지 한 번에 미끄러짐 (전에는 화면을 새로 그리고 흐려졌다가 뒤늦게 스크롤해서 뚝뚝 끊김)
+function famGlide(mode){
+  let sc=document.getElementById('fgs');if(!sc)return;
+  const k0=()=>dayNum(parse(sc.querySelector('.fh').dataset.k)),w=sc.clientWidth/7,rm=RMq();
+  let tx=0;try{tx=new DOMMatrixReadOnly(getComputedStyle(sc.querySelector('.fgin')).transform).m41||0;}catch(e){}   // 움직이는 중에 또 눌러도 그 자리에서 이어짐
+  const from=w?k0()+(sc.scrollLeft-tx)/w:0;
+  if(mode){S.famWk=mode;save();
+    document.querySelectorAll('.fmode>button').forEach(b=>b.classList.toggle('on',b.dataset.v===mode));
+    const d=document.createElement('div');d.innerHTML=renderFamily();const n=d.querySelector('#fgs');if(!n){render();return;}
+    sc.replaceWith(n);sc=n;}
+  const t=document.getElementById('fwkT'),t0=t?t.textContent:'';
+  famAnchor='';
+  if(mode)famInit();
+  else{sc.querySelector('.fgin').getAnimations().forEach(a=>a.cancel());
+    const ti=[...sc.querySelectorAll('.fh')].findIndex(h=>h.dataset.k===fmt(new Date()));if(ti<0)return;
+    sc.scrollLeft=(sc.dataset.m==='c'?ti-3:Math.max(0,ti-new Date().getDay()))*w;if(sc._upd)sc._upd();}
+  sc.style.scrollSnapType='';if(!w||rm)return;
+  const dx=(k0()+sc.scrollLeft/w-from)*w;if(Math.abs(dx)<1)return;
+  const dur=Math.min(640,400+Math.abs(dx/w)*22),ez='cubic-bezier(.32,.72,0,1)';
+  sc.style.scrollSnapType='none';   // 움직이는 동안은 "칸에 맞추기"를 끔 (켜 두면 브라우저가 그만큼 스크롤해서 모션이 지워짐)
+  const an=sc.querySelector('.fgin').animate([{transform:`translateX(${dx}px)`},{transform:'none'}],{duration:dur,easing:ez});
+  an.onfinish=()=>{sc.style.scrollSnapType='';};
+  if(t&&t.textContent!==t0)t.animate([{opacity:0,transform:`translateX(${dx>0?10:-10}px)`},{opacity:1,transform:'none'}],{duration:320,easing:ez});
 }
+function famGoToday(){famGlide('');}
 const isHolK=k=>!!(holName(k)||compHol(k));
 function famShift(m,d){   // 직접 추가한 교대 가족: 이 날만 바꾼 날 > 자기 패턴 > 내 조 따라가기
   const o=m.ov&&m.ov[fmt(d)];if(o)return o;
@@ -3443,6 +3461,7 @@ function togetherOn(d){
   if(!fam.every(m=>memberOff(m,d)))return '';
   if(famView())return 'all';
   const k=shiftOf(d);
+  if(noSched()&&(!k||k===NONE_K))return 'all';   // v0.264 내 근무가 없는 폰: 가족이 다 쉬면 같이 쉬는 날
   if(isRest(k))return 'all';
   if(S.famDayToo!==false&&tm2m(timesOf(k).start)>=15*60)return 'day';
   return '';
@@ -3550,8 +3569,10 @@ function renderFamily(){
       ${st.prog!==undefined?`<div class="bar"><i style="width:${Math.round(st.prog*100)}%"></i></div>`:''}
     </div>`;
   // v0.121 가족이 있으면 나 · 가족 카드 모두 같은 크기 · 같은 모양: 상태 · 막대 · 작은 날씨 줄 · (비 · 미세먼지면) 결론 한 줄
+  // v0.264 근무표가 없는 폰(개인 캘린더 등) + 가족 있음: "나" 카드 · 줄은 빼고 가족 것만 (날씨를 켰으면 내 카드는 날씨로 남음)
+  const noMe=famView()||(isHost&&fam.length>0&&noSched()&&[...Array(31)].every((_,i)=>{const k=shiftOf(addDays(today,i));return !k||k===NONE_K;}));
   const pbar=v=>v!==undefined&&v!==null?`<div class="bar"><i style="width:${Math.round(v*100)}%"></i></div>`:'';   // v0.260 막대가 없으면 자리도 없음 (낮은 카드 · 날씨 칸은 아래 맞춤이라 카드끼리 높이가 맞음)
-  const meCard2=`<div class="nc w fc2" ${isHost?'data-act="fam-mycal"':''}><div class="ctop"><i style="background:var(--mec)">${isHost?'나':'근'}</i><div class="cst">${isHost?'':'<small>근무자</small>'}${meRow(st.sub||st.left||'',1)}</div></div>${pbar(st.prog)}${myWx?wxMiniHtml(myWxM,'data-act="wx-fam" data-u="me"'):''}</div>`;
+  const meCard2=`<div class="nc w fc2" ${isHost?'data-act="fam-mycal"':''}><div class="ctop"><i style="background:var(--mec)">${isHost?'나':'근'}</i><div class="cst">${isHost?'':'<small>근무자</small>'}${noMe?'<div class="stt"><b>내 날씨</b></div>':meRow(st.sub||st.left||'',1)}</div></div>${pbar(st.prog)}${myWx?wxMiniHtml(myWxM,'data-act="wx-fam" data-u="me"'):''}</div>`;
   const memCards=fam.map((m,i)=>{const [e,l,sub,sk]=memberStatus(m,now);const fw=(wxOn()||(m.kind==='sched'&&famSchedHome(m)))?famNowWx(m,now):null;return `<div class="nc fc2 ${l==='자는 중'?'slp':''}" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}" data-hold="fam"`}><div class="ctop">${famAv(m,i)}<div class="cst"><small>${esc(m.name)}</small>${famStRow(m,e,l,sub,now,sk,1)}</div></div>${pbar(famProg(m,now))}${fw?wxMiniHtml(fw,`data-act="wx-fam" data-u="${esc(wxMemKey(m))}"`):false?'<div class="mwx mwx-off" data-act="wx-set">☔ 날씨도 보기 · 집 지역 고르기 ›</div>':''}</div>`;}).join('');
   const cheerBtns='';   // v0.106: 응원 버튼 없앰
   // 이번 주 시간표
@@ -3561,7 +3582,7 @@ function renderFamily(){
   const tog=days.map(togetherOn);
   const head=days.map((d,i)=>{const k=fmt(d),w=d.getDay(),sn=wkMode==='c'||w===0;return `<div class="fh ${tog[i]} ${k===todayK?'tdc':''} ${sn?'sn':''}" data-k="${k}" style="${holName(k)||w===0?'color:var(--sun)':w===6?'color:var(--sat)':''}">${DOW[w]}<b>${d.getDate()}</b></div>`;}).join('');
   const rowsDef=[];
-  if(!famView())rowsDef.push([`<div class="fn"><i style="background:var(--mec)">${isHost?'나':'근'}</i>${isHost?'':workerName}</div>`,d=>badge(shiftOf(d),'sm')]);
+  if(!noMe)rowsDef.push([`<div class="fn"><i style="background:var(--mec)">${isHost?'나':'근'}</i>${isHost?'':workerName}</div>`,d=>badge(shiftOf(d),'sm')]);
   fam.forEach((m,j)=>rowsDef.push([`<div class="fn" ${m.kind==='sched'?`data-act="fam-viewcal" data-u="${esc(m.uid)}"`:`data-act="fam-mancal" data-id="${m.id}"`}>${famAv(m,j)}${esc(m.name)}</div>`,d=>memberCell(m,d)]));
   const fcells=(f,last)=>days.map((d,i)=>{const t=fmt(d)===todayK;return `<div class="fc ${tog[i]} ${t?'tdc':''} ${t&&last?'lr':''} ${last?'lst':''}">${f(d)}</div>`;}).join('');
   const rowsHtml=rowsDef.map((r,i)=>fcells(r[1],i===rowsDef.length-1)).join('');
@@ -3581,7 +3602,7 @@ function renderFamily(){
       ${reqHtml}</div>`;}
   return `<div class="famv">${famSyncHtml()}
     <div class="fsec">지금</div>
-    ${isHost&&fam.length?`<div class="nowwrap"><div class="now fams">${famView()?'':meCard2}${memCards}</div></div>`:`<div class="now one">${famView()?'':meCard}${isHost?memCards:''}</div>`}
+    ${isHost&&fam.length?`<div class="nowwrap"><div class="now fams">${famView()||(noMe&&!myWx)?'':meCard2}${memCards}</div></div>`:`<div class="now one">${famView()?'':meCard}${isHost?memCards:''}</div>`}
     ${cheerBtns}
     ${famPeers().length&&!soloView()?`<div class="fsec">달력</div><div class="vcrows">${famPeers().map(m=>`<button class="vcr" data-act="fam-viewcal" data-u="${esc(m.uid)}"><span class="vci">${npi('calendar',19)}</span><b>${esc(m.name)} 달력</b><em>${npi('chevron-right',16)}</em></button>`).join('')}</div>`:''}
     <div class="fsec">가족 시간표</div>
@@ -3589,7 +3610,7 @@ function renderFamily(){
       <div class="fwk"><span id="fwkT" class="fwt"></span><span class="fmode"><button class="${wkMode==='c'?'on':''}" data-act="fam-mode" data-v="c">오늘 가운데</button><button class="${wkMode==='w'?'on':''}" data-act="fam-mode" data-v="w">주 단위</button></span></div>
       <div class="fgw"><div class="fgn">${namesHtml}</div><div class="fgs" id="fgs" data-m="${wkMode}"><div class="fgin" style="--n:${nShow}">${head}${rowsHtml}</div></div></div>
       
-      ${fam.length&&ad('together')?`<div class="flg"><span><b style="background:#ffd966"></b>${soloView()?'쉬는 날':'다 같이 쉼'}</span>${S.famDayToo!==false&&!famView()?'<span><b style="background:#fff0bf"></b>낮엔 같이 (야간 전)</span>':''}</div>`
+      ${fam.length&&ad('together')?`<div class="flg"><span><b style="background:#ffd966"></b>${soloView()?'쉬는 날':'다 같이 쉼'}</span>${S.famDayToo!==false&&!noMe?'<span><b style="background:#fff0bf"></b>낮엔 같이 (야간 전)</span>':''}</div>`
         :fam.length?'':`${!S.link||S.link.role==='host'?`<button class="paint-btn finv" data-act="link-invite">${npi('user-plus',18)}<b>가족 초대하기</b><i>›</i></button>`:''}<button class="fempty" data-act="fam-add">${!S.link||S.link.role==='host'?'내 폰에만 추가':'가족 추가하기'} ›</button>`}
     </div>
     ${fam.length&&ad('together')?`<div class="tgbox" id="tgbox">${tgSecHtml()}</div>`:''}
@@ -7671,7 +7692,7 @@ document.addEventListener('click',e=>{
     case 'tog-day':{const k=t.dataset.k,d=parse(k);pageBack=null;closePage();tab='cal';setCur(d.getFullYear(),d.getMonth());render();openDay(k);break;}
     case 'fam-mytime':openPatTimes();break;
     case 'fam-mycal':{const n=new Date();tab='cal';paint=null;pageBack=null;if(pageMode)closePage();setCur(n.getFullYear(),n.getMonth());render();openDay(fmt(n));break;}   // 가족 탭 내 카드 위쪽 → 달력 · 오늘 날짜 창
-    case 'fam-mode':{const v=t.dataset.v==='w'?'w':'c';if((S.famWk==='w'?'w':'c')===v){famGoToday();break;}S.famWk=v;save();render();setTimeout(famGoToday,80);try{if(!RMq()){const g=document.querySelector('.ftt .fgw'),b=document.querySelector(`.fmode [data-v="${v}"]`);if(g)g.animate([{opacity:.15,transform:`translateX(${v==='w'?24:-24}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.9,.25,1)'});if(b)b.animate([{transform:'scale(.9)'},{transform:'scale(1.05)',offset:.6},{transform:'none'}],{duration:300});}}catch(err){}break;}   // v0.209 표가 그 쪽에서 살짝 넘어옴   // v0.167 이미 고른 칸을 눌러도 · 바꿔도 오늘(이번 주)로 부드럽게 (위 "오늘" 링크는 뺌)
+    case 'fam-mode':{const v=t.dataset.v==='w'?'w':'c';famGlide((S.famWk==='w'?'w':'c')===v?'':v);break;}   // v0.167 이미 고른 칸을 눌러도 · 바꿔도 오늘(이번 주)로
     case 'fam-today':famGoToday();break;
     case 'req-go':{const k=t.dataset.k;if(!k)break;const d=parse(k);if(d.getFullYear()*12+d.getMonth()<MIN_M||d.getFullYear()*12+d.getMonth()>MAX_M){toast('달력에서 볼 수 없는 날이에요');break;}tab='cal';setCur(d.getFullYear(),d.getMonth());render();openDay(k);break;}
     case 'fam-day':{const k=t.dataset.k,d=parse(k);tab='cal';setCur(d.getFullYear(),d.getMonth());render();openDay(k);break;}

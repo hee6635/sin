@@ -329,7 +329,7 @@ let segMove=null;   // (칸 줄, 옛 자리{l,w}) — 밀어서 바꿀 때 직�
     if(!i){i=document.createElement('i');i.className='npind';seg.prepend(i);}
     i.style.transform=`translateX(${p.l}px)`;i.style.width=p.w+'px';i.style.top=p.t+'px';i.style.height=p.h+'px';i.style.borderRadius=p.r;seg.classList.add('ni');return i;};
   let ro=null;try{ro=new ResizeObserver(es=>es.forEach(e=>place(e.target)));}catch(e){}
-  const init=root=>{(root||document).querySelectorAll('.npseg').forEach(seg=>{if(!seg.dataset.ni){seg.dataset.ni=1;if(ro)ro.observe(seg);}place(seg);});};
+  const init=root=>{(root||document).querySelectorAll('.npseg,.fmode').forEach(seg=>{if(!seg.dataset.ni){seg.dataset.ni=1;if(ro)ro.observe(seg);}place(seg);});};
   let q=0;try{new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;init();});}).observe(document.body,{childList:true,subtree:true});}catch(e){}
   function move(seg,from){const ind=place(seg),to=pos(seg);if(!ind||!from||!to||Math.abs(from.l-to.l)<1||RM()||!ind.animate)return;
     const L0=from.l,R0=from.l+from.w,L1=to.l,R1=to.l+to.w,right=L1>L0;
@@ -337,7 +337,7 @@ let segMove=null;   // (칸 줄, 옛 자리{l,w}) — 밀어서 바꿀 때 직�
     ind.animate([{transform:`translateX(${L0}px)`,width:from.w+'px'},{offset:.45,transform:`translateX(${ml}px)`,width:(mr-ml)+'px'},{offset:.8,transform:`translateX(${L1+ov}px)`,width:Math.max(8,to.w-2)+'px'},{transform:`translateX(${L1}px)`,width:to.w+'px'}],{duration:460,easing:'cubic-bezier(.3,.7,.4,1)'});}
   segMove=move;
   // 누르기 전 자리를 적어 두고, 화면을 새로 그린 뒤(같은 data-act 고르기 줄) 그 자리에서 미끄러지게
-  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.npseg>button');if(!b||b.classList.contains('on'))return;
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.npseg>button,.fmode>button');if(!b||b.classList.contains('on'))return;
     const seg=b.parentElement,o=seg.querySelector(':scope>button.on');if(!o)return;
     const sr=seg.getBoundingClientRect(),or=o.getBoundingClientRect(),act=b.dataset.act||'',top=sr.top;
     setTimeout(()=>{let s2=seg.isConnected?seg:null;

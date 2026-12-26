@@ -2341,3 +2341,6 @@ html:not([data-cal="fill"]) .cell.today{border-radius:12px}
 .nc.fc2 .cst small,.nc.me2 .cst small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .np.fam0{padding:0;margin-top:8px}.np.fam0>.pg-sec{margin-left:0;margin-right:0}.np.fam0 .prow>.ic,.np.fam0 .prow>svg{color:color-mix(in srgb,var(--fg) 30%,var(--bg));flex:none}
 .nc.me2>.wxcard:first-child{margin-top:0}
+/* v0.264 가족 시간표 고르기: 알약이 미끄러짐 */
+.fmode{position:relative}.fmode>button{position:relative;z-index:1;transition:color .25s,background-color .25s}.famv .fmode.ni>button.on{background:transparent!important;box-shadow:none!important}.fmode>.npind{box-shadow:0 0 0 1.5px var(--accent)}
+.fgin{will-change:transform}
