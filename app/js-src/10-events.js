@@ -49,6 +49,7 @@ document.addEventListener('click',e=>{
   if(!t)return;
   const a=t.dataset.act;
   if(a.startsWith('wx-')&&wxActs(a,t))return;
+  if(a.startsWith('md-')&&a!=='md-back'&&!mdDraft)return;   // v0.265 닫히는 중인 메모 화면의 단추
   switch(a){
     case 'open-month-picker':openMonthPicker();break;
     case 'picker-prev-y':tempPickerYear--;renderMonthPickerContent();break;
@@ -507,7 +508,7 @@ document.addEventListener('click',e=>{
 
     /* 근무타입 */
     case 'type-pick':typeReturn='day';openTypePick();break;
-    case 'type-more':openTypeMore();break;
+    case 'type-more':if(sheetKey)openTypeMore();break;
     case 'type-pick-page':typeReturn='page';openTypePick();break;
     case 'day-go':goDay(t.dataset.k);break;
     case 'type-preset':{

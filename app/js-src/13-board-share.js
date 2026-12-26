@@ -495,7 +495,23 @@ window.__onBack=()=>{
   if(tab!=='cal'){tab='cal';render();return true;}
   openExitAsk();return true;
 };
+/* ---- v0.265 날짜가 바뀌면 (자정 · 어젯밤 켜 둔 앱을 다시 볼 때): 오늘 칸 · 이번 달을 새로 ----
+ * 창 · 페이지 · 여러 날 칠하기 · 공유 중이면 닫힌 뒤에 */
+let dayNow=fmt(new Date()),dayT=0;
+function dayRoll(){
+  clearTimeout(dayT);dayT=0;const n=new Date(),k=fmt(n);
+  if(k!==dayNow){
+    if(document.hidden)return;   // 다시 보일 때 부름
+    if(paint||sharing||ob||pageMode||['#pop','#sheet','#onboard'].some(q=>$(q).classList.contains('open'))||uiQuiet()>0){dayT=setTimeout(dayRoll,1000);return;}
+    const o=parse(dayNow);dayNow=k;famAnchor='';persSync();
+    if(cur.y===o.getFullYear()&&cur.m===o.getMonth())setCur(n.getFullYear(),n.getMonth());   // 이번 달을 보고 있었으면 새 달로
+    render();try{pushAlarmsToNative();pushWidgetToNative();}catch(e){}
+  }
+  dayT=setTimeout(dayRoll,new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,1)-n);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dayRoll,50);});
 window.__refresh=()=>{
+  dayRoll();
   expireOnceAlarms();
   if(tab==='alarm'||tab==='set')render();
   // 권한 화면에서 돌아오면 바로 ✓ 로
@@ -590,6 +606,7 @@ setTimeout(addonNotice,1200);
 setTimeout(autoBackup,4000);
 setTimeout(backupNudge,6000);
 setTimeout(()=>{if(loadNote==='parse')toast('저장된 데이터를 읽지 못해 새로 시작했어요 · 설정 › 백업 · 복원에서 되살릴 수 있어요');else if(loadNote==='partial')toast('일부 저장 값이 깨져서 그 부분만 기본값으로 돌렸어요');},1600);
+setTimeout(dayRoll,3000);
 setTimeout(a11yPass,2200);   // v0.185 (300 → 2200)
 if(bootOk)window.__booted=true;
 })();

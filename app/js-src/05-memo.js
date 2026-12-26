@@ -170,9 +170,12 @@ document.addEventListener('click',e=>{
 let piEd=null;
 function piTarget(){return !piEd?null:piEd.isNew?piEd.n:piFind(piEd.id);}
 function piOpen(id){
-  if(id){if(!piFind(id))return;piEd={isNew:false,id};}
+  const w=wipLoad(),on=w&&w.t==='pi'&&w.id===(id||'')?w:null;   // v0.265 쓰다가 앱이 꺼진 글
+  if(id){const n=piFind(id);if(!n)return;piEd={isNew:false,id};
+    if(on&&n.type==='note'&&on.text)n.text=on.text;if(on&&n.type==='list'){if(on.title)n.title=on.title;piEd.line=on.line||'';(on.lines||[]).forEach(l=>{const x=n.lines.find(y=>y.id===l.id);if(x&&l.text)x.text=l.text;});}}
+  else if(on&&isObj(on.n))piEd={isNew:true,n:on.n,line:on.line||''};
   else piEd={isNew:true,n:{id:uid(),type:'note',title:'',lines:[],text:'',shared:role()==='guest'||famView(),by:role(),color:'y',repeat:false,dateAuto:true,date:'',reacts:{},torn:false}};
-  renderPiEd(true);
+  renderPiEd(true);if(on)wipGo();
 }
 function piPull(){
   const n=piTarget();if(!n)return;
@@ -635,9 +638,10 @@ const mdApply=(m,x)=>{['color','todo','done','time','al','till','pc'].forEach(p=
 function mdPull(){const e=$('#mdText');if(e&&mdDraft)mdDraft.text=e.value;}
 let mdVc='';   // v0.241 가족 달력(남편/아내 달력)에서 연 메모 자세히: 가족 메모로 고정 · 저장 · 뒤로 하면 그 달력 날짜 창으로
 function openMemoDetail(k,id){
-  const rm=rmemoOf(id);if(rm){mdDraft={k,id:'',rep:rm.id,text:rm.text,color:rm.color||'',todo:!!rm.todo,done:false,time:rm.time||'',al:rm.al||'',shared:false,rr:{md:rm.md,sh:(rm.sh||[]).slice(),miss:rm.miss||'skip'}};renderMemoDetail();return;}
+  const rm=rmemoOf(id);if(rm){mdDraft={k,id:'',rep:rm.id,text:rm.text,color:rm.color||'',todo:!!rm.todo,done:false,time:rm.time||'',al:rm.al||'',shared:false,rr:{md:rm.md,sh:(rm.sh||[]).slice(),miss:rm.miss||'skip'}};wipMd(k,id);renderMemoDetail();return;}
   const m=id?memosOf(k).find(x=>x.id===id):null,i=$('#memoInput');
-  mdDraft={k,id:m?m.id:'',text:m?m.text:(i?i.value:memoText)||'',color:m?(m.color||''):(S.lastMemoColor||''),todo:!!(m&&m.todo),done:!!(m&&m.done),time:(m&&m.time)||'',al:(m&&m.al)||'',till:(m&&m.till)||'',pc:(m&&m.shared&&memCol(m))||'',shared:m?!!m.shared:role()!=='host'};
+  mdDraft={k,id:m?m.id:'',text:m?(memoEdit===m.id&&i&&i.value.trim()?i.value:m.text):(i?i.value:memoText)||'',color:m?(m.color||''):(S.lastMemoColor||''),todo:!!(m&&m.todo),done:!!(m&&m.done),time:(m&&m.time)||'',al:(m&&m.al)||'',till:(m&&m.till)||'',pc:(m&&m.shared&&memCol(m))||'',shared:m?!!m.shared:role()!=='host'};
+  wipMd(k,id||'');
   renderMemoDetail();
 }
 const mdBg=d=>{const c=d.shared?d.pc:d.color;return c?`--mc:${esc(c)};background:var(--mcb);color:var(--mcf)`:`background:${d.shared?'var(--fam-bg)':'var(--surface)'};color:var(--fg)`;};   // 글 카드 색 (어두운 화면은 섞은 색)
@@ -744,10 +748,58 @@ function openMemoMenu(mid){
     <button class="mi" data-act="pop-close" style="justify-content:center;color:var(--muted)">닫기</button>`);
 }
 
+/* ---- v0.265 쓰던 글 임시 보관 ----
+ * 날짜 창 메모칸 · 메모 자세히 · 포스트잇에 쓰던 글을 폰에 적어 둠(KEY:wip · 하나만) → 저장하거나 창을 닫으면 지움.
+ * 그래서 남아 있는 건 "쓰는 중에 앱이 꺼진 글"뿐 · 같은 자리를 다시 열면 이어서 씀 (3일까지) */
+const WIP=KEY+':wip';
+let wipR,wipJ='',wipT=0,wipQ=0,wipHold=0;
+function wipLoad(){
+  if(wipR===undefined){wipR=null;try{const w=JSON.parse(localStorage.getItem(WIP)||'null'),age=isObj(w)?Date.now()-w.at:-1;if(age>=-6e4&&age<3*864e5&&(w.t==='mm'?typeof w.x==='string':w.t==='md'?isObj(w.d)&&typeof w.d.text==='string'&&okDate(w.d.k):w.t==='pi'&&typeof w.text==='string'&&Array.isArray(w.lines)&&(w.id||(isObj(w.n)&&Array.isArray(w.n.lines)))))wipR=w;else if(w)localStorage.removeItem(WIP);}catch(e){}}
+  return wipR;
+}
+function wipNow(){   // 지금 쓰는 중인 글 (없으면 null)
+  if(piEd&&$('#pop').classList.contains('pi-pop')){const n=piTarget(),v=q=>{const e=$(q);return e?e.value:'';};if(!n)return null;
+    const lines=(n.lines||[]).map(l=>{const e=[...document.querySelectorAll('#pop .pi-lt')].find(x=>x.dataset.l===l.id);return {...l,text:e?e.value:l.text};}),o={t:'pi',id:piEd.isNew?'':n.id,title:v('#piTitle'),text:v('#piText'),line:v('#piLine'),lines};
+    if(piEd.isNew){if(!(o.title+o.text+o.line).trim()&&!lines.length)return null;o.n={...n,title:o.title,text:o.text,lines};}
+    return o;}
+  if(mdDraft&&pageMode==='memodetail'){const e=$('#mdText'),d={...mdDraft,text:e?e.value:mdDraft.text};return (d.text||'').trim()?{t:'md',k:d.k,vc:mdVc,d}:null;}
+  if(!$('#sheet').classList.contains('open'))return null;
+  if(sheetMode==='vcday'){const e=$('#vcmemo');return e&&e.value.trim()?{t:'mm',vc:1,k:rqD.k,x:e.value}:null;}
+  if(sheetMode==='day'&&sheetKey){const e=$('#memoInput');return e&&e.value.trim()?{t:'mm',k:sheetKey,mode:memoMode,edit:memoEdit||'',x:e.value}:null;}
+  return null;
+}
+function wipTick(){
+  clearTimeout(wipT);clearTimeout(wipQ);wipT=wipQ=0;if(wipeBusy)return;
+  let w=null;try{w=wipNow();}catch(e){}
+  if(w)wipHold=0;else if(wipHold>performance.now()){wipT=setTimeout(wipTick,300);return;}   // 되살린 창이 아직 열리는 중 → 지우지 않고 기다림
+  const j=w?JSON.stringify(w):'';
+  if(j!==wipJ){wipJ=j;try{if(w)localStorage.setItem(WIP,JSON.stringify({...w,at:Date.now()}));else{localStorage.removeItem(WIP);wipR=null;}}catch(e){}}
+  if(w)wipT=setTimeout(wipTick,1000);
+}
+function wipGo(keep){if(!keep)wipR=null;wipJ='?';wipHold=performance.now()+4000;toast('쓰던 글을 이어서 써요');setTimeout(wipTick,60);}   // 되살림 → 이제부터 다시 보관
+function wipDay(k){   // 날짜 창을 새로 열 때
+  const w=wipLoad();if(!w||w.k!==k||w.vc||memoText||memoEdit)return;
+  if(w.t==='mm'){if(w.edit){if(!memosOf(k).some(m=>m.id===w.edit))return;memoEdit=w.edit;}memoText=String(w.x||'');memoMode=w.mode==='fam'?'fam':'my';wipGo();}
+  else if(w.t==='md'&&!w.d.rep&&(!w.d.id||memosOf(k).some(m=>m.id===w.d.id))){memoEdit=w.d.id||null;memoText=String(w.d.text||'');memoMode=w.d.shared?'fam':'my';wipGo(true);}   // 자세히에서 쓰던 글: ⊕ 를 누르면 시간 · 색까지 그대로
+}
+function wipVc(k){const w=wipLoad(),e=$('#vcmemo');if(!w||w.k!==k||!w.vc||!e||e.value)return;e.value=String((w.t==='md'?w.d.text:w.x)||'');wipGo(w.t==='md');}
+function wipMd(k,id){   // 메모 자세히를 열 때 (처음 값은 그대로 두고 덮어서 "저장할까요?"가 물어보게)
+  const w=wipLoad();if(!w||w.t!=='md'||w.d.k!==k)return;
+  const now=mdDraft.text,m=id?memosOf(k).find(x=>x.id===id):null;
+  if(id?(w.d.id||w.d.rep)!==id:!(!w.d.id&&!w.d.rep&&(w.vc||'')===mdVc))return;
+  if(!w.d.rep&&!mdVc&&now!==w.d.text)return;   // 날짜 창에서 글을 바꿨으면 그 글이 맞음
+  if(!w.d.rep)mdDraft.text=m?m.text:'';
+  lvMark(mdDraft);Object.assign(mdDraft,w.d);wipGo();
+}
+document.addEventListener('input',e=>{const t=e.target;if(!wipQ&&t&&t.matches&&t.matches('#memoInput,#vcmemo,#mdText,#piText,#piTitle,#piLine,.pi-lt'))wipQ=setTimeout(wipTick,300);});
+document.addEventListener('click',()=>{if(wipJ)setTimeout(wipTick,80);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(wipJ||wipQ))wipTick();});
+
 /* ---------- 날짜 시트 ---------- */
 function openDay(k){
   if(!paint&&vcOpenDay(k))return;   // v0.245 보기만 폰: 같이 쉬는 날 · 알림 · 찾기 어디서 와도 가족 날짜 창
   if(sheetKey&&sheetKey!==k){tidyMemos(sheetKey);memoEdit=null;memoText='';}
+  if(sheetKey!==k)wipDay(k);
   sheetKey=k;sheetMode='day';markSel(k);
   openSheet(dayHtml(k),true);
   coachSoon();wxPreSoon();

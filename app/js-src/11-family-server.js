@@ -967,7 +967,7 @@ function openVcDay(k){
   if(rqD.k!==k||rqD.u!==p.uid)rqD={k,u:p.uid,want:((p.sch.types||[]).find(x=>x.rest)||{k:'휴'}).k};
   sheetMode='vcday';
   const sc=$('#sheet').classList.contains('open')&&sheetMode==='vcday'?$('#sheet').scrollTop:0;
-  openSheet(vcDayHtml(k),true);
+  openSheet(vcDayHtml(k),true);wipVc(k);
 }
 // v0.245 보기만 폰에서 날짜로 갈 때: 숨어 있는 내 날짜 창 대신 보고 있는 가족의 날짜 창
 function vcOpenDay(k){
