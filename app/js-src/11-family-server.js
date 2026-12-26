@@ -376,8 +376,14 @@ function famTimesPayload(){
 function famHash(t){let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=((a<<5)+a^c)>>>0;b=((b<<5)+b+c*31)>>>0;}return a.toString(16)+b.toString(16);}
 function famSoon(){
   if(!S||!S.link||!fbCfg()||wipeBusy)return;
-  clearTimeout(famT);famT=setTimeout(()=>{if(!famView())famPush().catch(famPushFail);famSyncMemos().catch(()=>{});famSyncBoard().catch(()=>{});famRegDevice().catch(()=>{});},2500);
+  clearTimeout(famT);famT=setTimeout(famSendAll,2500);
 }
+// v0.270 날짜 창을 열어 둔 동안엔 내 근무표를 올리지 않고 모아 둠 → 창을 닫거나 앱을 나갈 때 한 번 (여러 번 바꿔 봐도 가족 알림은 마지막 결과로 한 번 · 닫기 전에 되돌리면 안 감)
+let famHold=false;
+const famDayOpen=()=>sheetMode==='day'&&!!sheetKey&&!document.hidden&&$('#sheet').classList.contains('open');
+function famSendSched(){famHold=false;if(S&&S.link&&fbCfg()&&!wipeBusy&&!famView())famPush().catch(famPushFail);}
+function famSendAll(){clearTimeout(famT);famT=null;if(famDayOpen())famHold=true;else famSendSched();famSyncMemos().catch(()=>{});famSyncBoard().catch(()=>{});famRegDevice().catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(famT||famHold)&&S&&S.link&&fbCfg()&&!wipeBusy)famSendAll();});
 async function famPush(force){
   if(!S.link||famView())return;
   const {F,db,uid}=await famReady();
@@ -402,7 +408,7 @@ function famPushFail(e){
   toast(c.includes('permission-denied')?'내 근무표를 가족에게 올리지 못했어요 (권한 없음) · 설정 › 문의하기로 알려 주세요':'내 근무표를 가족에게 올리지 못했어요 · '+fbErrText(e));
 }
 function famStop(){famUnsub.forEach(f=>{try{f();}catch(e){}});famUnsub=[];Object.values(famKickSubs).forEach(f=>{try{f();}catch(e){}});famKickSubs={};famKicks={};}
-function famClear(){famStop();clearTimeout(famT);if(S){try{piSrvToLocal();}catch(e){}S.fam2={scheds:{},members:[],memos:{},reqIn:{},reqOut:{},me:{sent:0,bonus:0},seenMemo:[],memoRev:{},reqCc:{},init:false};S.requests=(S.requests||[]).filter(r=>!r.srv);}}
+function famClear(){famStop();clearTimeout(famT);famT=null;famHold=false;if(S){try{piSrvToLocal();}catch(e){}S.fam2={scheds:{},members:[],memos:{},reqIn:{},reqOut:{},me:{sent:0,bonus:0},seenMemo:[],memoRev:{},reqCc:{},init:false};S.requests=(S.requests||[]).filter(r=>!r.srv);}}
 function famSaveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 // v0.187 가족 소식이 여러 개 한꺼번에 와도(켠 직후 8곳) 다시 그리기는 한 번 (0.25초 모아서) · 달을 넘기는 중엔 멈춘 뒤에 → 켠 직후 넘기기가 안 씹히게
 let famUiT=0;

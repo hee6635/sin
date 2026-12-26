@@ -1112,3 +1112,9 @@
 ## v0.269 (덧붙임) — 공유 닫기 끊김
 - v0.268 방식(칸 42개 transform + clip-path)은 CPU 4배 느림에서 누른 뒤 0.6초 멈춤 + 매 장면 다시 그림(약 50ms). → ① `.share-out` 을 붙이고 창 · 버튼 줄 모션을 **먼저** 시작(render 는 다음 박자) ② `shGhost()` 가 보던 달력을 겉껍데기로 옮기고 render → 두 달력의 `.grid` 를 같은 높이로 scaleY 하며 0.13초 겹쳐 바꿈. 움직이는 층이 몇 장뿐이라 장면 간격 17ms.
 - 교훈: 모션 속도는 rAF 간격만이 아니라 **누른 뒤 첫 움직임까지**도 잰다.
+
+## v0.270 (덧붙임) — 근무 변경 알림은 창을 닫을 때
+- 서버 알림은 `schedules/{uid}` 문서가 바뀔 때 감(`onScheduleUpdated`) → 앱이 올리는 때만 바꿈 (서버 배포 필요 없음).
+- 11-family-server.js: `famSendAll()`(2.5초 모음 · 앱을 나갈 때 바로) · `famDayOpen()` 이면 근무표만 `famHold` 로 모아 둠 → `closeSheet()` 에서 `famSendSched()`. 메모 · 포스트잇은 예전처럼 2.5초 뒤.
+- 시험 `tests/phone/s143.js` (가짜 `window.FB` 로 올린 횟수를 셈).
+- 실제 알림 횟수는 `PUSH_TEST_LOG=1 bash tests/family/run1.sh fam18e` (먼저 `firebase/functions` 에서 npm install).

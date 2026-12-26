@@ -114,6 +114,7 @@ function closeSheet(){
   if(need)setTimeout(()=>render(),fx?FMS+20:0);
   $('#sheet').classList.remove('open');$('#scrim').classList.remove('open');
   sheetKey=null;sheetMode=null;replyDraft=null;typeDraft=null;memoEdit=null;ddDraft=null;markSel(null);
+  if(famHold)famSendSched();   // v0.270 창을 연 동안 바꾼 근무를 가족에게
 }
 function reopen(){
   if(sheetMode==='requests')openRequests();

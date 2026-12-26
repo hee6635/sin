@@ -922,7 +922,7 @@ async function wipeAll(){
     +(L?'\n\n가족방에서도 나가요 (나 혼자였으면 가족방도 없어져요).'+'\n서버에 있는 내 정보와 로그인 계정까지 지워서 인터넷이 필요해요.':'')
     +(drive?'\n\n구글 드라이브에 만들어 둔 백업 파일은 안 지워져요 (구글 드라이브 설정 › 앱 관리에서 지울 수 있어요).':'')))return;
   if(!confirm('정말 모두 지울까요?'))return;
-  wipeBusy=true;wipeBox(true);famStop();clearTimeout(famT);   // 지우는 동안 가족 쪽 일은 모두 멈춤
+  wipeBusy=true;wipeBox(true);famStop();clearTimeout(famT);famT=null;famHold=false;   // 지우는 동안 가족 쪽 일은 모두 멈춤
   try{
     try{await wipeServer();}
     catch(e){
