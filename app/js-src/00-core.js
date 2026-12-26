@@ -473,6 +473,7 @@ function normalize(o){
    // ＋ 로 고른 스티커 중 날짜 · 규칙 · 기록이 하나도 없는 것은 정리
    st.defs=st.defs.filter(x=>!(x.one&&!x.retired&&!(x.dates||[]).length&&(!x.rep||x.rep==='none')&&!Object.keys(st.log).some(k=>st.log[k]&&st.log[k][x.id])));}
   s.alarms=s.alarms.map(a=>Object.assign({noHol:false,skipAt:0},a));
+  s.alarms.forEach(a=>{if(a.days===undefined)return;const v=Array.isArray(a.days)?[...new Set(a.days)].filter(n=>Number.isInteger(n)&&n>=1&&n<=10).sort((x,y)=>x-y):[];if(v.length)a.days=v;else delete a.days;});
   ['ddays','companyHols','requests','events'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[];s[k]=s[k].filter(isObj);});
   s.events=s.events.map(e=>Object.assign({},e,{id:okId(e.id)?e.id:uid(),kind:/^[a-z]{1,12}$/.test(e.kind||'')?e.kind:'memo',to:e.to==='guest'?'guest':'host',k:okDate(e.k)?e.k:'',text:cutMulti(e.text,300)}));
   // 휴무일 · 기념일: kind 'off'(휴무로 표시) | 'memo'(메모만), remind = 전날 알림
@@ -978,10 +979,28 @@ function firstFire(a){
   const x=buildSchedule(400,[b])[0];
   return x?x.at.getTime():0;
 }
-function onceDay(a){try{const x=buildSchedule(60,[{...a,on:true}])[0];return x?`${x.at.getMonth()+1}/${x.at.getDate()}`:'';}catch(e){return '';}}   // v0.148 한 번만 알람이 울릴 날
+/* v0.271 울릴 날: 고른 근무가 이어질 때 몇째 날에 울릴지 (a.days=[1,2 …] · 없으면 전부)
+   run = 근무표에서 그 근무가 가장 길게 이어지는 날 수(1~10) · 고른 날이 지금 근무표에 하나도 없으면(패턴이 바뀜) 전부 울림 — 알람이 조용히 사라지지 않게 */
+function alRun(k){
+  if(k==='*'||(famView()&&!alPeer()))return 1;const p=alPeer(),pt=((p?p.sch.pattern:S.noPat?null:S.pattern)||[]).filter(x=>x!=='');let m=0,n=0;
+  if(pt.length){if(pt.every(x=>x===k))return 1;for(const x of [...pt,...pt]){n=x===k?n+1:0;m=Math.max(m,n);}}
+  else{const t=new Date();for(let i=-31;i<=62;i++){n=alShift(addDays(t,i))===k?n+1:0;m=Math.max(m,n);}}
+  return Math.max(1,Math.min(10,m));
+}
+function alDays(a){if(!Array.isArray(a.days)||!a.days.length||a.shift==='*')return null;const r=alRun(a.shift),v=a.days.filter(n=>n<=r);return r<2||!v.length||v.length>=r?null:v;}
+// 그 날이 이어지는 근무의 몇째 날인지 · 쉬는 날은 사이에 낀 연차(직접 바꾼 쉬는 날)를 끊지 않고 이어서 셈
+function alNth(d,k){
+  const p=alPeer(),rest=!!(alType(k)||{}).rest,ov=(p?p.sch.overrides:S.overrides)||{},free=p?!((p.sch.pattern||[]).some(x=>x!=='')):S.noPat;let n=1;
+  for(let x=addDays(d,-1);n<=11;x=addDays(x,-1),n++){const s=alShift(x);if(s===k)continue;if(rest&&!free&&s&&s!==NONE_K&&ov[fmt(x)]!==undefined&&(alType(s)||{}).rest)continue;break;}
+  return n;
+}
+const nthDay=n=>n<=5?['첫째','둘째','셋째','넷째','다섯째'][n-1]+' 날':n+'일째';
+function alDaysTxt(a){const v=alDays(a);if(!v)return '';return v.map((n,i)=>i<v.length-1?nthDay(n).replace(' 날',''):nthDay(n)).join(' · ');}
+function alNext(a){try{const x=buildSchedule(60,[{...a,on:true,until:0}])[0];return x?`${x.at.getMonth()+1}/${x.at.getDate()} (${DOW[x.at.getDay()]})`:'';}catch(e){return '';}}
+function onceDay(a){try{const x=buildSchedule(60,[{...a,on:true,until:0}])[0];return x?`${x.at.getMonth()+1}/${x.at.getDate()}`:'';}catch(e){return '';}}   // v0.148 한 번만 알람이 울릴 날
 function buildSchedule(days,only){
   days=days||60;
-  const now=new Date(),out=[],list=only||S.alarms;
+  const now=new Date(),out=[],list=only||S.alarms,nth=list.map(a=>a.on?alDays(a):null);
   const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   for(let i=-1;i<=days+1;i++){
     const d=addDays(t0,i),sh=alShift(d);
@@ -989,6 +1008,7 @@ function buildSchedule(days,only){
       if(!a.on)return;
       if(a.wxOnly&&!wxOn())return;   // ☔ 날씨만 알람: 날씨를 끄면 안 울림
       if(a.shift!=='*'&&a.shift!==sh)return;
+      if(nth[idx]&&!nth[idx].includes(alNth(d,a.shift)))return;   // v0.271 울릴 날
       const [h,mi]=a.time.split(':').map(Number);
       const at=new Date(d.getFullYear(),d.getMonth(),d.getDate()+(a.offset||0),h,mi,0,0);
       if(at<=now)return;

@@ -538,7 +538,8 @@ document.addEventListener('click',e=>{
     case 'aedit':{if(e.target.closest('.sw'))break;const f=S.alarms.find(x=>x.id===t.dataset.id);if(f){draft=Object.assign({isNew:false},f);alSnd='';openAlarmPage();}break;}
     case 'dsnd-open':if(!draft)break;alSnd=alSnd===t.dataset.v?'':t.dataset.v;openAlarmPage();break;
     case 'dwho':if(!S.link)break;S.link.al=t.dataset.v;save();if(draft&&!alTypes().some(x=>x.k===draft.shift)&&draft.shift!=='*')draft.shift=(alTypes()[0]||{k:'*'}).k;openAlarmPage();break;
-    case 'dshift':if(!draft)break;draft.shift=t.dataset.v;if(draft.shift==='*'&&noSched())draft.offset=0;openAlarmPage();break;
+    case 'dnth':if(draft)alNthTap(+t.dataset.n);break;
+    case 'dshift':if(!draft)break;if(draft.shift!==t.dataset.v)delete draft.days;draft.shift=t.dataset.v;if(draft.shift==='*'&&noSched())draft.offset=0;openAlarmPage();break;
     case 'doff':if(!draft)break;draft.offset=Number(t.dataset.v);openAlarmPage();break;
     case 'dsound':if(!draft)break;draft.sound=!draft.sound;openAlarmPage();break;
     case 'dvib':if(!draft)break;draft.vib=!draft.vib;openAlarmPage();break;

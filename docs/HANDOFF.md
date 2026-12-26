@@ -1118,3 +1118,8 @@
 - 11-family-server.js: `famSendAll()`(2.5초 모음 · 앱을 나갈 때 바로) · `famDayOpen()` 이면 근무표만 `famHold` 로 모아 둠 → `closeSheet()` 에서 `famSendSched()`. 메모 · 포스트잇은 예전처럼 2.5초 뒤.
 - 시험 `tests/phone/s143.js` (가짜 `window.FB` 로 올린 횟수를 셈).
 - 실제 알림 횟수는 `PUSH_TEST_LOG=1 bash tests/family/run1.sh fam18e` (먼저 `firebase/functions` 에서 npm install).
+
+## v0.271 (덧붙임) — 알람 "울릴 날"
+- 알람에 `days:[1,2 …]` (없으면 전부 = 예전과 같음). 00-core.js: `alRun(k)` 패턴에서 이어지는 최대 날 수(불규칙은 -31~+62일 실제) · `alDays(a)` 지금 패턴에 맞는 고른 날(하나도 안 맞으면 null = 전부 울림) · `alNth(d,k)` 그 날이 몇째 날 · `buildSchedule` 에서 거름. 코틀린은 그대로.
+- 쉬는 날은 직접 바꾼 쉬는 날(연차 등)이 끼면 이어서 셈 · 패턴의 다른 쉬는 종류(비번)는 끊음.
+- 화면: 06-settings.js `alDaysRow` · `alNthTap`(그 자리에서만 바뀜). 시험 `tests/phone/s144.js`.

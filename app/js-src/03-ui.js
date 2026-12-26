@@ -31,7 +31,7 @@ function renderAlarm(){
     return `
     <div class="acard ac2 ${a.on?'':'off'}" data-act="aedit" data-id="${a.id}"${col?` style="--ac:${col}"`:''}>
       <div class="acard-left">
-        <div class="acard-n">${a.shift==='*'?'<span class="badge sm r evd">매일</span>':alBadge(a.shift,'sm')}<b>${esc(a.label||(a.shift==='*'?'매일 알람':alType(a.shift).name+' 알람'))}</b></div>
+        <div class="acard-n">${a.shift==='*'?'<span class="badge sm r evd">매일</span>':alBadge(a.shift,'sm')}<b>${esc(a.label||(a.shift==='*'?'매일 알람':alType(a.shift).name+' 알람'))}</b>${alDaysTxt(a)?`<span class="anth">${alDaysTxt(a)}</span>`:''}</div>
         <div class="acard-top"><span class="ap">${t.ap}</span><span class="tm">${t.tm.replace(/^0(?=\d:)/,'')}</span></div>
         ${ex||skip?`<div class="icon-row"><span class="anx">${ex}</span>${skip}</div>`:''}
         ${why?`<div class="aleft">${why}</div>`:''}
