@@ -43,7 +43,7 @@ function shiftMonth(n,keepView){
 }
 document.addEventListener('click',e=>{
   const nb=e.target.closest('#nav [data-tab]');
-  if(nb){const TB=[...document.querySelectorAll('#nav button')].map(b=>b.dataset.tab),dir=Math.sign(TB.indexOf(nb.dataset.tab)-TB.indexOf(tab));tab=nb.dataset.tab;paint=null;pageBack=null;closeSheet();if(pageMode)closePage();render();try{MO.tabIn(dir);}catch(e){}if(tab==='fam')wxFetch(false);return;}   // v0.198 탭 모션
+  if(nb){tabGo(nb.dataset.tab);return;}
   if(e.target.id==='pop'){if(wxDustEl())closePop();else popBack();return;}   /* 미세먼지 창 바깥 = 닫기 · 뒤로가기 = 날씨로 */
   const t=e.target.closest('[data-act]');
   if(!t)return;
@@ -161,7 +161,7 @@ document.addEventListener('click',e=>{
     case 'open-dday':openDday();break;
     case 'open-feed':feedTab='all';openFeed();break;
     case 'back-set':tab='set';render();break;
-    case 'go-alarm':tab='alarm';render();break;
+    case 'go-alarm':tabGo('alarm');break;
     case 'go-colleague':colM=null;openColleaguePage();break;
     case 'col-mon':{let m=colM.m+Number(t.dataset.v),y=colM.y;if(m<0){m=11;y--;}if(m>11){m=0;y++;}colM={y,m};openColleaguePage();break;}
     case 'col-mine':openPop(`<div class="mh">내 조</div>${teamList().map((n,g)=>`<button class="mi" data-act="tmine" data-g="${g}">${g===S.myTeam?'✓ ':''}${esc(n)}</button>`).join('')}`);break;

@@ -311,14 +311,33 @@ const MO=(()=>{
   function flip(box,fn){if(RM()||!box){fn();return;}const key=e=>e.className+'|'+((e.querySelector('[data-act]')||{}).dataset||{}).act;
     const old=new Map();box.querySelectorAll('.pg-sec').forEach(e=>old.set(key(e),e.getBoundingClientRect().top));fn();
     const nb=$('#page .pg-b');if(!nb)return;nb.querySelectorAll('.pg-sec').forEach(e=>{const k=key(e),t=e.getBoundingClientRect().top;if(old.has(k)){const d=old.get(k)-t;if(Math.abs(d)>1)e.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:360,easing:EO});}else e.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:300,delay:80,easing:'ease-out',fill:'backwards'});});}
-  // ---- 탭 바꿀 때: 누른 쪽에서 새 화면이 살짝 밀려 들어오고 카드들이 차례로 (시안 design/tab-motion) ----
-  function tabIn(dir){if(!dir||RM())return;const v=$('#view'),tp=$('#top');   // v0.199 하얗게 비어 보이지 않게: 완전 투명에서 시작하지 않음 · 달력 탭은 카드 차례 효과 없음 (그리는 동안 비어 보임)
-    [v,tp].forEach(e=>e&&e.animate([{transform:`translateX(${dir*24}px)`,opacity:.55},{transform:'none',opacity:1}],{duration:260,easing:EO}));
-    if(tab==='cal'||!v)return;
-    const kids=[...(v.children.length===1&&v.firstElementChild.children.length>1?v.firstElementChild.children:v.children)].slice(0,6);
-    kids.forEach((x,i)=>x.animate([{transform:'translateY(8px)',opacity:.4},{transform:'none',opacity:1}],{duration:240,delay:i*30,easing:'ease-out',fill:'backwards'}));}
-  return {pullable,popOpen,popClose,navSet,badges,flip,tabIn};
+  // ---- 탭 바꿀 때: 보던 화면이 옆으로 나가고 새 화면이 따라 들어옴 (v0.267 · 시안 design/tab-motion/v2 의 1번 · 달 넘기기와 같은 느낌) ----
+  // tabOut: 그리기 전에 보던 화면의 내용을 그대로 겉껍데기(.tgh)로 옮김 (복사가 아니라 옮기기라 가벼움) → render() → tabIn: 둘을 같이 밂
+  let tg=null,tgA=[],tgT=0;
+  function tabEnd(){clearTimeout(tgT);tgA.forEach(a=>{a.onfinish=null;try{a.cancel();}catch(e){}});tgA=[];if(tg){tg.remove();tg=null;}}
+  function tabOut(dir){tabEnd();if(!dir||RM())return;const v=$('#view'),tp=$('#top'),nav=$('#nav');if(!v||!tp||!nav||!v.offsetHeight||$('#app').classList.contains('fold'))return;
+    const g=document.createElement('div');g.className='tgh';g.setAttribute('aria-hidden','true');g.style.height=tp.offsetHeight+v.offsetHeight+'px';
+    // 옆 달 판은 빼고 보이는 달만 (일곱 달을 다 옮기면 느린 폰에서 누른 뒤 0.4초 늦었음)
+    v.querySelectorAll('.track').forEach(k=>{const x=k.getBoundingClientRect().left,q=[...k.children].find(e=>e.classList.contains('panel')&&Math.abs(e.getBoundingClientRect().left-x)<k.clientWidth/2);if(!q)return;[...k.children].forEach(e=>{if(e!==q)e.remove();});q.style.order=0;q.style.marginLeft=0;q.style.transform='none';});
+    const top=v.scrollTop,sc=[...v.querySelectorAll('*')].filter(e=>e.scrollLeft||e.scrollTop).map(e=>[e,e.scrollLeft,e.scrollTop]);
+    const [gt,gv]=[tp,v].map(e=>{const c=e.cloneNode(false);const q=getComputedStyle(e);c.style.background=q.backgroundColor;c.style.padding=q.padding;c.style.boxShadow=q.boxShadow;return c;});   // 새 탭의 body 표시(g-set 등)에 여백 · 바탕이 따라 바뀌지 않게 지금 값을 적어 둠
+    gt.append(...tp.childNodes);gv.append(...v.childNodes);const tk=gv.querySelector('#track');if(tk)tk.removeAttribute('id');
+    g.append(gt,gv);nav.before(g);gv.scrollTop=top;sc.forEach(([e,x,y])=>{e.scrollLeft=x;e.scrollTop=y;});tg=g;tgT=setTimeout(tabEnd,1500);}
+  function tabIn(dir){if(!dir||RM()||!tg)return;const g=tg,o={duration:340,easing:'cubic-bezier(.32,.72,0,1)',fill:'both'};
+    shellArriveT=performance.now()-800;   // 움직이는 동안 뒤 작업(옆 달 그리기 · 위젯)은 미룸
+    tgA=[$('#view'),$('#top')].map(e=>e.animate([{transform:`translateX(${dir*100}%)`},{transform:'none'}],o));tgA.push(g.animate([{transform:'none'},{transform:`translateX(${-dir*100}%)`}],o));
+    tgA[2].onfinish=()=>{if(tg===g)tabEnd();};clearTimeout(tgT);tgT=setTimeout(tabEnd,1200);}
+  return {pullable,popOpen,popClose,navSet,badges,flip,tabOut,tabIn};
 })();
+// v0.267 탭 옮기기 (아래 버튼 · 뒤로가기 · 화면 안의 '달력으로'): 창이나 페이지가 떠 있으면 모션 없이
+function tabGo(to){
+  const TB=[...document.querySelectorAll('#nav button')].map(b=>b.dataset.tab),ix=t=>TB.indexOf(t==='colleague'?'set':t);
+  const dir=pageMode||paint||$('#sheet').classList.contains('open')?0:Math.sign(ix(to)-ix(tab));
+  try{MO.tabOut(dir);}catch(e){}
+  tab=to;paint=null;pageBack=null;closeSheet();if(pageMode)closePage();render();
+  try{MO.tabIn(dir);}catch(e){}
+  if(to==='fam')wxFetch(false);
+}
 // v0.196 고르기 알약 · 스위치 모션 (시안 design/seg-toggle/v1)
 let segMove=null;   // (칸 줄, 옛 자리{l,w}) — 밀어서 바꿀 때 직접 부름
 (function(){

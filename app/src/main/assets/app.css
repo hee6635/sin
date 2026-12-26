@@ -2344,3 +2344,7 @@ html:not([data-cal="fill"]) .cell.today{border-radius:12px}
 /* v0.264 가족 시간표 고르기: 알약이 미끄러짐 */
 .fmode{position:relative}.fmode>button{position:relative;z-index:1;transition:color .25s,background-color .25s}.famv .fmode.ni>button.on{background:transparent!important;box-shadow:none!important}.fmode>.npind{box-shadow:0 0 0 1.5px var(--accent)}
 .fgin{will-change:transform}
+/* v0.267 탭 옮길 때 나가는 화면 (시안 design/tab-motion/v2) */
+.tgh{position:absolute;left:0;top:0;width:100%;display:flex;flex-direction:column;overflow:hidden;pointer-events:none;will-change:transform}
+.tgh *{animation:none!important;transition:none!important}
+.tgh>#top{flex:none}

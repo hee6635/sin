@@ -492,7 +492,7 @@ window.__onBack=()=>{
   if(pageMode==='stampadd'&&stDraft){srBack();return true;}
   if(pageMode){const bk=document.querySelector('#page.open .pg-h .bk');if(bk){bk.click();return true;}closePage();return true;}   // v0.223 화면 위 ‹ 와 같게 (바깥 화면으로 한 단계씩)
   if(tab==='colleague'){tab='set';render();return true;}
-  if(tab!=='cal'){tab='cal';render();return true;}
+  if(tab!=='cal'){tabGo('cal');return true;}
   openExitAsk();return true;
 };
 /* ---- v0.265 날짜가 바뀌면 (자정 · 어젯밤 켜 둔 앱을 다시 볼 때): 오늘 칸 · 이번 달을 새로 ----
