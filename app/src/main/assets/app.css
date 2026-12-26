@@ -2355,3 +2355,5 @@ html:not([data-cal="fill"]) .cell.today{border-radius:12px}
 .medmore .pg-sec{margin:0!important;border-radius:0;box-shadow:none;background:none}.medmore .prow{min-height:52px;padding:9px 12px}.medmore .prow .pl2{width:auto;min-width:0;flex:1 1 auto;white-space:nowrap}.medmore .prow .tbtn{padding:7px 9px;font-size:13.5px}.medmore .mdtrow{gap:8px}.medmore .mdtrow .pl2{margin-left:4px}.medmore .mdtrow .xbtn{margin-left:2px}.medmore .mdcol{padding:12px 12px 6px}.medmore .mdcol button{flex:1 1 0;min-width:0;max-width:32px;width:auto;height:auto;aspect-ratio:1}
 .memsec .ibar.medn{position:static}#app.fkb .ibar.medn{display:none}   /* 고치는 동안 못 쓰는 아래 입력칸은 키보드가 있을 때 자리를 비켜 줌 */
 .share-out #share-action-bar{display:flex;pointer-events:none;animation:none}   /* v0.268 내려가는 동안 */
+.share-out.share-mode #nav{display:flex!important;position:absolute;left:0;right:0;bottom:0;z-index:5}   /* v0.269 달력을 새로 그리기 전에 먼저 올라옴 (자리는 그대로) */
+.shgh{position:absolute;overflow:visible;pointer-events:none;background:var(--cbg)}.shgh *{animation:none!important;transition:none!important}
